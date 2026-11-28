@@ -7,7 +7,7 @@
  * Pure Funktionen (gut testbar):
  *  - {@link normKey}: aggressive, Unicode-bewusste Normalisierung für Match-Keys.
  *  - {@link suggestTenantGroupForUnitFromList}: schlägt eine Gruppe für eine
- *    Strukturzeile vor (exakt → Alias → enthält).
+ *    Strukturzeile vor (exakt → Alias → Token).
  *  - {@link suggestTenantUserForPersonFromList}: scoring-basierter
  *    Vorschlag für Person-Zeilen anhand Name/UPN/mail/Alias/Local-Part.
  *  - {@link suggestTenantMatchSelectValue}: kombiniert beide Vorschläge zum
@@ -61,38 +61,26 @@ export function keyAppearsAsToken(haystack, needle) {
  *  1. exakter Match auf `bezeichnung`
  *  2. exakter Match auf `alias`
  *  3. Token-Match (Wortgrenze) auf Bezeichnung/Alias – bei Mehrdeutigkeit kein Vorschlag
- *  4. Substring nur wenn `uKey.length ≥ 3` und eindeutig (kein Zahlen-Teilmatch)
- *
  * @param {{ bezeichnung?: string } | null} unit
  * @param {Array<{ id: string|number, bezeichnung?: string, alias?: string }>} list
  * @returns {string} Group-ID oder Leerstring.
  */
 export function suggestTenantGroupForUnitFromList(unit, list) {
-    if (!unit) return '';
-    const uKey = normKey(unit.bezeichnung || '');
+    if (!unit || typeof unit.bezeichnung !== 'string') return '';
+    const uKey = normKey(unit.bezeichnung);
     if (!uKey) return '';
-    const rows = Array.isArray(list) ? list : [];
-    let best = rows.find((g) => normKey(g.bezeichnung) === uKey);
+    const rows = Array.isArray(list) ? list.filter((g) => g && typeof g === 'object') : [];
+    let best = rows.find((g) => typeof g.bezeichnung === 'string' && normKey(g.bezeichnung) === uKey);
     if (best) return String(best.id);
-    best = rows.find((g) => g.alias && normKey(g.alias) === uKey);
+    best = rows.find((g) => typeof g.alias === 'string' && normKey(g.alias) === uKey);
     if (best) return String(best.id);
 
     const tokenHits = rows.filter((g) => {
-        const bez = normKey(g.bezeichnung);
-        const alias = g.alias ? normKey(g.alias) : '';
+        const bez = typeof g.bezeichnung === 'string' ? normKey(g.bezeichnung) : '';
+        const alias = typeof g.alias === 'string' ? normKey(g.alias) : '';
         return keyAppearsAsToken(bez, uKey) || (alias && keyAppearsAsToken(alias, uKey));
     });
     if (tokenHits.length === 1) return String(tokenHits[0].id);
-    if (tokenHits.length > 1) return '';
-
-    // Rohes includes nur ab Länge 3 und nur wenn eindeutig; Zahlenkürzel nie so.
-    if (uKey.length < 3 || /^\d/.test(uKey)) return '';
-    const softHits = rows.filter((g) => {
-        const bez = normKey(g.bezeichnung);
-        const alias = g.alias ? normKey(g.alias) : '';
-        return (bez && bez.includes(uKey)) || (alias && alias.includes(uKey));
-    });
-    if (softHits.length === 1) return String(softHits[0].id);
     return '';
 }
 

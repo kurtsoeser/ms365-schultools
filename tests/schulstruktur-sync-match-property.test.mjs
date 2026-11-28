@@ -55,3 +55,58 @@ describe('Match Property-Tests (Klassenkürzel)', () => {
         }
     });
 });
+
+describe('K1 Regressionstests für Gruppen-Matching', () => {
+    it.each([
+        ['1A', '11A'],
+        ['1A', '1AB'],
+        ['2B', '12B'],
+        ['1AB', '11AB'],
+        ['Lehrer', 'Lehrerzimmer'],
+        ['Robot', 'Robotik-Team']
+    ])('ordnet %s nicht aufgrund einer Teilzeichenfolge %s zu', (unit, group) => {
+        expect(suggestTenantGroupForUnitFromList(
+            { bezeichnung: unit },
+            [{ id: 'g', bezeichnung: `Klasse ${group}`, alias: group }]
+        )).toBe('');
+    });
+
+    it('findet die richtige Gruppe trotz ähnlich benannter Kandidaten', () => {
+        const groups = [
+            { id: 'g11', bezeichnung: 'Klasse 11A', alias: '11a' },
+            { id: 'g1', bezeichnung: 'Klasse 1A', alias: '1a' },
+            { id: 'g1ab', bezeichnung: 'Klasse 1AB', alias: '1ab' }
+        ];
+        expect(suggestTenantGroupForUnitFromList({ bezeichnung: '  1a  ' }, groups)).toBe('g1');
+    });
+
+    it('behält normalisierte exakte Namen, Aliase und eindeutige Tokens bei', () => {
+        expect(suggestTenantGroupForUnitFromList(
+            { bezeichnung: '  1a ' }, [{ id: 'g', bezeichnung: ' 1A ', alias: '' }]
+        )).toBe('g');
+        expect(suggestTenantGroupForUnitFromList(
+            { bezeichnung: ' 1a ' }, [{ id: 'g', bezeichnung: 'Klasse', alias: '1A' }]
+        )).toBe('g');
+        expect(suggestTenantGroupForUnitFromList(
+            { bezeichnung: ' robotik ' }, [{ id: 'g', bezeichnung: 'ARGE-Robotik', alias: '' }]
+        )).toBe('g');
+    });
+
+    it('liefert bei mehrdeutigen Token-Treffern keinen Vorschlag', () => {
+        expect(suggestTenantGroupForUnitFromList({ bezeichnung: 'Robotik' }, [
+            { id: 'g1', bezeichnung: 'Team Robotik Nord' },
+            { id: 'g2', bezeichnung: 'Team Robotik Süd' }
+        ])).toBe('');
+    });
+
+    it('ignoriert leere, fehlende und nicht-textuelle Vergleichswerte', () => {
+        const groups = [{ id: 'g', bezeichnung: '123', alias: '1A' }];
+        for (const value of ['', '   ', null, undefined, 123, {}]) {
+            expect(suggestTenantGroupForUnitFromList({ bezeichnung: value }, groups)).toBe('');
+        }
+        expect(suggestTenantGroupForUnitFromList(null, groups)).toBe('');
+        expect(suggestTenantGroupForUnitFromList({ bezeichnung: '123' }, [
+            null, { id: 'g', bezeichnung: 123, alias: 123 }
+        ])).toBe('');
+    });
+});
