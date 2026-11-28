@@ -60,6 +60,11 @@ import {
     setSchulOrgM365Binding,
     suggestSchulOrgMailNickname
 } from './schul-organigramm-m365-bindings.js';
+import {
+    applyLandkartePositionsFromBoxes as applyLandkartePositionsFromBoxesImpl,
+    applyLandkarteRootPositionsFromBoxes as applyLandkarteRootPositionsFromBoxesImpl,
+    mergeSchulOrganigrammLivePositions as mergeSchulOrganigrammLivePositionsImpl
+} from './schul-organigramm-canvas-positions.js';
 
 export {
     NODE,
@@ -5023,7 +5028,7 @@ export function setSchulOrganigrammAreaCollapsed(layout, areaId, collapsed) {
  * @param {object[]} boxes – Ergebnis von computeLandkarteLayout().boxes
  */
 export function applyLandkarteRootPositionsFromBoxes(layout, boxes) {
-    return applyLandkartePositionsFromBoxes(layout, boxes, { rootsOnly: true });
+    return applyLandkarteRootPositionsFromBoxesImpl(layout, boxes, canvasPositionHelpers());
 }
 
 /**
@@ -5034,57 +5039,12 @@ export function applyLandkarteRootPositionsFromBoxes(layout, boxes) {
  * @param {{ rootsOnly?: boolean }} [opts]
  */
 export function applyLandkartePositionsFromBoxes(layout, boxes, opts) {
-    const rootsOnly = !(opts && opts.rootsOnly === false);
-    const base = normalizeSchulOrganigramm(layout);
-    const list = Array.isArray(boxes) ? boxes : [];
-    let changed = false;
-    list.forEach(function (b) {
-        if (!b || b.kind !== 'area' || !b.node || !b.node.id) return;
-        if (b.parentAreaId != null && b.parentAreaId !== '') {
-            if (rootsOnly) return;
-            // Jahrgänge nie als freie Relativ-Orte speichern
-            if (
-                normStr(b.node.refKind).toLowerCase() === 'jahrgang' ||
-                /^sec_jahrgang_/i.test(normStr(b.node.id))
-            ) {
-                return;
-            }
-        }
-        const node = base.nodes.find(function (n) {
-            return n.id === b.node.id && isAreaNode(n);
-        });
-        if (!node) return;
-        const nx = Math.round(Number(b.x) || 0);
-        const ny = Math.round(Number(b.y) || 0);
-        if (b.parentAreaId == null || b.parentAreaId === '') {
-            if (node.x !== nx || node.y !== ny) {
-                node.x = nx;
-                node.y = ny;
-                changed = true;
-            }
-            // Fenstergröße nur fortschreiben, wenn schon gesetzt (Resize) –
-            // sonst bleibt Auto-Pack und wächst mit dem Inhalt.
-            if (node.w != null || node.h != null) {
-            // Größe nur fortschreiben, wenn schon gesetzt (Fenster-Resize)
-            if (node.w != null || node.h != null) {
-                const bw = parseSchulOrgCanvasCoord(b.w);
-                const bh = parseSchulOrgCanvasCoord(b.h);
-                if (bw != null && bh != null) {
-                    const clamped = clampSchulOrganigrammAreaSize(bw, bh);
-                    if (clamped.w != null && node.w !== clamped.w) {
-                        node.w = clamped.w;
-                        changed = true;
-                    }
-                    if (clamped.h != null && node.h !== clamped.h) {
-                        node.h = clamped.h;
-                        changed = true;
-                    }
-                }
-            }
-            }
-        }
-    });
-    return changed ? normalizeSchulOrganigramm(base) : base;
+    return applyLandkartePositionsFromBoxesImpl(
+        layout,
+        boxes,
+        opts,
+        canvasPositionHelpers()
+    );
 }
 
 /**
@@ -5094,55 +5054,24 @@ export function applyLandkartePositionsFromBoxes(layout, boxes, opts) {
  * @param {unknown} liveLayout
  */
 export function mergeSchulOrganigrammLivePositions(resolvedLayout, liveLayout) {
-    const base = normalizeSchulOrganigramm(resolvedLayout);
-    const live = normalizeSchulOrganigramm(liveLayout);
-    if (!live.nodes.length) return base;
-    const liveById = new Map(
-        live.nodes.map(function (n) {
-            return [n.id, n];
-        })
+    return mergeSchulOrganigrammLivePositionsImpl(
+        resolvedLayout,
+        liveLayout,
+        canvasPositionHelpers()
     );
-    base.nodes = base.nodes.map(function (n) {
-        const prev = liveById.get(n.id);
-        if (!prev) return n;
-        const out = Object.assign({}, n);
-        // Nur Root-Area-Orte/Größe aus der Live-Karte übernehmen (Jahrgänge = Auto-Pack)
-        if (isAreaNode(n) && (n.parentId == null || n.parentId === '')) {
-            const px = parseSchulOrgCanvasCoord(prev.x);
-            const py = parseSchulOrgCanvasCoord(prev.y);
-            if (px != null) out.x = px;
-            if (py != null) out.y = py;
-            const pw = parseSchulOrgCanvasCoord(prev.w);
-            const ph = parseSchulOrgCanvasCoord(prev.h);
-            if (pw != null && ph != null) {
-                const clamped = clampSchulOrganigrammAreaSize(pw, ph);
-                if (clamped.w != null) out.w = clamped.w;
-                if (clamped.h != null) out.h = clamped.h;
-            } else {
-                if (pw != null) out.w = clampSchulOrganigrammAreaSize(pw, SCHUL_ORG_AREA_MIN_H).w;
-                if (ph != null) out.h = clampSchulOrganigrammAreaSize(SCHUL_ORG_AREA_MIN_W, ph).h;
-            }
-        }
-        if (typeof prev.order === 'number') out.order = prev.order;
-        if (prev.parentId !== undefined && isAreaNode(n)) {
-            out.parentId =
-                prev.parentId == null || prev.parentId === '' ? null : String(prev.parentId);
-        }
-        if (isAreaNode(n)) {
-            // Kein m365/label aus der Live-Karte: sonst überschreibt Remount nach
-            // „Gruppe lösen“ die gespeicherte Lösung wieder mit dem alten Match.
-            if (prev.collapsed === true) out.collapsed = true;
-            else if ('collapsed' in prev) delete out.collapsed;
-        }
-        return out;
-    });
-    if (live.view) base.view = live.view;
-    if (Array.isArray(live.removedAreaIds) && live.removedAreaIds.length) {
-        base.removedAreaIds = schulOrganigrammRemovedAreaIds({
-            removedAreaIds: [].concat(base.removedAreaIds || [], live.removedAreaIds)
-        });
-    }
-    return normalizeSchulOrganigramm(base);
+}
+
+function canvasPositionHelpers() {
+    return {
+        normalize: normalizeSchulOrganigramm,
+        normStr: normStr,
+        isArea: isAreaNode,
+        parseCoord: parseSchulOrgCanvasCoord,
+        clampSize: clampSchulOrganigrammAreaSize,
+        removedAreaIds: schulOrganigrammRemovedAreaIds,
+        areaMinW: SCHUL_ORG_AREA_MIN_W,
+        areaMinH: SCHUL_ORG_AREA_MIN_H
+    };
 }
 
 /**

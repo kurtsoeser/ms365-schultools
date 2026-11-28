@@ -2719,6 +2719,64 @@ describe('schul-organigramm save keeps landkarte positions', () => {
 });
 
 describe('schul-organigramm area window resize', () => {
+    it('persistiert bei rootsOnly nur Root-Bereiche und niemals Jahrgänge', () => {
+        const layout = normalizeSchulOrganigramm({
+            version: 2,
+            nodes: [
+                { id: 'sec_root', type: 'area', label: 'Root', parentId: null, order: 0 },
+                {
+                    id: 'sec_nested',
+                    type: 'area',
+                    label: 'Nested',
+                    parentId: 'sec_root',
+                    order: 1,
+                    x: 20,
+                    y: 30
+                },
+                {
+                    id: 'sec_jahrgang_1',
+                    type: 'area',
+                    label: '1. Jahrgang',
+                    parentId: 'sec_root',
+                    order: 2,
+                    refKind: 'jahrgang',
+                    refKey: '1'
+                }
+            ]
+        });
+        const boxes = [
+            {
+                kind: 'area',
+                node: layout.nodes[0],
+                x: 111,
+                y: 222
+            },
+            {
+                kind: 'area',
+                node: layout.nodes[1],
+                parentAreaId: 'sec_root',
+                x: 333,
+                y: 444
+            },
+            {
+                kind: 'area',
+                node: layout.nodes[2],
+                parentAreaId: 'sec_root',
+                x: 555,
+                y: 666
+            }
+        ];
+
+        const rootsOnly = applyLandkarteRootPositionsFromBoxes(layout, boxes);
+        expect(rootsOnly.nodes.find((n) => n.id === 'sec_root')).toMatchObject({ x: 111, y: 222 });
+        expect(rootsOnly.nodes.find((n) => n.id === 'sec_nested')).toMatchObject({ x: 20, y: 30 });
+        expect(rootsOnly.nodes.find((n) => n.id === 'sec_jahrgang_1')?.x).toBeUndefined();
+
+        const withNested = applyLandkartePositionsFromBoxes(layout, boxes, { rootsOnly: false });
+        expect(withNested.nodes.find((n) => n.id === 'sec_nested')).toMatchObject({ x: 20, y: 30 });
+        expect(withNested.nodes.find((n) => n.id === 'sec_jahrgang_1')?.x).toBeUndefined();
+    });
+
     it('setzt und clampt Fenstergröße nur für Root-Areas', () => {
         let layout = seedSchulOrganigrammFromStammdaten({
             adminRoles: [{ code: 'SL', name: 'Schulleitung', tier: 'verwaltung' }],
