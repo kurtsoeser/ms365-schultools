@@ -14,10 +14,82 @@ import {
     schulOrgM365ConflictLabel,
     schulOrgGroupKindIcon,
     schulOrgGroupKindLabel,
-    normalizeSchulOrgGroupKind
+    normalizeSchulOrgGroupKind,
+    normalizeSchulOrgM365,
+    setSchulOrgM365Binding
 } from '../src/tools/schul-organigramm/schul-organigramm-logic.js';
 
 describe('schul-organigramm M365-Link-Flags', () => {
+    it('normalisiert Legacy-M365-Bindings mit getrennten Legacy-Spiegeln', () => {
+        const normalized = normalizeSchulOrgM365({
+            groupMode: 'match',
+            groupKind: 'groupChat',
+            groupId: 'chat-1',
+            groupLabel: 'Lehrerchat',
+            webUrl: 'https://teams.example/chat-1',
+            mailboxMode: 'match',
+            mailboxId: 'mailbox-1',
+            mailboxUpn: 'POSTFACH@schule.at',
+            mailboxLabel: 'Schulpostfach'
+        });
+
+        expect(normalized.bindings.groupChat).toMatchObject({
+            mode: 'match',
+            id: 'chat-1',
+            label: 'Lehrerchat',
+            webUrl: 'https://teams.example/chat-1'
+        });
+        expect(normalized).toMatchObject({
+            groupMode: 'none',
+            groupId: null,
+            mailboxMode: 'match',
+            mailboxId: 'mailbox-1',
+            mailboxUpn: 'postfach@schule.at'
+        });
+    });
+
+    it('verwirft verwaiste Legacy-IDs bei deaktiviertem Gruppenmodus', () => {
+        const normalized = normalizeSchulOrgM365({
+            groupMode: 'none',
+            groupId: 'orphaned-group',
+            groupKind: 'security',
+            mailboxMode: 'none',
+            mailboxId: 'orphaned-mailbox'
+        });
+
+        expect(normalized.bindings.security.id).toBeNull();
+        expect(normalized.bindings.mailbox.id).toBeNull();
+        expect(normalized.groupId).toBeNull();
+        expect(normalized.mailboxId).toBeNull();
+    });
+
+    it('setzt und entfernt M365-Bindings ohne den Eingabewert zu verändern', () => {
+        const input = {
+            bindings: {
+                distribution: {
+                    mode: 'match',
+                    id: 'dl-1',
+                    label: 'Verteiler',
+                    mail: 'verteiler@schule.at'
+                }
+            }
+        };
+        const changed = setSchulOrgM365Binding(input, 'distribution', {
+            mode: 'match',
+            label: 'Neuer Verteiler'
+        });
+        const cleared = setSchulOrgM365Binding(changed, 'distribution', null);
+
+        expect(input.bindings.distribution.label).toBe('Verteiler');
+        expect(changed.bindings.distribution).toMatchObject({
+            mode: 'match',
+            id: 'dl-1',
+            label: 'Neuer Verteiler'
+        });
+        expect(cleared.bindings.distribution.mode).toBe('none');
+        expect(cleared.bindings.distribution.id).toBeNull();
+    });
+
     it('erkennt lokale Platzhalter-Mails', () => {
         expect(isSchulOrgLocalPlaceholderEmail('anna@local.schul-org')).toBe(true);
         expect(isSchulOrgLocalPlaceholderEmail('')).toBe(true);
