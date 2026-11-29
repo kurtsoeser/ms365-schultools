@@ -11,7 +11,6 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import { spawnSync } from 'child_process';
 
 const ROOT = path.resolve('e:/MS365schule/src/shared');

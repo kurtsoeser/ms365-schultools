@@ -226,7 +226,6 @@ export function paintSchulgraphCanvas(state) {
     visibleNodes.forEach((n) => {
         const p = positions.get(n.id);
         if (!p) return;
-        const meta = NODE_META[n.kind] || NODE_META.class;
         const r = n.kind === 'school' ? 22 : n.kind === 'm365group' ? 11 : 14;
         const isSel = selected === n.id;
         const isDim = selected && selectedHood && !selectedHood.has(n.id);

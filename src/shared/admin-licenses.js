@@ -15,7 +15,7 @@ import {
     renderPackageGrid,
     renderToolEntitlementGroups
 } from './admin-license-packages-ui.js';
-import { entitlementsForSalesBundle, matchSalesBundle } from './sales-bundles-catalog.js';
+import { entitlementsForSalesBundle } from './sales-bundles-catalog.js';
 import { renderSalesBundlesPanel } from './admin-sales-bundles-ui.js';
 import {
     adoptionCounts,

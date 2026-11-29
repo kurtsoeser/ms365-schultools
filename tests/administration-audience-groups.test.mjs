@@ -26,7 +26,6 @@ describe('administration-audience-groups', () => {
 
     it('eine Person in mehreren Gruppen', () => {
         const added = addCustomVerwaltungAudienceGroup('Schupersonal', []);
-        const groups = added.groups;
         const id = added.id;
         let m = setAudienceGroupsForEmail('it@schule.at', ['verwaltung', id], 'IT', []);
         expect(collectEmailsForAudienceGroup(m, 'verwaltung')).toContain('it@schule.at');

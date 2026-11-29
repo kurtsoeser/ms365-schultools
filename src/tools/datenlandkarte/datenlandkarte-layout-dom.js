@@ -18,7 +18,6 @@ export function syncDatenlandkarteCanvasDom(state) {
     svg.setAttribute('height', String(layout.height));
 
     const sel = state.selectedBlockId || '';
-    const selLink = state.selectedLinkId || '';
     const paths = svg.querySelectorAll('path[data-dl-link]');
     const linkMap = new Map((layout.links || []).map((l) => [l.id, l]));
     paths.forEach((el) => {

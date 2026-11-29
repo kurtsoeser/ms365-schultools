@@ -1,7 +1,7 @@
 /**
  * Student spreadsheet / lines helpers for tenant-settings-ui.
  */
-import { getField, normCode, normStr } from './tenant-settings-ui-utils-dialog.js';
+import { getField, normStr } from './tenant-settings-ui-utils-dialog.js';
 import {
     ensureXlsxReady,
     readSpreadsheetFile

@@ -9,7 +9,7 @@ import {
     schoolYearLabel,
     isoInSchoolYear
 } from './schulaktivitaeten-planer-logic.js';
-import { ueChoices, formatUeZeitraum, applyUeToDraft } from './schulaktivitaeten-planer-zeitraster.js';
+import { formatUeZeitraum, applyUeToDraft } from './schulaktivitaeten-planer-zeitraster.js';
 import {
     navSectionsForRole,
     countOpenEntscheidungen,
