@@ -1,5 +1,8 @@
 // Guard zuerst: setzt window.ms365AssertModules, bevor abhängige Module prüfen.
 import '../../shared/ms365-module-guard.js';
+import {
+    readSpreadsheetFile
+} from '../../shared/tenant-settings-ui-utils-spreadsheet.js';
 import '../../shared/schul-organigramm-stammdaten-sync.js';
 import './kursteam-utils.js';
 import './kursteam-step-nav.js';
@@ -29,6 +32,7 @@ import './kursteam-graph-import.js';
 import './kursteam-backend.js';
 
 const ns = (window.ms365Kursteam = window.ms365Kursteam || {});
+window.ms365ReadKursteamSpreadsheetFile = readSpreadsheetFile;
 
 const KUI = window.ms365KursteamTeamNameBuilderUI;
 const KSub = window.ms365KursteamSubjectFilterUI;

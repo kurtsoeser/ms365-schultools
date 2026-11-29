@@ -192,30 +192,15 @@ function parseStudentRosterRows(rows) {
 }
 
 function handleRosterFile(file) {
-    const reader = new FileReader();
-    reader.onload = e => {
+    const readSpreadsheetFile = window.ms365ReadKursteamSpreadsheetFile;
+    if (typeof readSpreadsheetFile !== 'function') {
+        ns.showToast('Spreadsheet-Sicherheitsprüfung ist nicht verfügbar – Import abgebrochen.');
+        return;
+    }
+    return readSpreadsheetFile(file).then((result) => {
         try {
-            const name = (file.name || '').toLowerCase();
-            let jsonData;
-            if (name.endsWith('.csv')) {
-                const buf = new Uint8Array(e.target.result);
-                let text = new TextDecoder('utf-8').decode(buf);
-                if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
-                let workbook = XLSX.read(text, { type: 'string', FS: ';' });
-                let firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                jsonData = XLSX.utils.sheet_to_json(firstSheet);
-                if (!jsonData.length || Object.keys(jsonData[0] || {}).length < 2) {
-                    const wb2 = XLSX.read(text, { type: 'string', FS: ',' });
-                    const sh2 = wb2.Sheets[wb2.SheetNames[0]];
-                    const j2 = XLSX.utils.sheet_to_json(sh2);
-                    if (j2.length) jsonData = j2;
-                }
-            } else {
-                const data = new Uint8Array(e.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                jsonData = XLSX.utils.sheet_to_json(firstSheet);
-            }
+            const firstSheet = result.workbook.Sheets[result.workbook.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet);
             parseStudentRosterRows(jsonData);
             ns.studentRosterRaw = ''; // Datei ersetzt Paste-Rohtext
             ns.refreshStudentRosterUI();
@@ -223,9 +208,12 @@ function handleRosterFile(file) {
         } catch (error) {
             ns.showToast('Fehler beim Lesen der Schülerliste: ' + error.message);
         }
-    };
-    reader.readAsArrayBuffer(file);
+    }).catch((error) => {
+        ns.showToast('Import abgebrochen: ' + (error && error.message ? error.message : String(error)));
+        return null;
+    });
 }
+ns.handleStudentRosterFile = handleRosterFile;
 
 // ---------------------------
 // Mapping Teams -> Members

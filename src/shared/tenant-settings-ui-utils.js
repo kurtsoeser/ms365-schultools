@@ -27,7 +27,8 @@ export {
     findWorksheetName,
     importFileToWorkbook,
     workbookToSheetList,
-    readFilesToAllSheets
+    readFilesToAllSheets,
+    readSpreadsheetFile
 } from './tenant-settings-ui-utils-spreadsheet.js';
 
 export {

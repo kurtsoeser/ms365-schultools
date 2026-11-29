@@ -45,32 +45,70 @@ function fileName(file) {
     return String(file && file.name ? file.name : 'Datei');
 }
 
-function parseTextWorkbook(file, bytes, encoding) {
+function parseTextWorkbook(file, bytes, encoding, overrides) {
     const text = new TextDecoder(String(encoding || 'utf-8')).decode(bytes);
     return parseSpreadsheetBytes(
         file,
         bytes,
         function () {
             return csvTextToWorkbook(text);
-        }
+        },
+        overrides
     ).workbook;
 }
 
-function parseBinaryWorkbook(file, bytes) {
+function parseBinaryWorkbook(file, bytes, overrides) {
     return parseSpreadsheetBytes(
         file,
         bytes,
         function (checkedBytes) {
             return XLSX.read(checkedBytes, { type: 'array' });
-        }
+        },
+        overrides
     ).workbook;
 }
 
-function parseWorkbookBytes(file, bytes, encoding) {
+function parseWorkbookBytes(file, bytes, encoding, overrides) {
     const name = String(file && file.name ? file.name : '').toLowerCase();
     return name.endsWith('.csv') || name.endsWith('.txt')
-        ? parseTextWorkbook(file, bytes, encoding)
-        : parseBinaryWorkbook(file, bytes);
+        ? parseTextWorkbook(file, bytes, encoding, overrides)
+        : parseBinaryWorkbook(file, bytes, overrides);
+}
+
+export async function readSpreadsheetFile(file, overrides) {
+    preflightSpreadsheetFile(file, overrides);
+    const buffer = new Uint8Array(await readFileBytes(file));
+    const name = String(file && file.name ? file.name : '').toLowerCase();
+    if (name.endsWith('.csv') || name.endsWith('.txt')) {
+        let text = '';
+        let workbook = null;
+        let lastError = null;
+        for (const encoding of ['utf-8', 'windows-1252']) {
+            try {
+                text = new TextDecoder(encoding, encoding === 'utf-8' ? { fatal: true } : undefined).decode(buffer);
+                workbook = parseWorkbookBytes(file, buffer, encoding, overrides);
+                break;
+            } catch (err) {
+                lastError = err;
+            }
+        }
+        if (!workbook) throw lastError || new Error('CSV-Datei konnte nicht gelesen werden.');
+        return {
+            fileName: file.name || 'Datei',
+            kind: name.endsWith('.txt') ? 'text' : 'csv',
+            text,
+            workbook
+        };
+    }
+    const parsed = parseSpreadsheetBytes(
+        file,
+        buffer,
+        function (checkedBytes) {
+            return XLSX.read(checkedBytes, { type: 'array' });
+        },
+        overrides
+    );
+    return Object.assign({}, parsed, { text: '' });
 }
 
 /** Maximale Spaltenzahl in den ersten Zeilen (WebUntis-CSV ist oft tab-getrennt). */
@@ -93,7 +131,7 @@ function csvTextToWorkbook(text) {
     let bestCols = 0;
     delimiters.forEach(function (FS) {
         try {
-            const wb = XLSX.read(s, { type: 'string', FS: FS });
+            const wb = XLSX.read(s, { type: 'string', FS: FS, raw: true });
             const cols = aoaMaxColumnCount(workbookFirstSheetAoa(wb));
             if (cols > bestCols) {
                 bestCols = cols;
@@ -103,7 +141,7 @@ function csvTextToWorkbook(text) {
             /* nächstes Trennzeichen */
         }
     });
-    return best || XLSX.read(s, { type: 'string', FS: ';' });
+    return best || XLSX.read(s, { type: 'string', FS: ';', raw: true });
 }
 
 function parseCsvTextToJsonRows(text) {

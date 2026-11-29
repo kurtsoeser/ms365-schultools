@@ -184,21 +184,6 @@ function parseTeacherListCsvLineByLine(text) {
     return out;
 }
 
-function parseTeacherCsvToJsonData(text) {
-    let s = String(text || '');
-    if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
-    let workbook = XLSX.read(s, { type: 'string', FS: ';' });
-    let firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-    let jsonData = XLSX.utils.sheet_to_json(firstSheet);
-    if (!jsonData.length || Object.keys(jsonData[0] || {}).length < 2) {
-        const wb2 = XLSX.read(s, { type: 'string', FS: ',' });
-        const sh2 = wb2.Sheets[wb2.SheetNames[0]];
-        const j2 = XLSX.utils.sheet_to_json(sh2);
-        if (j2.length) jsonData = j2;
-    }
-    return jsonData;
-}
-
 /**
  * Eine Zeile aus Copy-Paste: Kürzel und E-Mail (Tab, Semikolon, |, mehrere Leerzeichen oder ein Leerzeichen).
  * @returns {{ kuerzel: string, email: string } | null}
@@ -440,15 +425,20 @@ ns.downloadTeacherLehrerTemplateXlsx = function downloadTeacherLehrerTemplateXls
 };
 
 function handleTeacherFile(file) {
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    const readSpreadsheetFile = window.ms365ReadKursteamSpreadsheetFile;
+    if (typeof readSpreadsheetFile !== 'function') {
+        ns.showToast('Spreadsheet-Sicherheitsprüfung ist nicht verfügbar – Import abgebrochen.');
+        return;
+    }
+    return readSpreadsheetFile(file).then((result) => {
         try {
             const name = (file.name || '').toLowerCase();
             let jsonData;
+            const workbook = result.workbook;
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
             if (name.endsWith('.csv')) {
-                const buf = new Uint8Array(e.target.result);
-                const textUtf8 = new TextDecoder('utf-8').decode(buf);
-                jsonData = parseTeacherCsvToJsonData(textUtf8);
+                const textUtf8 = result.text;
+                jsonData = XLSX.utils.sheet_to_json(firstSheet);
                 ns.processTeacherMapping(jsonData, { replace: true });
                 let n = Object.keys(ns.teacherEmailMapping).length;
                 if (n === 0) {
@@ -458,15 +448,9 @@ function handleTeacherFile(file) {
                 }
                 if (n === 0) {
                     try {
-                        const text1252 = new TextDecoder('windows-1252').decode(buf);
-                        jsonData = parseTeacherCsvToJsonData(text1252);
-                        ns.processTeacherMapping(jsonData, { replace: true });
+                        const manual2 = parseTeacherListCsvLineByLine(textUtf8);
+                        if (manual2.length) ns.processTeacherMapping(manual2, { replace: true });
                         n = Object.keys(ns.teacherEmailMapping).length;
-                        if (n === 0) {
-                            const manual2 = parseTeacherListCsvLineByLine(text1252);
-                            if (manual2.length) ns.processTeacherMapping(manual2, { replace: true });
-                            n = Object.keys(ns.teacherEmailMapping).length;
-                        }
                     } catch (encErr) {
                         /* windows-1252 u. a. nicht verfügbar */
                     }
@@ -477,9 +461,6 @@ function handleTeacherFile(file) {
                         : 'Datei enthielt keine gültigen Zeilen (Spalten Kürzel und E-Mail).'
                 );
             } else {
-                const data = new Uint8Array(e.target.result);
-                const workbook = XLSX.read(data, { type: 'array' });
-                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
                 jsonData = XLSX.utils.sheet_to_json(firstSheet);
                 ns.processTeacherMapping(jsonData, { replace: true });
                 const n = Object.keys(ns.teacherEmailMapping).length;
@@ -492,9 +473,12 @@ function handleTeacherFile(file) {
         } catch (error) {
             ns.showToast('Fehler beim Lesen der Lehrer-Datei: ' + error.message);
         }
-    };
-    reader.readAsArrayBuffer(file);
+    }).catch((error) => {
+        ns.showToast('Import abgebrochen: ' + (error && error.message ? error.message : String(error)));
+        return null;
+    });
 }
+ns.handleTeacherMappingFile = handleTeacherFile;
 
 // Upload wiring (robust: auch wenn DOM-Cache leer ist)
 {

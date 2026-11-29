@@ -4,11 +4,11 @@
 import { getField, normCode, normStr } from './tenant-settings-ui-utils-dialog.js';
 import {
     ensureXlsxReady,
-    workbookFirstSheetAoa,
-    csvTextToWorkbook
+    readSpreadsheetFile
 } from './tenant-settings-ui-utils-spreadsheet.js';
 import { csvEscapeField, compareTeachersDe } from './tenant-settings-ui-utils-teachers-lines.js';
 import { schoolDomainForEmail } from './tenant-settings-ui-utils-email-pattern.js';
+import { preflightSpreadsheetBatch } from './spreadsheet-safety.js';
 
 /**
  * Liest eine oder mehrere Spreadsheet-Dateien → [{ name, aoa }].
@@ -18,32 +18,19 @@ import { schoolDomainForEmail } from './tenant-settings-ui-utils-email-pattern.j
 function readFilesToAoaSheets(files) {
     const list = files && files.length != null ? Array.from(files) : files ? [files] : [];
     if (!ensureXlsxReady()) return Promise.reject(new Error('Excel-Bibliothek nicht geladen'));
+    try {
+        preflightSpreadsheetBatch(list);
+    } catch (err) {
+        return Promise.reject(err);
+    }
     return Promise.all(
         list.map(function (file) {
-            return new Promise(function (resolve, reject) {
-                const name = String(file.name || '').toLowerCase();
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    try {
-                        let wb;
-                        if (name.endsWith('.csv') || name.endsWith('.txt')) {
-                            wb = csvTextToWorkbook(String(e.target.result || ''));
-                        } else {
-                            wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                        }
-                        const sheetName = wb.SheetNames && wb.SheetNames[0];
-                        const sheet = sheetName ? wb.Sheets[sheetName] : null;
-                        const aoa = sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) : [];
-                        resolve({ name: file.name || sheetName || 'sheet', aoa: aoa });
-                    } catch (err) {
-                        reject(err);
-                    }
-                };
-                reader.onerror = function () {
-                    reject(new Error('Datei konnte nicht gelesen werden: ' + (file.name || '')));
-                };
-                if (name.endsWith('.csv') || name.endsWith('.txt')) reader.readAsText(file);
-                else reader.readAsArrayBuffer(file);
+            return readSpreadsheetFile(file).then(function (result) {
+                const wb = result.workbook;
+                const sheetName = wb.SheetNames && wb.SheetNames[0];
+                const sheet = sheetName ? wb.Sheets[sheetName] : null;
+                const aoa = sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) : [];
+                return { name: file.name || sheetName || 'sheet', aoa: aoa };
             });
         })
     );
