@@ -70,6 +70,7 @@ import { toast, setTenantProgress } from './schulstruktur-sync-notify.js';
 import { canReparentStrict, inferRootForType, fillParentSelect, isValidStructureParentChild, refreshStrukturTypDependentUi, setDetailFromRow, readDetailToRow } from './schulstruktur-sync-detail-ui.js';
 import { renderTree } from './schulstruktur-sync-tree-render.js';
 import { createSchulstrukturProvisioners } from './schulstruktur-sync-provision.js';
+import { createSchulstrukturMatchStore } from './schulstruktur-sync-match-store.js';
 import {
     parseMatchSelectValue,
     applyMatchLinkUpdate,
@@ -110,116 +111,28 @@ const UI_MODE_KEY = 'ms365-schulstruktur-sync-ui-mode-v1';
  * `schulstruktur-sync-anlegen.js`. Der folgende Wrapper bindet den
  * Pure-Vorschlag an den aktuellen `loadState()`-Zustand.
  */
-function structureRowForMatchId(structureId) {
-    const id = String(structureId || '');
-    const st = loadState();
-    if (isStructureTreeRootId(id)) {
-        const details = st.settings && st.settings.structRootDetails;
-        return mergeStructureTreeRootRow(id, details) || defaultStructureTreeRootRow(id);
-    }
-    const rows = Array.isArray(st.rows) ? st.rows : [];
-    return rows.find((r) => String(r.id) === id) || null;
-}
-
-function syncMatchToCatalogAndDirectory(structureId, tenantGroupId, tenantUserId) {
-    const api = window.ms365AppDataV2;
-    if (!api) return;
-    const row = structureRowForMatchId(structureId);
-    if (!row) return;
-    const ref = catalogRefForStructureRow(row);
-    if (ref && typeof api.upsertCatalogLink === 'function') {
-        const existing = typeof api.getCatalogLink === 'function' ? api.getCatalogLink(ref.kind, ref.code) : null;
-        api.upsertCatalogLink({
-            kind: ref.kind,
-            code: ref.code,
-            graphGroupId: tenantGroupId || '',
-            displayName: existing && existing.displayName ? existing.displayName : '',
-            mailNickname: existing && existing.mailNickname ? existing.mailNickname : '',
-            mode: tenantGroupId ? (existing && existing.mode) || 'matched' : ''
-        });
-    }
-    if (String(row.typ || '') !== 'Person' || typeof api.patchSetup !== 'function') return;
-    const em = String(row.personEmail || '')
-        .trim()
-        .toLowerCase();
-    if (!em || em.indexOf('@') === -1) return;
-    const uid = String(tenantUserId || '').trim();
-    if (uid) {
-        api.patchSetup({
-            directoryMatchByEmail: {
-                [em]: {
-                    graphUserId: uid,
-                    displayName: String(row.personName || row.bezeichnung || ''),
-                    userPrincipalName: em
-                }
-            }
-        });
-    } else {
-        api.patchSetup({ directoryMatchByEmailRemove: { [em]: true } });
-    }
-}
-
-/**
- * Wrapper um {@link applyMatchLinkUpdate}, bindet die Pure-Funktion an
- * den persistierten Match-State und den `window`-Spiegel/Event.
- * Katalog-gemappte Knoten schreiben zusätzlich nach `catalogLinks` /
- * `matched` bzw. Personen nach `directoryMatchByEmail`.
- */
-function saveMatchLinkPublic(structureId, tenantGroupId, note, tenantUserId) {
-    const cur = loadMatchState().links || {};
-    const next = applyMatchLinkUpdate(cur, structureId, {
-        tenantGroupId,
-        tenantUserId,
-        note
-    });
-    saveMatchState(next);
-    try {
-        syncMatchToCatalogAndDirectory(structureId, tenantGroupId, tenantUserId);
-    } catch {
-        // ignore
-    }
-    try {
-        window.__ms365MatchLinks = next;
-    } catch {
-        // ignore
-    }
-    try {
-        window.dispatchEvent(new CustomEvent('ms365-match-links-changed', { detail: { links: next } }));
-    } catch {
-        // ignore
-    }
-    return next;
-}
-
-function readCatalogSetup() {
-    try {
-        if (window.ms365AppDataV2 && typeof window.ms365AppDataV2.getSetup === 'function') {
-            return window.ms365AppDataV2.getSetup();
-        }
-    } catch {
-        // ignore
-    }
-    return { catalogLinks: [], matched: {}, directoryMatchByEmail: {} };
-}
-
-function structureRowsForCatalogMatch(rows, settings) {
-    const details = settings && settings.structRootDetails;
-    const roots = [
-        mergeStructureTreeRootRow(STRUCT_TREE_ROOT_STUDENTS, details),
-        mergeStructureTreeRootRow(STRUCT_TREE_ROOT_TEACHERS, details),
-        mergeStructureTreeRootRow(STRUCT_TREE_ROOT_ADMIN, details)
-    ].filter(Boolean);
-    return (Array.isArray(rows) ? rows : []).concat(roots);
-}
-
-function effectiveMatchLinksFromStore() {
-    const st = loadState();
-    return overlayCatalogOnMatchLinks(
-        loadMatchState().links || {},
-        structureRowsForCatalogMatch(st.rows, st.settings),
-        readCatalogSetup()
-    );
-}
+const {
+    saveMatchLinkPublic,
+    readCatalogSetup,
+    structureRowsForCatalogMatch,
+    effectiveMatchLinksFromStore
+} = createSchulstrukturMatchStore({
+    loadState,
+    loadMatchState,
+    saveMatchState,
+    isStructureTreeRootId,
+    mergeStructureTreeRootRow,
+    defaultStructureTreeRootRow,
+    rootIds: [
+        STRUCT_TREE_ROOT_STUDENTS,
+        STRUCT_TREE_ROOT_TEACHERS,
+        STRUCT_TREE_ROOT_ADMIN
+    ],
+    catalogRefForStructureRow,
+    applyMatchLinkUpdate,
+    overlayCatalogOnMatchLinks,
+    getAppData: () => window.ms365AppDataV2
+});
 
 const {
     computeTenantCreateSuggestionFromRow,
