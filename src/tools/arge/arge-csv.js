@@ -1,8 +1,11 @@
 import { normStr } from '../../shared/utils/strings.js';
 
-function csvEscapeField(v, delimiter) {
+export function csvEscapeField(v, delimiter) {
     const d = delimiter || ';';
-    const s = String(v ?? '');
+    let s = String(v ?? '');
+    if (/^[\t\r\n ]*[=+\-@]/.test(s)) {
+        s = "'" + s;
+    }
     const mustQuote = s.includes('"') || s.includes('\n') || s.includes('\r') || s.includes(d);
     if (!mustQuote) return s;
     return '"' + s.replace(/"/g, '""') + '"';

@@ -2,6 +2,13 @@
  * Spreadsheet / XLSX / CSV IO helpers for tenant-settings-ui.
  */
 import { normHeaderKey } from './tenant-settings-ui-utils-dialog.js';
+import {
+    parseSpreadsheetBytes,
+    preflightSpreadsheetBatch,
+    preflightSpreadsheetFile,
+    spreadsheetSafetyMessage,
+    validateWorkbookSafety
+} from './spreadsheet-safety.js';
 function ensureXlsxReady() {
     return typeof XLSX !== 'undefined' && XLSX.utils && typeof XLSX.read === 'function';
 }
@@ -18,6 +25,52 @@ function workbookFirstSheetAoa(wb) {
     const sheetName = wb && wb.SheetNames && wb.SheetNames[0];
     const sheet = sheetName && wb.Sheets ? wb.Sheets[sheetName] : null;
     return sheet ? XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }) : [];
+}
+
+function readFileBytes(file) {
+    if (file && typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+    return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function (event) {
+            resolve(event.target.result);
+        };
+        reader.onerror = function () {
+            reject(new Error('Datei konnte nicht gelesen werden: ' + fileName(file)));
+        };
+        reader.readAsArrayBuffer(file);
+    });
+}
+
+function fileName(file) {
+    return String(file && file.name ? file.name : 'Datei');
+}
+
+function parseTextWorkbook(file, bytes, encoding) {
+    const text = new TextDecoder(String(encoding || 'utf-8')).decode(bytes);
+    return parseSpreadsheetBytes(
+        file,
+        bytes,
+        function () {
+            return csvTextToWorkbook(text);
+        }
+    ).workbook;
+}
+
+function parseBinaryWorkbook(file, bytes) {
+    return parseSpreadsheetBytes(
+        file,
+        bytes,
+        function (checkedBytes) {
+            return XLSX.read(checkedBytes, { type: 'array' });
+        }
+    ).workbook;
+}
+
+function parseWorkbookBytes(file, bytes, encoding) {
+    const name = String(file && file.name ? file.name : '').toLowerCase();
+    return name.endsWith('.csv') || name.endsWith('.txt')
+        ? parseTextWorkbook(file, bytes, encoding)
+        : parseBinaryWorkbook(file, bytes);
 }
 
 /** Maximale Spaltenzahl in den ersten Zeilen (WebUntis-CSV ist oft tab-getrennt). */
@@ -93,36 +146,47 @@ function importSpreadsheetFileToJsonRows(file, onRows, onError) {
         if (onError) onError('Import: Excel-Bibliothek nicht geladen – Seite neu laden.');
         return;
     }
+    try {
+        preflightSpreadsheetFile(file);
+    } catch (err) {
+        if (onError) onError('Import abgebrochen: ' + spreadsheetSafetyMessage(err));
+        return;
+    }
     const name = String(file.name || '').toLowerCase();
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    readFileBytes(file).then((buffer) => {
         try {
             let jsonRows = [];
             if (name.endsWith('.csv')) {
-                const buf = new Uint8Array(e.target.result);
+                const buf = new Uint8Array(buffer);
                 const tryDecoders = ['utf-8', 'windows-1252'];
+                let parsedText = false;
+                let lastParseError = null;
                 for (const enc of tryDecoders) {
                     try {
-                        const text = new TextDecoder(enc).decode(buf);
-                        jsonRows = parseCsvTextToJsonRows(text);
+                        const wb = parseWorkbookBytes(file, buf, enc);
+                        parsedText = true;
+                        jsonRows = sheetToJsonRows(wb);
                         if (jsonRows.length) break;
-                    } catch {
-                        // ignore
+                    } catch (err) {
+                        lastParseError = err;
                     }
                 }
+                if (!parsedText && lastParseError) throw lastParseError;
             } else {
-                const data = new Uint8Array(e.target.result);
-                const wb = XLSX.read(data, { type: 'array' });
+                const wb = parseWorkbookBytes(file, new Uint8Array(buffer));
                 jsonRows = sheetToJsonRows(wb);
             }
             Promise.resolve(onRows(jsonRows || [])).catch(function (err) {
                 if (onError) onError('Import fehlgeschlagen: ' + (err && err.message ? err.message : String(err)));
             });
         } catch (err) {
-            if (onError) onError('Import fehlgeschlagen: ' + (err?.message || String(err)));
+            if (onError) {
+                onError('Import fehlgeschlagen: ' + spreadsheetSafetyMessage(err));
+            }
         }
-    };
-    reader.readAsArrayBuffer(file);
+    }).catch((err) => {
+        if (onError) onError('Import fehlgeschlagen: ' + spreadsheetSafetyMessage(err));
+    });
 }
 
 function findWorksheetName(wb, aliases) {
@@ -148,26 +212,28 @@ function importFileToWorkbook(file, onWorkbook, onError) {
         if (onError) onError('Import: Excel-Bibliothek nicht geladen – Seite neu laden.');
         return;
     }
-    const name = String(file.name || '').toLowerCase();
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    try {
+        preflightSpreadsheetFile(file);
+    } catch (err) {
+        if (onError) onError('Import abgebrochen: ' + spreadsheetSafetyMessage(err));
+        return;
+    }
+    readFileBytes(file).then((buffer) => {
         try {
-            let wb;
-            if (name.endsWith('.csv') || name.endsWith('.txt')) {
-                wb = csvTextToWorkbook(String(e.target.result || ''));
-            } else {
-                wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            }
+            const wb = parseWorkbookBytes(file, new Uint8Array(buffer));
             if (onWorkbook) onWorkbook(wb);
         } catch (err) {
-            if (onError) onError('Import fehlgeschlagen: ' + (err?.message || String(err)));
+            if (onError) {
+                onError('Import fehlgeschlagen: ' + spreadsheetSafetyMessage(err));
+            }
         }
-    };
-    if (name.endsWith('.csv') || name.endsWith('.txt')) reader.readAsText(file, 'utf-8');
-    else reader.readAsArrayBuffer(file);
+    }).catch((err) => {
+        if (onError) onError('Import fehlgeschlagen: ' + spreadsheetSafetyMessage(err));
+    });
 }
 
 function workbookToSheetList(wb, fileName) {
+    validateWorkbookSafety(wb);
     const names = (wb && wb.SheetNames) || [];
     const out = [];
     names.forEach(function (sn) {
@@ -186,29 +252,16 @@ function workbookToSheetList(wb, fileName) {
 function readFilesToAllSheets(files) {
     const list = files && files.length != null ? Array.from(files) : files ? [files] : [];
     if (!ensureXlsxReady()) return Promise.reject(new Error('Excel-Bibliothek nicht geladen'));
+    try {
+        preflightSpreadsheetBatch(list);
+    } catch (err) {
+        return Promise.reject(err);
+    }
     return Promise.all(
         list.map(function (file) {
-            return new Promise(function (resolve, reject) {
-                const name = String(file.name || '').toLowerCase();
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    try {
-                        let wb;
-                        if (name.endsWith('.csv') || name.endsWith('.txt')) {
-                            wb = csvTextToWorkbook(String(e.target.result || ''));
-                        } else {
-                            wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                        }
-                        resolve(workbookToSheetList(wb, file.name || ''));
-                    } catch (err) {
-                        reject(err);
-                    }
-                };
-                reader.onerror = function () {
-                    reject(new Error('Datei konnte nicht gelesen werden: ' + (file.name || '')));
-                };
-                if (name.endsWith('.csv') || name.endsWith('.txt')) reader.readAsText(file);
-                else reader.readAsArrayBuffer(file);
+            return readFileBytes(file).then(function (buffer) {
+                const wb = parseWorkbookBytes(file, new Uint8Array(buffer));
+                return workbookToSheetList(wb, file.name || '');
             });
         })
     ).then(function (nested) {
