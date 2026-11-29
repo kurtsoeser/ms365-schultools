@@ -1,7 +1,7 @@
 /**
  * People listing helpers for Schul-Organigramm edit.
  */
-import { normStr, normEmail, normCode, isBlankPerson } from './schul-organigramm-edit-utils.js';
+import { normStr, normEmail } from './schul-organigramm-edit-utils.js';
 import {
     buildClassChatPlans,
     buildKvByKlasse

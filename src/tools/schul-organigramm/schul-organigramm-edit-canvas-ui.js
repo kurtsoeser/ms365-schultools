@@ -25,7 +25,7 @@ import {
     findAdminIndex
 } from './schul-organigramm-edit-ops.js';
 import { syncAdministrationFromAdmin } from './schul-organigramm-edit-people.js';
-import { pickEntraUser } from '../../shared/entra-user-picker.js';
+
 
 /**
  * @param {Record<string, any>} ctx
@@ -34,7 +34,6 @@ export function createCanvasUi(ctx) {
     const loadSettings = ctx.loadSettings;
     const saveSettings = ctx.saveSettings;
     const toast = ctx.toast;
-    const confirmDlg = ctx.confirmDlg;
     const notify = ctx.notify;
     const closeOverlay = ctx.closeOverlay;
     const onEsc = ctx.onEsc;
@@ -42,28 +41,10 @@ export function createCanvasUi(ctx) {
     const escapeHtml = ctx.escapeHtml;
     const normStr = ctx.normStr;
     const normEmail = ctx.normEmail;
-    const normCode = ctx.normCode;
     const editDialogHtml = ctx.editDialogHtml;
-    const editFootHtml = ctx.editFootHtml;
-    const areaM365ObjectsHtml = ctx.areaM365ObjectsHtml;
-    const klassenchatsToolHref = ctx.klassenchatsToolHref;
     const toggleInlineEntraUserPicker = ctx.toggleInlineEntraUserPicker;
-    const toggleInlineEntraGroupPicker = ctx.toggleInlineEntraGroupPicker;
-    const rememberSchulOrgRoleParent = ctx.rememberSchulOrgRoleParent;
-    const getLastSchulOrgRoleParent = ctx.getLastSchulOrgRoleParent;
     const pickEntraUser = ctx.pickEntraUser;
-    const suggestTeacherCode = ctx.suggestTeacherCode;
-    const ensureTeacherInList = ctx.ensureTeacherInList;
-    const stripEphemeralSchoolSettings = ctx.stripEphemeralSchoolSettings;
-    const plainJsonClone = ctx.plainJsonClone;
-    const settingsForPersist = ctx.settingsForPersist;
     const suggestLocalPersonEmail = ctx.suggestLocalPersonEmail;
-    const isBlankPerson = ctx.isBlankPerson;
-    const personMatchesRole = ctx.personMatchesRole;
-    const softToast = ctx.softToast;
-    const promptFreeAreaName = ctx.promptFreeAreaName;
-    const persistOrganigrammLayout = ctx.persistOrganigrammLayout;
-    const defaultCanvasSlotForNewArea = ctx.defaultCanvasSlotForNewArea;
     const openClassEditor = ctx.openClassEditor;
     const openArgeEditor = ctx.openArgeEditor;
     const openRoleEditor = ctx.openRoleEditor;

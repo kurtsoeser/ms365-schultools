@@ -28,7 +28,6 @@ export function wireAreaEditorPeople(ae) {
 
     const overlay = ae.overlay;
     const area = ae.area;
-    const settings = ae.settings;
     const sammelKey = ae.sammelKey;
     const isKlassenchatArea = ae.isKlassenchatArea;
     const isArgeArea = ae.isArgeArea;
@@ -36,44 +35,20 @@ export function wireAreaEditorPeople(ae) {
     const loadSettings = ae.loadSettings;
     const saveSettings = ae.saveSettings;
     const toast = ae.toast;
-    const confirmDlg = ae.confirmDlg;
     const notify = ae.notify;
     const closeOverlay = ae.closeOverlay;
     const escapeHtml = ae.escapeHtml;
     const normStr = ae.normStr;
     const normEmail = ae.normEmail;
-    const normCode = ae.normCode;
     const toggleInlineEntraUserPicker = ae.toggleInlineEntraUserPicker;
-    const toggleInlineEntraGroupPicker = ae.toggleInlineEntraGroupPicker;
     const stripEphemeralSchoolSettings = ae.stripEphemeralSchoolSettings;
     const plainJsonClone = ae.plainJsonClone;
     const settingsForPersist = ae.settingsForPersist;
     const suggestLocalPersonEmail = ae.suggestLocalPersonEmail;
     const persistOrganigrammLayout = ae.persistOrganigrammLayout;
-    const removeArea = ae.removeArea;
     const inlineEupHost = ae.inlineEupHost;
-    const inlineEgpHost = ae.inlineEgpHost;
-    const inlineMailHost = ae.inlineMailHost;
-    const inlineOwnerHost = ae.inlineOwnerHost;
     const inlineEupState = ae.inlineEupState;
-    const inlineEgpState = ae.inlineEgpState;
-    const inlineMailState = ae.inlineMailState;
-    const inlineOwnerState = ae.inlineOwnerState;
     const inlinePickers = ae.inlinePickers;
-    const groupModeEl = ae.groupModeEl;
-    const groupKindEl = ae.groupKindEl;
-    const mailboxModeEl = ae.mailboxModeEl;
-    const createNameEl = ae.createNameEl;
-    const createNickEl = ae.createNickEl;
-    const mailCreateNameEl = ae.mailCreateNameEl;
-    const mailCreateAliasEl = ae.mailCreateAliasEl;
-    const mailCreateSmtpEl = ae.mailCreateSmtpEl;
-    const mailScriptEl = ae.mailScriptEl;
-    const mailScriptCopyBtn = ae.mailScriptCopyBtn;
-    const mailScriptDlBtn = ae.mailScriptDlBtn;
-    const mailDelegatesEl = ae.mailDelegatesEl;
-    const groupPeopleEl = ae.groupPeopleEl;
-    const groupOwnerEl = ae.groupOwnerEl;
 
 
         function renderPeopleList() {

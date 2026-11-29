@@ -11,11 +11,11 @@ import {
     canPlaceSchulOrgNodeInSection,
     childrenOf
 } from './schul-organigramm-logic.js';
-import { findArge, findTeacherByEmail, fillTeacherSelect, wireTeacherHeadFields } from './schul-organigramm-edit-find.js';
+import { findArge, findTeacherByEmail } from './schul-organigramm-edit-find.js';
 import { roleCodeFromName } from './schul-organigramm-edit-people.js';
-import { patchSchulOrganigrammRefLabel, removeSchulOrganigrammByRef, clearHeadOnRecord, setHeadOnRecord } from './schul-organigramm-edit-ops.js';
-import { writeSchoolData } from '../../shared/stammdaten-write.js';
-import { pickEntraUser } from '../../shared/entra-user-picker.js';
+import { patchSchulOrganigrammRefLabel } from './schul-organigramm-edit-ops.js';
+
+
 
 /**
  * @param {Record<string, any>} ctx
@@ -29,31 +29,11 @@ export function createArgeUi(ctx) {
     const closeOverlay = ctx.closeOverlay;
     const onEsc = ctx.onEsc;
     const setActiveOverlay = ctx.setActiveOverlay;
-    const escapeHtml = ctx.escapeHtml;
     const normStr = ctx.normStr;
     const normEmail = ctx.normEmail;
-    const normCode = ctx.normCode;
     const editDialogHtml = ctx.editDialogHtml;
     const editFootHtml = ctx.editFootHtml;
-    const areaM365ObjectsHtml = ctx.areaM365ObjectsHtml;
-    const klassenchatsToolHref = ctx.klassenchatsToolHref;
     const toggleInlineEntraUserPicker = ctx.toggleInlineEntraUserPicker;
-    const toggleInlineEntraGroupPicker = ctx.toggleInlineEntraGroupPicker;
-    const rememberSchulOrgRoleParent = ctx.rememberSchulOrgRoleParent;
-    const getLastSchulOrgRoleParent = ctx.getLastSchulOrgRoleParent;
-    const pickEntraUser = ctx.pickEntraUser;
-    const suggestTeacherCode = ctx.suggestTeacherCode;
-    const ensureTeacherInList = ctx.ensureTeacherInList;
-    const stripEphemeralSchoolSettings = ctx.stripEphemeralSchoolSettings;
-    const plainJsonClone = ctx.plainJsonClone;
-    const settingsForPersist = ctx.settingsForPersist;
-    const suggestLocalPersonEmail = ctx.suggestLocalPersonEmail;
-    const isBlankPerson = ctx.isBlankPerson;
-    const personMatchesRole = ctx.personMatchesRole;
-    const softToast = ctx.softToast;
-    const promptFreeAreaName = ctx.promptFreeAreaName;
-    const persistOrganigrammLayout = ctx.persistOrganigrammLayout;
-    const defaultCanvasSlotForNewArea = ctx.defaultCanvasSlotForNewArea;
 
     function openArgeEditor(refKey) {
         closeOverlay();

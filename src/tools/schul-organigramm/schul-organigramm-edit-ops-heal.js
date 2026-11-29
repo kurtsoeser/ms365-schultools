@@ -2,7 +2,7 @@
  * Class-head heal helpers for Schul-Organigramm edit.
  */
 import { normStr, normEmail } from './schul-organigramm-edit-utils.js';
-import { clearHeadOnRecord, setHeadOnRecord } from './schul-organigramm-edit-ops.js';
+import { setHeadOnRecord } from './schul-organigramm-edit-ops.js';
 import { findClass } from './schul-organigramm-edit-find.js';
 import {
     isClassAreaNode,

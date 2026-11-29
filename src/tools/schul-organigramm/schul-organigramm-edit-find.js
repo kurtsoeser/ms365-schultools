@@ -1,8 +1,8 @@
 /**
  * Find helpers + teacher select wiring for Schul-Organigramm edit.
  */
-import { normStr, normEmail, escapeHtml } from './schul-organigramm-edit-utils.js';
-import { ensureSchulOrganigrammSgaStructure } from './schul-organigramm-logic.js';
+import { normStr, normEmail } from './schul-organigramm-edit-utils.js';
+
 
 export function sgaScopeLabel(scope) {
     const s = normStr(scope).toLowerCase();

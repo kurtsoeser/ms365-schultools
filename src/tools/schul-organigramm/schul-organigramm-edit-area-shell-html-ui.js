@@ -23,7 +23,7 @@ import {
     isFunctionAggregateArea,
     isSgaBoardArea
 } from './schul-organigramm-logic.js';
-import { findClass, findArge } from './schul-organigramm-edit-find.js';
+import { findClass } from './schul-organigramm-edit-find.js';
 import { resolveClassGraphGroupId } from '../../shared/membership-hygiene.js';
 import { getAudienceGroupGraphId } from '../../shared/tenant-admin-audience-m365.js';
 

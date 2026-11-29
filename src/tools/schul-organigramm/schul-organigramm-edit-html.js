@@ -61,7 +61,6 @@ export function areaM365ObjectsHtml(area, opts) {
         const b = m365.bindings[kind] || normalizeSchulOrgM365Binding(null, kind);
         const isChat = kind === 'groupChat';
         const isMail = kind === 'mailbox';
-        const isEntra = !isChat && !isMail;
         let mode = b.mode || 'none';
         if (isChat && o.isKlassenchatArea && chatId && mode === 'none') mode = 'match';
         let sum = 'Nicht verknüpft.';
