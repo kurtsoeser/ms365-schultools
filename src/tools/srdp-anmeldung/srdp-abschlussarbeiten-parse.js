@@ -1,6 +1,7 @@
 /**
  * ABA-Portal Excel → normalisierte Abschlussarbeiten (Diplomarbeit / ABA/VWA).
  */
+import { readSpreadsheetFile } from '../../shared/tenant-settings-ui-utils-spreadsheet.js';
 
 const TITLE_KEYS = ['titel', 'title', 'thema', 'arbeitstitel'];
 const STUDENT_KEYS = [
@@ -141,6 +142,7 @@ export function parseAbaPortalRows(jsonRows, opts) {
             skippedEmpty += 1;
             return;
         }
+
         const klasseInfo = parseAbaKlasseField(klasseRoh);
         if (terminJahr && klasseInfo.terminJahrHint) {
             const hint = String(klasseInfo.terminJahrHint);
@@ -186,6 +188,14 @@ export function parseAbaPortalRows(jsonRows, opts) {
             skippedEmpty
         }
     };
+}
+
+export async function readAbaPortalFile(file, terminJahr, safetyOverrides) {
+    const result = await readSpreadsheetFile(file, safetyOverrides);
+    const X = typeof globalThis !== 'undefined' ? globalThis.XLSX : window.XLSX;
+    const sheet = result.workbook.Sheets[result.workbook.SheetNames[0]];
+    const jsonRows = X.utils.sheet_to_json(sheet, { defval: '' });
+    return parseAbaPortalRows(jsonRows, { terminJahr });
 }
 
 /**

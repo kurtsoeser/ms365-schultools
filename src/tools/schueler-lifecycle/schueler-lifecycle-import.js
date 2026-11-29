@@ -1,6 +1,7 @@
 /**
  * Schülerlisten aus CSV/XLSX (inkl. WebUntis-Export) für Lifecycle-Diff.
  */
+import { readSpreadsheetFile } from '../../shared/tenant-settings-ui-utils-spreadsheet.js';
 
 export function normalizeLifecycleStudent(row) {
     const r = row && typeof row === 'object' ? row : {};
@@ -92,20 +93,11 @@ export function parseStudentsTableAoa(aoa) {
     return out;
 }
 
-/**
- * @param {ArrayBuffer} buf
- * @returns {unknown[][]|null}
- */
-export function aoaFromXlsxArrayBuffer(buf) {
-    const X = typeof globalThis !== 'undefined' ? globalThis.XLSX : typeof window !== 'undefined' ? window.XLSX : null;
-    if (!X || !X.read || !X.utils) return null;
-    try {
-        const wb = X.read(buf, { type: 'array' });
-        const sn = wb.SheetNames && wb.SheetNames[0];
-        if (!sn) return [];
-        const sheet = wb.Sheets[sn];
-        return sheet ? X.utils.sheet_to_json(sheet, { header: 1, defval: '' }) : [];
-    } catch {
-        return null;
-    }
+export async function readLifecycleSpreadsheetFile(file, safetyOverrides) {
+    const result = await readSpreadsheetFile(file, safetyOverrides);
+    const sheetName = result.workbook.SheetNames && result.workbook.SheetNames[0];
+    const sheet = sheetName ? result.workbook.Sheets[sheetName] : null;
+    const X = typeof globalThis !== 'undefined' ? globalThis.XLSX : window.XLSX;
+    const aoa = sheet ? X.utils.sheet_to_json(sheet, { header: 1, defval: '' }) : [];
+    return { aoa, text: result.text || '', kind: result.kind };
 }

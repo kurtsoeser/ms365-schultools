@@ -54,7 +54,7 @@ import {
     loadAbschlussarbeiten,
     replaceAbschlussarbeiten
 } from '../srdp-anmeldung/srdp-abschlussarbeiten-graph.js';
-import { parseAbaPortalRows } from '../srdp-anmeldung/srdp-abschlussarbeiten-parse.js';
+import { readAbaPortalFile } from '../srdp-anmeldung/srdp-abschlussarbeiten-parse.js';
 
 const SCOPES_GRAPH = [
     'https://graph.microsoft.com/User.Read',
@@ -2061,11 +2061,7 @@ function wireUi() {
         const jahr = String(($('srsJahr') && $('srsJahr').value) || '').trim();
         if (!webUrl) throw new Error('Website-URL fehlt.');
         if (!/^\d{4}$/.test(jahr)) throw new Error('Terminjahr (YYYY) fehlt.');
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const jsonRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-        const parsed = parseAbaPortalRows(jsonRows, { terminJahr: jahr });
+        const parsed = await readAbaPortalFile(file, jahr);
         if (!parsed.rows.length) {
             throw new Error(
                 'Keine Zeilen für Terminjahr ' +

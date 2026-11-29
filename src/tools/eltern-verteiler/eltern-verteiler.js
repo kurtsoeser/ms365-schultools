@@ -2,6 +2,7 @@
  * Analyse 02 Phase B – ESM + shared/utils/strings.
  */
 import { escapeHtml } from '../../shared/utils/strings.js';
+import { readFilesToAoaSheets } from '../../shared/tenant-settings-ui-utils-students-lines.js';
 
 function getEl(id) {
     return document.getElementById(id);
@@ -694,41 +695,16 @@ function wireSisImport() {
             toast('Import-Vorschau erzeugt', 'ok');
         }
 
-        function readOneFile(file) {
-            return new Promise(function (resolve, reject) {
-                const name = String(file.name || '').toLowerCase();
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    try {
-                        let wb;
-                        if (name.endsWith('.csv') || name.endsWith('.txt')) {
-                            const csvApi = window.ms365SpreadsheetCsv;
-                            if (csvApi && typeof csvApi.csvTextToWorkbook === 'function') {
-                                wb = csvApi.csvTextToWorkbook(String(e.target.result || ''));
-                            } else {
-                                let s = String(e.target.result || '');
-                                if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
-                                wb = XLSX.read(s, { type: 'string', FS: '\t' });
-                            }
-                        } else {
-                            wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-                        }
-                        const sheet = wb.Sheets[wb.SheetNames[0]];
-                        const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-                        resolve({ name: file.name || '', aoa: aoa });
-                    } catch (err) {
-                        reject(err);
-                    }
-                };
-                reader.onerror = function () {
-                    reject(new Error('Datei konnte nicht gelesen werden'));
-                };
-                if (name.endsWith('.csv') || name.endsWith('.txt')) reader.readAsText(file);
-                else reader.readAsArrayBuffer(file);
-            });
+        let selectedFiles;
+        try {
+            selectedFiles = Array.from(files);
+        } catch (err) {
+            setImportStatus('Import abgebrochen: ' + (err && err.message ? err.message : String(err)));
+            toast('Import abgebrochen', 'err');
+            return;
         }
 
-        Promise.all(Array.from(files).map(readOneFile))
+        readFilesToAoaSheets(selectedFiles)
             .then(function (sheets) {
                 const wu = window.ms365WebuntisExportImport;
                 const domain =

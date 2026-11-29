@@ -13,7 +13,7 @@ import {
     readGroupPickerField,
     wireEntraGroupPickerFields
 } from '../../shared/entra-group-picker.js';
-import { aoaFromXlsxArrayBuffer, parseStudentsTableAoa } from './schueler-lifecycle-import.js';
+import { parseStudentsTableAoa, readLifecycleSpreadsheetFile } from './schueler-lifecycle-import.js';
 
 const SNAPSHOT_KEY = 'ms365-student-lifecycle-prev-v1';
 const SAMMEL_OVERRIDE_KEY = 'ms365-student-lifecycle-sammel-v1';
@@ -407,36 +407,20 @@ function readImportFile(file) {
 
     if (!file) return;
 
-    if (isXlsx) {
-        const reader = new FileReader();
-        reader.onload = function () {
-            const aoa = aoaFromXlsxArrayBuffer(reader.result);
-            if (!aoa) {
-                setStatus('Excel konnte nicht gelesen werden (XLSX-Bibliothek fehlt oder Datei defekt).', true);
-                return;
+    readLifecycleSpreadsheetFile(file)
+        .then(function (result) {
+            const text = String(result.text || '');
+            if (isXlsx || isCsv) {
+                const fromTable = parseStudentsTableAoa(result.aoa);
+                if (fromTable.length) {
+                    onRows(result.aoa, name);
+                    return;
+                }
             }
-            onRows(aoa, name);
-        };
-        reader.readAsArrayBuffer(file);
-        return;
-    }
-
-    if (isCsv || !isXlsx) {
-        const reader = new FileReader();
-        reader.onload = function () {
-            const text = String(reader.result || '');
+            if (isCsv || !isXlsx) {
             const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
             if (!lines.length) {
                 setStatus('Datei ist leer.', true);
-                return;
-            }
-            const sep = detectCsvSeparator(lines[0]);
-            const aoa = lines.map(function (line) {
-                return line.split(sep);
-            });
-            const fromTable = parseStudentsTableAoa(aoa);
-            if (fromTable.length) {
-                onRows(aoa, name);
                 return;
             }
             importedPrevStudents = parseCsvStudents(text);
@@ -453,9 +437,11 @@ function readImportFile(file) {
                     : 'CSV nicht lesbar (Name;E-Mail;Klasse).',
                 !importedPrevStudents.length
             );
-        };
-        reader.readAsText(file, 'UTF-8');
-    }
+            }
+        })
+        .catch(function (err) {
+            setStatus('Import abgebrochen: ' + (err && err.message ? err.message : String(err)), true);
+        });
 }
 
 function wire() {

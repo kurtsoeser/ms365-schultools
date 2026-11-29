@@ -68,7 +68,7 @@ import {
     isDemoSeedItem
 } from './srdp-anmeldung-demo.js';
 import {
-    parseAbaPortalRows,
+    readAbaPortalFile,
     findAbschlussarbeitenForPerson,
     abschlussarbeitPrefillFields
 } from './srdp-abschlussarbeiten-parse.js';
@@ -1238,13 +1238,7 @@ async function importAbaFile(file) {
         return;
     }
     try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const jsonRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-        const parsed = parseAbaPortalRows(jsonRows, {
-            terminJahr: state.options && state.options.jahr
-        });
+        const parsed = await readAbaPortalFile(file, state.options && state.options.jahr);
         if (!parsed.rows.length) {
             toast(
                 'Keine Zeilen erkannt (Titel/Schüler/in). Übersprungen Jahr: ' +
