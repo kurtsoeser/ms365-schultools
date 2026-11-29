@@ -1,10 +1,10 @@
 {
   "kind": "ms365-projektwochen-demo-v1",
   "seedTag": "pw-demo-2026",
-  "siteDefault": "https://kurtrocks.sharepoint.com/sites/MS365-Schultools",
+  "siteDefault": "https://demo.example.com/sites/MS365-Schultools",
   "stammdaten": {
-    "schoolName": "MS365-Schule Kurtrocks",
-    "domain": "kurtrocks.onmicrosoft.com",
+    "schoolName": "MS365-Demo-Schule",
+    "domain": "example.com",
     "subjects": [],
     "classes": [
       {
@@ -61,65 +61,65 @@
     "teachers": [
       {
         "code": "BAU",
-        "name": "Mag. Julia Bauer",
-        "email": "julia.bauer@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft BAU",
+        "email": "bau@example.com"
       },
       {
         "code": "HOF",
-        "name": "Mag. Thomas Hofmann",
-        "email": "thomas.hofmann@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft HOF",
+        "email": "hof@example.com"
       },
       {
         "code": "MAY",
-        "name": "Mag. Anna Mayer",
-        "email": "anna.mayer@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft MAY",
+        "email": "may@example.com"
       },
       {
         "code": "SCH",
-        "name": "Dipl.-Ing. Markus Schuster",
-        "email": "markus.schuster@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft SCH",
+        "email": "sch@example.com"
       },
       {
         "code": "WEI",
-        "name": "Mag. Eva Weiss",
-        "email": "eva.weiss@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft WEI",
+        "email": "wei@example.com"
       },
       {
         "code": "GRA",
-        "name": "Mag. Peter Gruber",
-        "email": "peter.gruber@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft GRA",
+        "email": "gra@example.com"
       },
       {
         "code": "KIN",
-        "name": "Mag. Sarah Binder",
-        "email": "sarah.binder@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft KIN",
+        "email": "kin@example.com"
       },
       {
         "code": "LEH",
-        "name": "Mag. Christoph Lehmann",
-        "email": "christoph.lehmann@kurtrocks.onmicrosoft.com"
+        "name": "Demo Lehrkraft LEH",
+        "email": "leh@example.com"
       }
     ],
     "students": [
       {
         "klasse": "1BK",
         "name": "Demo Schüler 1BK",
-        "email": "schueler.1bk@kurtrocks.onmicrosoft.com"
+        "email": "schueler.1bk@example.com"
       },
       {
         "klasse": "3AK",
         "name": "Demo Schüler 3AK",
-        "email": "schueler.3ak@kurtrocks.onmicrosoft.com"
+        "email": "schueler.3ak@example.com"
       },
       {
         "klasse": "5BK",
         "name": "Demo Schüler 5BK",
-        "email": "schueler.5bk@kurtrocks.onmicrosoft.com"
+        "email": "schueler.5bk@example.com"
       }
     ]
   },
   "aktion": {
-    "Title": "Projektwoche 2026 (Kurtrocks-Demo)",
+    "Title": "Projektwoche 2026 (synthetische Demo)",
     "AktionId": "pw-demo-2026",
     "Startdatum": "2026-06-15",
     "Enddatum": "2026-06-19",
@@ -127,7 +127,7 @@
     "BookingsBusinessId": "",
     "BookingsBusinessName": "",
     "Status": "offen",
-    "Beschreibung": "pw-demo-2026 · Demo-Projektwoche für kurtrocks. SharePoint + App, Bookings-Sync optional danach."
+    "Beschreibung": "pw-demo-2026 · Vollständig synthetische Demo-Projektwoche. SharePoint + App, Bookings-Sync optional danach."
   },
   "angebote": [
     {
@@ -148,7 +148,7 @@
       "KostenHinweis": "inkl. Eintritt + U-Bahn",
       "Zielklassen": "1AK;1BK;2AK;2BK",
       "LehrerCode": "BAU",
-      "LehrerEmail": "julia.bauer@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "bau@example.com",
       "Begleitung": "",
       "Kategorie": "exkursion",
       "Status": "freigegeben",
@@ -159,8 +159,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "julia.bauer@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "bau@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "Bus reserviert · pw-demo-2026"
     },
@@ -182,7 +182,7 @@
       "KostenHinweis": "",
       "Zielklassen": "3AK;3BK;4AK;4BK",
       "LehrerCode": "SCH",
-      "LehrerEmail": "markus.schuster@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "sch@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "beantragt",
@@ -193,7 +193,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "markus.schuster@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "sch@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -216,7 +216,7 @@
       "KostenHinweis": "Ticket",
       "Zielklassen": "alle",
       "LehrerCode": "MAY",
-      "LehrerEmail": "anna.mayer@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "may@example.com",
       "Begleitung": "",
       "Kategorie": "kultur",
       "Status": "freigegeben",
@@ -227,8 +227,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "anna.mayer@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "may@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -250,7 +250,7 @@
       "KostenHinweis": "",
       "Zielklassen": "1AK;1BK;2AK;2BK;3AK;3BK",
       "LehrerCode": "LEH",
-      "LehrerEmail": "christoph.lehmann@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "leh@example.com",
       "Begleitung": "",
       "Kategorie": "sport",
       "Status": "freigegeben",
@@ -261,8 +261,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "christoph.lehmann@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "leh@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -284,7 +284,7 @@
       "KostenHinweis": "",
       "Zielklassen": "alle",
       "LehrerCode": "HOF",
-      "LehrerEmail": "thomas.hofmann@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "hof@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "entwurf",
@@ -295,7 +295,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "thomas.hofmann@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "hof@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -318,7 +318,7 @@
       "KostenHinweis": "",
       "Zielklassen": "4AK;4BK;5AK;5BK",
       "LehrerCode": "GRA",
-      "LehrerEmail": "peter.gruber@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "gra@example.com",
       "Begleitung": "",
       "Kategorie": "exkursion",
       "Status": "abgelehnt",
@@ -329,7 +329,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "peter.gruber@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "gra@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -352,7 +352,7 @@
       "KostenHinweis": "Materialpauschale",
       "Zielklassen": "alle",
       "LehrerCode": "WEI",
-      "LehrerEmail": "eva.weiss@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "wei@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "freigegeben",
@@ -363,8 +363,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "eva.weiss@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "wei@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -386,7 +386,7 @@
       "KostenHinweis": "",
       "Zielklassen": "2AK;2BK;3AK;3BK",
       "LehrerCode": "SCH",
-      "LehrerEmail": "markus.schuster@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "sch@example.com",
       "Begleitung": "BAU",
       "Kategorie": "kultur",
       "Status": "freigegeben",
@@ -397,8 +397,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "markus.schuster@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "sch@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -420,7 +420,7 @@
       "KostenHinweis": "",
       "Zielklassen": "alle",
       "LehrerCode": "KIN",
-      "LehrerEmail": "sarah.binder@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "kin@example.com",
       "Begleitung": "",
       "Kategorie": "sport",
       "Status": "beantragt",
@@ -431,7 +431,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "sarah.binder@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "kin@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -454,7 +454,7 @@
       "KostenHinweis": "",
       "Zielklassen": "4AK;4BK;5AK;5BK",
       "LehrerCode": "MAY",
-      "LehrerEmail": "anna.mayer@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "may@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "freigegeben",
@@ -465,8 +465,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "anna.mayer@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "may@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -488,7 +488,7 @@
       "KostenHinweis": "",
       "Zielklassen": "1AK;1BK;2AK;2BK",
       "LehrerCode": "LEH",
-      "LehrerEmail": "christoph.lehmann@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "leh@example.com",
       "Begleitung": "",
       "Kategorie": "sport",
       "Status": "beantragt",
@@ -499,7 +499,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "christoph.lehmann@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "leh@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -522,7 +522,7 @@
       "KostenHinweis": "",
       "Zielklassen": "alle",
       "LehrerCode": "KIN",
-      "LehrerEmail": "sarah.binder@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "kin@example.com",
       "Begleitung": "",
       "Kategorie": "kultur",
       "Status": "freigegeben",
@@ -533,8 +533,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "sarah.binder@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "kin@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -556,7 +556,7 @@
       "KostenHinweis": "",
       "Zielklassen": "3AK;3BK;4AK;4BK;5AK;5BK",
       "LehrerCode": "GRA",
-      "LehrerEmail": "peter.gruber@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "gra@example.com",
       "Begleitung": "",
       "Kategorie": "exkursion",
       "Status": "freigegeben",
@@ -567,8 +567,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "peter.gruber@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "gra@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -590,7 +590,7 @@
       "KostenHinweis": "Lebensmittel",
       "Zielklassen": "alle",
       "LehrerCode": "WEI",
-      "LehrerEmail": "eva.weiss@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "wei@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "beantragt",
@@ -601,7 +601,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "eva.weiss@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "wei@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -624,7 +624,7 @@
       "KostenHinweis": "",
       "Zielklassen": "1AK;1BK;2AK;2BK;3AK;3BK",
       "LehrerCode": "HOF",
-      "LehrerEmail": "thomas.hofmann@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "hof@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "entwurf",
@@ -635,7 +635,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "thomas.hofmann@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "hof@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -658,7 +658,7 @@
       "KostenHinweis": "",
       "Zielklassen": "3AK;3BK;4AK;4BK;5AK;5BK",
       "LehrerCode": "BAU",
-      "LehrerEmail": "julia.bauer@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "bau@example.com",
       "Begleitung": "",
       "Kategorie": "sonstiges",
       "Status": "freigegeben",
@@ -669,8 +669,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "julia.bauer@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "bau@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "Anzahlung geleistet · pw-demo-2026"
     },
@@ -692,7 +692,7 @@
       "KostenHinweis": "",
       "Zielklassen": "4AK;4BK;5AK;5BK",
       "LehrerCode": "MAY",
-      "LehrerEmail": "anna.mayer@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "may@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "freigegeben",
@@ -703,8 +703,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "anna.mayer@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "may@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -726,7 +726,7 @@
       "KostenHinweis": "",
       "Zielklassen": "2AK;2BK;3AK;3BK",
       "LehrerCode": "SCH",
-      "LehrerEmail": "markus.schuster@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "sch@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "beantragt",
@@ -737,7 +737,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "markus.schuster@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "sch@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"
@@ -760,7 +760,7 @@
       "KostenHinweis": "Öffentliche Verkehrsmittel",
       "Zielklassen": "alle",
       "LehrerCode": "LEH",
-      "LehrerEmail": "christoph.lehmann@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "leh@example.com",
       "Begleitung": "GRA",
       "Kategorie": "sport",
       "Status": "freigegeben",
@@ -771,8 +771,8 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "christoph.lehmann@kurtrocks.onmicrosoft.com",
-      "FreigegebenVon": "admin@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "leh@example.com",
+      "FreigegebenVon": "admin@example.com",
       "FreigegebenAm": "2026-06-01T08:00:00",
       "NotizIntern": "pw-demo-2026"
     },
@@ -794,7 +794,7 @@
       "KostenHinweis": "",
       "Zielklassen": "3AK;3BK;4AK;4BK",
       "LehrerCode": "HOF",
-      "LehrerEmail": "thomas.hofmann@kurtrocks.onmicrosoft.com",
+      "LehrerEmail": "hof@example.com",
       "Begleitung": "",
       "Kategorie": "workshop",
       "Status": "abgelehnt",
@@ -805,7 +805,7 @@
       "SyncStatus": "",
       "SyncFehler": "",
       "SyncAm": "",
-      "BeantragtVon": "thomas.hofmann@kurtrocks.onmicrosoft.com",
+      "BeantragtVon": "hof@example.com",
       "FreigegebenVon": "",
       "FreigegebenAm": "",
       "NotizIntern": "pw-demo-2026"

@@ -89,10 +89,10 @@ window.MS365_ELECTION_API = {
     if (typeof document === 'undefined') return;
 
     /**
-     * Übernimmt window.MS365_CONFIG_LOCAL (aus ms365-config.local.js) in die Konfiguration oben.
+     * Übernimmt lokale Entwicklungs- oder erzeugte Deploy-Overrides in die Konfiguration oben.
      */
     function applyLocalConfig() {
-        const local = window.MS365_CONFIG_LOCAL;
+        const local = window.MS365_CONFIG_DEPLOY || window.MS365_CONFIG_LOCAL;
         if (!local) return;
         if (window.MS365_KURSTEAMS_API) {
             const k = local.MS365_KURSTEAMS_API;
@@ -164,13 +164,16 @@ window.MS365_ELECTION_API = {
     }
 
     try {
-        // Lokale Override-Datei (gitignored) – optional, nur auf Ihrer Maschine / im Deployment.
+        // Lokale Override-Datei in der Entwicklung; im Build eine publizierbare Deploy-Datei.
         // Sie wird als normales Skript derselben Origin geladen. Früher: XHR + new Function –
         // das blockiert eine Content-Security-Policy ohne 'unsafe-eval'.
         const self = findOwnScript();
         const src = (self && self.src) || '';
         if (!/ms365-config\.js(\?|$)/i.test(src)) return;
-        const localUrl = src.replace(/ms365-config\.js(\?.*)?$/i, 'ms365-config.local.js$1');
+        const overrideFile = window.MS365_PUBLISHABLE_BUILD === true
+            ? 'ms365-config.deploy.js'
+            : 'ms365-config.local.js';
+        const localUrl = src.replace(/ms365-config\.js(\?.*)?$/i, overrideFile + '$1');
         const marker = 'data-ms365-config-local';
         const parserBlocking =
             document.readyState === 'loading' && !self.async && !self.defer && self.type !== 'module';

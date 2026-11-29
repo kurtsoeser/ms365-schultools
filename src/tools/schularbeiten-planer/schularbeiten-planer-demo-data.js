@@ -1,5 +1,5 @@
 /**
- * Umfassende Demo-Daten Schularbeiten-Planer – Schuljahr 2026/27 (HAK).
+ * Vollständig synthetische Demo-Daten Schularbeiten-Planer – Schuljahr 2026/27.
  * Rein, ohne DOM/fetch – für Seed auf SharePoint und Tests.
  */
 
@@ -8,14 +8,14 @@
 /** @typedef {{ Title: string, FachCode: string, Farbe: string, HatSchularbeiten: boolean, ProSemester: number, StandardDauer: number }} FachMetaFields */
 /** @typedef {object} SchularbeitFields */
 
-export const DEMO_SITE_DEFAULT = 'https://kurtrocks.sharepoint.com/sites/MS365-Schultools';
+export const DEMO_SITE_DEFAULT = 'https://demo.example.com/sites/MS365-Schultools';
 export const DEMO_SCHOOL_YEAR = '2026/27';
 export const DEMO_SEED_TAG = 'demo-2026-27';
 
 /** Stammdaten-Vorschlag (lokal / Dokumentation) – Codes = SharePoint-Felder. */
 export const DEMO_STAMMDATEN = {
-    schoolName: 'Demo-HAK Kurtrocks',
-    domain: 'kurtrocks.onmicrosoft.com',
+    schoolName: 'Demo-HAK Beispiel',
+    domain: 'example.com',
     subjects: [
         { code: 'D', name: 'Deutsch' },
         { code: 'E', name: 'Englisch' },
@@ -43,19 +43,19 @@ export const DEMO_STAMMDATEN = {
         { code: '5BK', name: '5BK', year: 5 }
     ],
     teachers: [
-        { code: 'BAU', name: 'Mag. Julia Bauer', email: 'julia.bauer@kurtrocks.onmicrosoft.com' },
-        { code: 'HOF', name: 'Mag. Thomas Hofmann', email: 'thomas.hofmann@kurtrocks.onmicrosoft.com' },
-        { code: 'MAY', name: 'Mag. Anna Mayer', email: 'anna.mayer@kurtrocks.onmicrosoft.com' },
-        { code: 'SCH', name: 'Dipl.-Ing. Markus Schuster', email: 'markus.schuster@kurtrocks.onmicrosoft.com' },
-        { code: 'WEI', name: 'Mag. Eva Weiss', email: 'eva.weiss@kurtrocks.onmicrosoft.com' },
-        { code: 'GRA', name: 'Mag. Peter Gruber', email: 'peter.gruber@kurtrocks.onmicrosoft.com' },
-        { code: 'KIN', name: 'Mag. Sarah Binder', email: 'sarah.binder@kurtrocks.onmicrosoft.com' },
-        { code: 'LEH', name: 'Mag. Christoph Lehmann', email: 'christoph.lehmann@kurtrocks.onmicrosoft.com' }
+        { code: 'BAU', name: 'Demo Lehrkraft BAU', email: 'bau@example.com' },
+        { code: 'HOF', name: 'Demo Lehrkraft HOF', email: 'hof@example.com' },
+        { code: 'MAY', name: 'Demo Lehrkraft MAY', email: 'may@example.com' },
+        { code: 'SCH', name: 'Demo Lehrkraft SCH', email: 'sch@example.com' },
+        { code: 'WEI', name: 'Demo Lehrkraft WEI', email: 'wei@example.com' },
+        { code: 'GRA', name: 'Demo Lehrkraft GRA', email: 'gra@example.com' },
+        { code: 'KIN', name: 'Demo Lehrkraft KIN', email: 'kin@example.com' },
+        { code: 'LEH', name: 'Demo Lehrkraft LEH', email: 'leh@example.com' }
     ],
     students: [
-        { klasse: '1BK', name: 'Demo Schüler 1BK', email: 'schueler.1bk@kurtrocks.onmicrosoft.com' },
-        { klasse: '3AK', name: 'Demo Schüler 3AK', email: 'schueler.3ak@kurtrocks.onmicrosoft.com' },
-        { klasse: '5BK', name: 'Demo Schüler 5BK', email: 'schueler.5bk@kurtrocks.onmicrosoft.com' }
+        { klasse: '1BK', name: 'Demo Schüler 1BK', email: 'schueler.1bk@example.com' },
+        { klasse: '3AK', name: 'Demo Schüler 3AK', email: 'schueler.3ak@example.com' },
+        { klasse: '5BK', name: 'Demo Schüler 5BK', email: 'schueler.5bk@example.com' }
     ]
 };
 
@@ -292,7 +292,7 @@ function sa(id, title, fach, klasse, lehrer, datum, dauer, semester, status, abl
         Notiz: DEMO_SEED_TAG + ' · SJ ' + DEMO_SCHOOL_YEAR,
         AblehnungsGrund: ablehnung || '',
         BeantragtVon: teacherEmail(lehrer),
-        FixiertVon: fixed ? 'admin@kurtrocks.onmicrosoft.com' : '',
+        FixiertVon: fixed ? 'admin@example.com' : '',
         FixiertAm: fixed ? datum + 'T10:00:00Z' : undefined
     };
 }

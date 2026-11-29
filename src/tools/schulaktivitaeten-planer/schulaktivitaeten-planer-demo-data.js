@@ -1,27 +1,27 @@
 /**
- * Demo-Paket Schulaktivitäten / Exkursionen – Schuljahr 2026/27 (HAK Kurtrocks).
+ * Vollständig synthetisches Demo-Paket Schulaktivitäten / Exkursionen – Schuljahr 2026/27.
  * Rein, ohne DOM/fetch – für lokalen Demo-Modus, JSON-Export und SharePoint-Seed.
  */
 
-export const DEMO_SITE_DEFAULT = 'https://kurtrocks.sharepoint.com/sites/MS365-Schultools';
+export const DEMO_SITE_DEFAULT = 'https://demo.example.com/sites/MS365-Schultools';
 export const DEMO_SCHOOL_YEAR = '2026/27';
 export const DEMO_SEED_TAG = 'akt-demo-2026-27';
 
 /**
- * Standard-Demo-Lehrkraft für lokale IT-Vorschau (Kurt bleibt angemeldet).
- * Dave Grohl = Lehrer + Klassenvorstand 2AK.
+ * Standard-Demo-Lehrkraft für die lokale IT-Vorschau.
+ * Demo Lehrkraft GRO = Lehrer + Klassenvorstand 2AK.
  */
 export const DEMO_TEACHER_PERSONA = {
     code: 'GRO',
-    name: 'Dave Grohl',
-    email: 'dave.grohl@kurtrocks.onmicrosoft.com',
+    name: 'Demo Lehrkraft GRO',
+    email: 'gro@example.com',
     kvKlasse: '2AK'
 };
 
 /** Stammdaten wie Schularbeiten-/Projektwochen-Demo (gleiche Codes/E-Mails). */
 export const DEMO_STAMMDATEN = {
-    schoolName: 'Demo-HAK Kurtrocks',
-    domain: 'kurtrocks.onmicrosoft.com',
+    schoolName: 'Demo-HAK Beispiel',
+    domain: 'example.com',
     classes: [
         { code: '1AK', name: '1AK', year: 1 },
         { code: '1BK', name: '1BK', year: 1 },
@@ -47,14 +47,14 @@ export const DEMO_STAMMDATEN = {
         { code: '5BK', name: '5BK', year: 5 }
     ],
     teachers: [
-        { code: 'BAU', name: 'Mag. Julia Bauer', email: 'julia.bauer@kurtrocks.onmicrosoft.com' },
-        { code: 'HOF', name: 'Mag. Thomas Hofmann', email: 'thomas.hofmann@kurtrocks.onmicrosoft.com' },
-        { code: 'MAY', name: 'Mag. Anna Mayer', email: 'anna.mayer@kurtrocks.onmicrosoft.com' },
-        { code: 'SCH', name: 'Dipl.-Ing. Markus Schuster', email: 'markus.schuster@kurtrocks.onmicrosoft.com' },
-        { code: 'WEI', name: 'Mag. Eva Weiss', email: 'eva.weiss@kurtrocks.onmicrosoft.com' },
-        { code: 'GRA', name: 'Mag. Peter Gruber', email: 'peter.gruber@kurtrocks.onmicrosoft.com' },
-        { code: 'KIN', name: 'Mag. Sarah Binder', email: 'sarah.binder@kurtrocks.onmicrosoft.com' },
-        { code: 'LEH', name: 'Mag. Christoph Lehmann', email: 'christoph.lehmann@kurtrocks.onmicrosoft.com' },
+        { code: 'BAU', name: 'Demo Lehrkraft BAU', email: 'bau@example.com' },
+        { code: 'HOF', name: 'Demo Lehrkraft HOF', email: 'hof@example.com' },
+        { code: 'MAY', name: 'Demo Lehrkraft MAY', email: 'may@example.com' },
+        { code: 'SCH', name: 'Demo Lehrkraft SCH', email: 'sch@example.com' },
+        { code: 'WEI', name: 'Demo Lehrkraft WEI', email: 'wei@example.com' },
+        { code: 'GRA', name: 'Demo Lehrkraft GRA', email: 'gra@example.com' },
+        { code: 'KIN', name: 'Demo Lehrkraft KIN', email: 'kin@example.com' },
+        { code: 'LEH', name: 'Demo Lehrkraft LEH', email: 'leh@example.com' },
         {
             code: DEMO_TEACHER_PERSONA.code,
             name: DEMO_TEACHER_PERSONA.name,
@@ -122,7 +122,7 @@ function akt(p) {
         RueckfrageText: p.rueckfrage || '',
         AenderungsLog: p.aenderungsLog || '',
         BeantragtVon: teacherEmail(p.lehrer),
-        GenehmigtVon: decided ? 'admin@kurtrocks.onmicrosoft.com' : '',
+        GenehmigtVon: decided ? 'admin@example.com' : '',
         UntisErledigt: false,
         UntisErledigtVon: '',
         Verkehrsmittel: p.verkehr || '',
@@ -138,7 +138,7 @@ function akt(p) {
             : false;
     fields.UntisErledigt = untisDone;
     if (untisDone) {
-        fields.UntisErledigtVon = 'admin@kurtrocks.onmicrosoft.com';
+        fields.UntisErledigtVon = 'admin@example.com';
         fields.UntisErledigtAm = start + 'T11:00:00Z';
     }
     return fields;
@@ -156,7 +156,7 @@ export function buildDemoAktivitaeten() {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
     return [
-        // ——— Showcase Dave Grohl (Lehrer + KV 2AK/4AK) ———
+        // ——— Showcase Demo-Lehrkraft GRO (Lehrer + KV 2AK/4AK) ———
         akt({
             id: 'akt-demo-gro-own',
             title: 'Technisches Museum Wien',

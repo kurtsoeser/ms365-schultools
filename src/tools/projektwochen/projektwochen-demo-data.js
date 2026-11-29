@@ -1,12 +1,12 @@
 /**
- * Demo-Paket Projektwochen – Kurtrocks-Tenant (HAK).
+ * Vollständig synthetisches Demo-Paket Projektwochen.
  * Generator für docs/demo-data/projektwochen-demo.json und Seed auf SharePoint.
  * Kein Auto-Seed für andere Schulen: Import/Schreiben nur bewusst (UI oder Script).
  */
 
 import { weekdayLabelDeFromIso } from './projektwochen-logic.js';
 
-export const DEMO_SITE_DEFAULT = 'https://kurtrocks.sharepoint.com/sites/MS365-Schultools';
+export const DEMO_SITE_DEFAULT = 'https://demo.example.com/sites/MS365-Schultools';
 export const DEMO_SEED_TAG = 'pw-demo-2026';
 export const DEMO_AKTION_ID = 'pw-demo-2026';
 
@@ -17,10 +17,10 @@ export const DEMO_WEEK = {
     buchungAbIso: '2026-06-01T08:00:00'
 };
 
-/** Stammdaten-Vorschlag – Codes/E-Mails wie Schularbeiten-Demo (kurtrocks). */
+/** Synthetische Stammdaten – Codes/E-Mails wie Schularbeiten-Demo. */
 export const DEMO_STAMMDATEN = {
-    schoolName: 'MS365-Schule Kurtrocks',
-    domain: 'kurtrocks.onmicrosoft.com',
+    schoolName: 'MS365-Demo-Schule',
+    domain: 'example.com',
     subjects: [],
     classes: [
         { code: '1AK', name: '1AK', year: 1 },
@@ -35,19 +35,19 @@ export const DEMO_STAMMDATEN = {
         { code: '5BK', name: '5BK', year: 5 }
     ],
     teachers: [
-        { code: 'BAU', name: 'Mag. Julia Bauer', email: 'julia.bauer@kurtrocks.onmicrosoft.com' },
-        { code: 'HOF', name: 'Mag. Thomas Hofmann', email: 'thomas.hofmann@kurtrocks.onmicrosoft.com' },
-        { code: 'MAY', name: 'Mag. Anna Mayer', email: 'anna.mayer@kurtrocks.onmicrosoft.com' },
-        { code: 'SCH', name: 'Dipl.-Ing. Markus Schuster', email: 'markus.schuster@kurtrocks.onmicrosoft.com' },
-        { code: 'WEI', name: 'Mag. Eva Weiss', email: 'eva.weiss@kurtrocks.onmicrosoft.com' },
-        { code: 'GRA', name: 'Mag. Peter Gruber', email: 'peter.gruber@kurtrocks.onmicrosoft.com' },
-        { code: 'KIN', name: 'Mag. Sarah Binder', email: 'sarah.binder@kurtrocks.onmicrosoft.com' },
-        { code: 'LEH', name: 'Mag. Christoph Lehmann', email: 'christoph.lehmann@kurtrocks.onmicrosoft.com' }
+        { code: 'BAU', name: 'Demo Lehrkraft BAU', email: 'bau@example.com' },
+        { code: 'HOF', name: 'Demo Lehrkraft HOF', email: 'hof@example.com' },
+        { code: 'MAY', name: 'Demo Lehrkraft MAY', email: 'may@example.com' },
+        { code: 'SCH', name: 'Demo Lehrkraft SCH', email: 'sch@example.com' },
+        { code: 'WEI', name: 'Demo Lehrkraft WEI', email: 'wei@example.com' },
+        { code: 'GRA', name: 'Demo Lehrkraft GRA', email: 'gra@example.com' },
+        { code: 'KIN', name: 'Demo Lehrkraft KIN', email: 'kin@example.com' },
+        { code: 'LEH', name: 'Demo Lehrkraft LEH', email: 'leh@example.com' }
     ],
     students: [
-        { klasse: '1BK', name: 'Demo Schüler 1BK', email: 'schueler.1bk@kurtrocks.onmicrosoft.com' },
-        { klasse: '3AK', name: 'Demo Schüler 3AK', email: 'schueler.3ak@kurtrocks.onmicrosoft.com' },
-        { klasse: '5BK', name: 'Demo Schüler 5BK', email: 'schueler.5bk@kurtrocks.onmicrosoft.com' }
+        { klasse: '1BK', name: 'Demo Schüler 1BK', email: 'schueler.1bk@example.com' },
+        { klasse: '3AK', name: 'Demo Schüler 3AK', email: 'schueler.3ak@example.com' },
+        { klasse: '5BK', name: 'Demo Schüler 5BK', email: 'schueler.5bk@example.com' }
     ]
 };
 
@@ -72,7 +72,7 @@ function dayIso(dayIndex) {
  */
 export function buildDemoAktionFields() {
     return {
-        Title: 'Projektwoche 2026 (Kurtrocks-Demo)',
+        Title: 'Projektwoche 2026 (synthetische Demo)',
         AktionId: DEMO_AKTION_ID,
         Startdatum: DEMO_WEEK.startIso,
         Enddatum: DEMO_WEEK.endIso,
@@ -82,7 +82,7 @@ export function buildDemoAktionFields() {
         Status: 'offen',
         Beschreibung:
             DEMO_SEED_TAG +
-            ' · Demo-Projektwoche für kurtrocks. SharePoint + App, Bookings-Sync optional danach.'
+            ' · Vollständig synthetische Demo-Projektwoche. SharePoint + App, Bookings-Sync optional danach.'
     };
 }
 
@@ -454,8 +454,8 @@ export function buildDemoAngebotFields() {
             SyncStatus: '',
             SyncFehler: '',
             SyncAm: '',
-            BeantragtVon: t ? t.email : 'demo@kurtrocks.onmicrosoft.com',
-            FreigegebenVon: freigegeben ? 'admin@kurtrocks.onmicrosoft.com' : '',
+            BeantragtVon: t ? t.email : 'demo@example.com',
+            FreigegebenVon: freigegeben ? 'admin@example.com' : '',
             FreigegebenAm: freigegeben ? DEMO_WEEK.buchungAbIso : '',
             NotizIntern: s.notizIntern || DEMO_SEED_TAG
         };
@@ -586,7 +586,7 @@ export function buildDemoAttendees(angebote, accountEmail) {
                 angebotTitle: a.title,
                 datum: a.datum,
                 name: mine ? 'Angemeldetes Konto' : 'Schüler ' + (idx + 1) + '-' + (n + 1),
-                email: mine ? email : 'schueler.' + idx + n + '@kurtrocks.onmicrosoft.com',
+                email: mine ? email : 'schueler.' + idx + n + '@example.com',
                 phone: '',
                 klasse: mine ? '' : ['1AK', '2AK', '3AK'][n % 3]
             });

@@ -13,10 +13,10 @@ import {
     adaptAngebotFieldsForList
 } from '../src/tools/projektwochen/projektwochen-graph.js';
 
-describe('projektwochen demo kurtrocks', () => {
-    it('liefert umfassendes Paket mit kurtrocks-Site', () => {
+describe('projektwochen synthetische demo', () => {
+    it('liefert umfassendes Paket mit reservierter Demo-Site', () => {
         const p = getDemoSeedPackage();
-        expect(p.siteDefault).toContain('kurtrocks.sharepoint.com');
+        expect(p.siteDefault).toContain('demo.example.com');
         expect(p.seedTag).toBe(DEMO_SEED_TAG);
         expect(p.counts.angebote).toBeGreaterThanOrEqual(18);
         expect(p.counts.freigegeben).toBeGreaterThanOrEqual(8);

@@ -75,7 +75,7 @@ in Ihrem Deployment (Pages/Hosting) separat ab – dann muss die Datei weiterhin
 | Umgebung | Lizenz-API |
 |----------|------------|
 | **Lokal (Entwicklung)** | `ms365-config.local.js` (Kopie von `ms365-config.local.example.js`, steht in `.gitignore`) – hier dürfen `-dev`-URLs stehen |
-| **Produktion (FTP/Pages)** | Secrets `LICENSE_API_BASE_URL` (+ optional Kursteams/Election). **Kein Function Key** in `dist/` – Auth über Entra-Token. Solange in Azure nur `*-dev`-Apps existieren, dürfen Secrets noch auf `-dev` zeigen (Warnung im Deploy). Sobald Prod-Apps stehen: Secrets umstellen und Repo-Variable `MS365_REQUIRE_PROD_URLS=true` |
+| **Produktion (FTP/Pages)** | Aus Secrets wird nur `ms365-config.deploy.js` mit erlaubten API-URLs erzeugt. **Kein Function Key** in `dist/` – Auth über Entra-Token. Solange in Azure nur `*-dev`-Apps existieren, dürfen Secrets noch auf `-dev` zeigen (Warnung im Deploy). Sobald Prod-Apps stehen: Secrets umstellen und Repo-Variable `MS365_REQUIRE_PROD_URLS=true` |
 
 Vor dem Push lokal: `npm run check:secrets`.
 

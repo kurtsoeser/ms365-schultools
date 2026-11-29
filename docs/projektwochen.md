@@ -262,7 +262,7 @@ tests/projektwochen-bookings.test.mjs
 - [x] Formular, Freigabe, Liste/Kalender/Plan/Filter
 - [x] BuchungAb in Admin-UI (+ Aktions-Default)
 - [x] Demo lokal (`projektwochen-demo-data.js`)
-- [x] Demo-JSON `docs/demo-data/projektwochen-demo.json` (kurtrocks) → lokal + optional SPO-Seed; Stammdaten im Browser-Backup
+- [x] Vollständig synthetisches Demo-JSON `docs/demo-data/projektwochen-demo.json` → lokal + optional SPO-Seed; Stammdaten im Browser-Backup
 - [x] App `tools/projektwochen.html`, Dashboard-Kachel, Hilfe
 
 ### Phase 3 – Bookings ✅

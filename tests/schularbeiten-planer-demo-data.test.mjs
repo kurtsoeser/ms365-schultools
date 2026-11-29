@@ -14,7 +14,7 @@ const hakJsonPath = join(
 describe('schularbeiten demo 2026/27', () => {
     it('liefert umfassendes Paket', () => {
         const p = getDemoSeedPackage();
-        expect(p.siteDefault).toContain('kurtrocks.sharepoint.com');
+        expect(p.siteDefault).toContain('demo.example.com');
         expect(p.counts.schularbeiten).toBeGreaterThanOrEqual(50);
         expect(p.counts.terminfenster).toBeGreaterThanOrEqual(8);
         expect(p.counts.fachMeta).toBe(12);

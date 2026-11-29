@@ -1,5 +1,5 @@
 /**
- * Schreibt dist/ms365-config.local.js aus GitHub Secrets / Env (Deploy).
+ * Schreibt dist/ms365-config.deploy.js aus GitHub Secrets / Env (Deploy).
  *
  * Erlaubt:
  * - LICENSE_API_BASE_URL
@@ -26,7 +26,7 @@ const requireProdUrls =
     String(process.env.MS365_REQUIRE_PROD_URLS || '') === '1';
 
 const distRoot = path.resolve(process.cwd(), 'dist');
-const outPath = path.join(distRoot, 'ms365-config.local.js');
+const outPath = path.join(distRoot, 'ms365-config.deploy.js');
 
 /**
  * @param {string} label
@@ -51,7 +51,7 @@ checkDevUrl('ELECTION_API_BASE_URL', electionBaseUrl);
 
 if (!licenseBaseUrl && !kursteamsBaseUrl && !electionBaseUrl) {
     console.log(
-        'write-kursteams-local-config: keine API-Base-URLs gesetzt – dist/ms365-config.local.js wird nicht erzeugt.'
+        'write-kursteams-local-config: keine API-Base-URLs gesetzt – dist/ms365-config.deploy.js wird nicht erzeugt.'
     );
     process.exit(0);
 }
@@ -90,9 +90,9 @@ if (electionBaseUrl) {
 
 const content =
     '/** Beim Deploy aus GitHub Secrets erzeugt – nicht ins Repo committen. Kein Function Key. */\n' +
-    'window.MS365_CONFIG_LOCAL = {\n' +
+    'window.MS365_CONFIG_DEPLOY = {\n' +
     blocks.join(',\n') +
     '\n};\n';
 
 fs.writeFileSync(outPath, content, 'utf8');
-console.log('write-kursteams-local-config: dist/ms365-config.local.js erstellt (ohne Function Key).');
+console.log('write-kursteams-local-config: dist/ms365-config.deploy.js erstellt (ohne Function Key).');

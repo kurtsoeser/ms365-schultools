@@ -8,6 +8,22 @@ backend/einsammler-api/local.settings.json
 ms365-config.local.js
 .ftp-credentials.local
 
+.env
+.env.local
+.env.*.local
+*.log
+coverage/
+test-results/
+playwright-report/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.bak
+*.tmp
+
 # Nextcloud → Teams Migration (lokale Secrets / Resume-State)
 scripts/nextcloud-teams-migrate/.env
 scripts/nextcloud-teams-migrate/.env.local

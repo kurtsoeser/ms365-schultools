@@ -442,10 +442,10 @@ MVP inkl. Phase 5 und Schüler-Ansicht (Demo) ist im Repo umgesetzt. Optional sp
 
 ---
 
-## 17. Demo-Daten Schuljahr 2026/27 (kurtrocks)
+## 17. Synthetische Demo-Daten Schuljahr 2026/27
 
-Umfassendes Seed-Paket für die Test-Site  
-`https://kurtrocks.sharepoint.com/sites/MS365-Schultools`:
+Umfassendes, vollständig synthetisches Seed-Paket für eine frei konfigurierbare
+Test-Site:
 
 | Inhalt | Anzahl (ca.) |
 |--------|----------------|

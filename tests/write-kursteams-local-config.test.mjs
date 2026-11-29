@@ -15,7 +15,7 @@ describe('write-kursteams-local-config (a9)', () => {
 
     it('schreibt keinen Function Key und keinen Kursteams-Key nach dist', () => {
         const dist = path.join(process.cwd(), 'dist');
-        const out = path.join(dist, 'ms365-config.local.js');
+        const out = path.join(dist, 'ms365-config.deploy.js');
         const hadDist = fs.existsSync(dist);
         if (!hadDist) fs.mkdirSync(dist);
         const hadOut = fs.existsSync(out);
@@ -43,7 +43,7 @@ describe('write-kursteams-local-config (a9)', () => {
 
     it('warnt bei -dev, bricht nur mit MS365_REQUIRE_PROD_URLS ab', () => {
         const dist = path.join(process.cwd(), 'dist');
-        const out = path.join(dist, 'ms365-config.local.js');
+        const out = path.join(dist, 'ms365-config.deploy.js');
         if (!fs.existsSync(dist)) fs.mkdirSync(dist);
         const previous = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : null;
 
