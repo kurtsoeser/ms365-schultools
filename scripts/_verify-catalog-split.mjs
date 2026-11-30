@@ -4,10 +4,12 @@
 import { chromium } from 'playwright';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import fs from 'fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const outDir = path.join(root, 'design-lab', 'shots');
+const outDir = path.join(root, 'test-results', 'design-verification');
+fs.mkdirSync(outDir, { recursive: true });
 const url = process.env.MS365_VERIFY_URL || 'http://127.0.0.1:5173/index.html';
 
 async function clearOverlays(page) {

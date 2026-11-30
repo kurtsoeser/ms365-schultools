@@ -5,7 +5,7 @@ import fs from 'fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
-const outDir = path.join(root, 'design-lab', 'shots');
+const outDir = path.join(root, 'test-results', 'design-verification');
 fs.mkdirSync(outDir, { recursive: true });
 const base = process.env.MS365_VERIFY_URL || 'http://127.0.0.1:5173';
 
