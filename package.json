@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "vendor": "node scripts/vendor-libs.mjs",
-    "dev": "node scripts/vendor-libs.mjs && vite",
+    "dev": "node scripts/vendor-libs.mjs && vite --host localhost --port 5174 --strictPort",
     "build": "node scripts/vendor-libs.mjs && vite build && node scripts/copy-static.mjs && node scripts/check-csp.mjs",
     "check:csp": "node scripts/check-csp.mjs",
     "check:csp:browser": "node scripts/check-csp-browser.mjs",

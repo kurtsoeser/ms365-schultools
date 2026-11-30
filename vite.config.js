@@ -96,11 +96,20 @@ function serveSspDevAdminKeyPlugin() {
 export default defineConfig(() => {
   // For GitHub Pages Project Pages set VITE_BASE="/<repo-name>/"
   const base = withTrailingSlash(process.env.VITE_BASE || '/');
+  const devNoStoreHeaders = {
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0'
+  };
 
   return {
     base,
     plugins: [appBuildInfoPlugin(), serveLandingPlugin(), serveSspDevAdminKeyPlugin(), cspMetaPlugin()],
     server: {
+      host: 'localhost',
+      port: 5174,
+      strictPort: true,
+      headers: devNoStoreHeaders,
       // Stammdaten-Portal-Gateway: lokaler Proxy → kein Browser-CORS gegen Azure
       proxy: {
         '/__ssp-gw': {
@@ -112,6 +121,7 @@ export default defineConfig(() => {
       }
     },
     preview: {
+      headers: devNoStoreHeaders,
       proxy: {
         '/__ssp-gw': {
           target: 'https://func-ms365-ssp-dev.azurewebsites.net',
