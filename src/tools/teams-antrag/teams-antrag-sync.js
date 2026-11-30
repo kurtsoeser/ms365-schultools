@@ -159,11 +159,7 @@ export async function pullTeamsAntraegeFromSharePoint() {
                     String(a.id || '').trim() === String(remote.id || '').trim()
                 );
                 if (!local) return remote;
-                const remoteUpdated = Date.parse(remote.updatedAt || '') || 0;
-                const localUpdated = Date.parse(local.updatedAt || '') || 0;
-                return localUpdated >= remoteUpdated
-                    ? { ...remote, ...local, spoItemId: remote.spoItemId || local.spoItemId }
-                    : remote;
+                return { ...local, ...remote, spoItemId: remote.spoItemId || local.spoItemId };
             })
             .concat(unsyncedOnly);
         const next = saveState({ antraege: merged, updatedAt: new Date().toISOString() });

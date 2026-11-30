@@ -156,6 +156,43 @@
     margin-bottom: 16px;
 }
 
+.ta-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(110px, 1fr));
+    gap: 8px;
+    max-width: 820px;
+    margin: 12px 0 16px;
+}
+
+.ta-summary__item {
+    min-height: 68px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: inherit;
+    text-align: left;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.ta-summary__item:hover,
+.ta-summary__item:focus-visible {
+    border-color: var(--brand1, var(--accent));
+}
+
+.ta-summary__item strong {
+    display: block;
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.ta-summary__item span {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
 .ta-stat {
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -166,6 +203,10 @@
 .ta-stat strong {
     display: block;
     font-size: 1.4rem;
+}
+
+.ta-stat--ok {
+    border-color: color-mix(in srgb, var(--success, #16a34a) 32%, var(--border));
 }
 
 .ta-stat span {
@@ -316,6 +357,10 @@
 
     .ta-main {
         padding: 18px 16px 24px;
+    }
+
+    .ta-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .ta-form-grid {

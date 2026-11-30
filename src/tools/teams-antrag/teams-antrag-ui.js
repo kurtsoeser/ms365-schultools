@@ -194,6 +194,11 @@ export function mountApp(root) {
 
     function renderNav() {
         const queue = openQueue(loadState().antraege).length;
+        const ownCount = currentEmail()
+            ? loadState().antraege.filter((a) =>
+                String(a.antragstellerEmail || '').trim().toLowerCase() === currentEmail()
+            ).length
+            : 0;
         const showInbox = showInboxNav();
         return (
             '<nav class="ta-nav" aria-label="Teams-Antrag">' +
@@ -210,7 +215,9 @@ export function mountApp(root) {
                             ? '<span class="ta-nav__badge">' + queue + '</span>'
                             : v.id === 'alle'
                               ? '<span class="ta-nav__badge">' + loadState().antraege.length + '</span>'
-                              : '';
+                              : v.id === 'meine' && ownCount
+                                ? '<span class="ta-nav__badge">' + ownCount + '</span>'
+                                : '';
                     return (
                         '<button type="button" class="ta-nav__btn' +
                         (ui.view === v.id ? ' is-active' : '') +
@@ -263,6 +270,8 @@ export function mountApp(root) {
         const queue = openQueue(all);
         const fb = ui.freigeber;
         const freigeberOk = canApprove();
+        const approvedCount = all.filter((a) => a.status === STATUS.GENEHMIGT).length;
+        const provisionedCount = all.filter((a) => a.status === STATUS.ANGELEGT).length;
         const freigeberLine = ui.freigeberLoading
             ? '<p class="ta-hint">Prüfe Freigabe-Berechtigung …</p>'
             : freigeberOk
@@ -291,6 +300,16 @@ export function mountApp(root) {
                 ? '<div class="ta-stat"><strong>' +
                   queue.length +
                   '</strong><span>Offen für IT</span></div>'
+                : '') +
+            (freigeberOk
+                ? '<div class="ta-stat ta-stat--ok"><strong>' +
+                  approvedCount +
+                  '</strong><span>Genehmigt</span></div>'
+                : '') +
+            (freigeberOk
+                ? '<div class="ta-stat ta-stat--ok"><strong>' +
+                  provisionedCount +
+                  '</strong><span>Angelegt</span></div>'
                 : '') +
             '</div>' +
             '<div class="ta-actions">' +
@@ -384,11 +403,32 @@ export function mountApp(root) {
             (onlyMine
                 ? ''
                 : '<p class="ta-hint">Gesamtübersicht für die IT: alle beantragten, genehmigten, abgelehnten und angelegten Teams – filterbar nach Status und Suche.</p>');
+        const summaryRows = onlyMine
+            ? loadState().antraege.filter((a) =>
+                String(a.antragstellerEmail || '').trim().toLowerCase() === currentEmail()
+            )
+            : loadState().antraege;
+        const summary = onlyMine
+            ? '<div class="ta-summary" aria-label="Statusübersicht eigener Anträge">' +
+              '<button type="button" class="ta-summary__item" data-summary-status=""><strong>' + summaryRows.length +
+              '</strong><span>Gesamt</span></button>' +
+              '<button type="button" class="ta-summary__item" data-summary-status="' + STATUS.BEANTRAGT +
+              '"><strong>' + summaryRows.filter((a) => a.status === STATUS.BEANTRAGT).length +
+              '</strong><span>Beantragt</span></button>' +
+              '<button type="button" class="ta-summary__item" data-summary-status="' + STATUS.GENEHMIGT +
+              '"><strong>' + summaryRows.filter((a) => a.status === STATUS.GENEHMIGT).length +
+              '</strong><span>Genehmigt</span></button>' +
+              '<button type="button" class="ta-summary__item" data-summary-status="' + STATUS.ANGELEGT +
+              '"><strong>' + summaryRows.filter((a) => a.status === STATUS.ANGELEGT).length +
+              '</strong><span>Angelegt</span></button>' +
+              '</div>'
+            : '';
         return (
             '<h2>' +
             esc(title) +
             '</h2>' +
             intro +
+            summary +
             '<div class="ta-filters">' +
             '<div class="ta-field"><label for="taQ">Suche</label><input id="taQ" value="' +
             esc(ui.filters.q) +
@@ -735,6 +775,12 @@ export function mountApp(root) {
     }
 
     function bind() {
+        root.querySelectorAll('[data-summary-status]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                ui.filters.status = String(btn.getAttribute('data-summary-status') || '');
+                render();
+            });
+        });
         root.querySelectorAll('[data-view]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 ui.view = String(btn.getAttribute('data-view') || 'uebersicht');
@@ -1177,10 +1223,27 @@ export function mountApp(root) {
         const intervalId = window.setInterval(() => {
             if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
             void flushPendingTeamsAntragPushes();
+            void pullTeamsAntraegeFromSharePoint().then((result) => {
+                if (result.ok) render();
+            });
         }, 60000);
         window.addEventListener('online', () => {
             void flushPendingTeamsAntragPushes();
+            void pullTeamsAntraegeFromSharePoint().then((result) => {
+                if (result.ok) render();
+            });
         }, { once: false });
+        window.addEventListener('focus', () => {
+            void pullTeamsAntraegeFromSharePoint().then((result) => {
+                if (result.ok) render();
+            });
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible') return;
+            void pullTeamsAntraegeFromSharePoint().then((result) => {
+                if (result.ok) render();
+            });
+        });
         window.addEventListener('pagehide', () => {
             window.clearInterval(intervalId);
         }, { once: true });
