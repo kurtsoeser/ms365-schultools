@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Entscheidungsvorlage – noch nicht umgesetzt  
+**Status:** Phase 0 abgeschlossen – Phase 1 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -354,29 +354,197 @@ Eventnamen und Zustandsübergänge wie `data-sa-view`, `data-fr-view` oder `data
 
 ## 7. Schrittweiser Umsetzungsplan
 
-### Phase 0 – Vertrag festziehen
+### Phase 0 – Vertrag festziehen ✅
 
-**Aufgaben**
+**Stand:** 2026-11-30 abgeschlossen
 
-- Portal-Modus und IT-Modus als zwei Datenquellen einer gemeinsamen Shell bestätigen
-- globale Navigation, Werkzeugansichten und Aktionen im Team verbindlich definieren
-- bestehende Werkzeuge nach Navigationsmuster inventarisieren:
-  - wenige Tabs
-  - viele Tabs
-  - Rollenwechsel
-  - administrative Sonderansichten
-  - eigene Einstellungs- oder Systembereiche
-- Ziel-Reihenfolge der Portal-Kategorien fachlich bestätigen
+Phase 0 ändert noch keine Benutzeroberfläche. Sie friert jedoch das Zielmodell für die anschließende technische Umsetzung verbindlich ein.
 
-**Ergebnis**
+#### 7.0.1 Navigationsvertrag
 
-- eine dokumentierte Navigationsspezifikation
-- priorisierte Tool-Liste
-- keine visuellen Änderungen
+| Ebene | Quelle | Darstellung | Darf die IT im Portal gestalten? |
+|---|---|---|---|
+| Globaler Modus | Portal oder IT | gemeinsame linke Leiste | Portal ja; IT nur im Produktkatalog |
+| Bereich | Portal-Sektion beziehungsweise IT-Aufgabe | Kategorie in der linken Leiste | Portal ja |
+| Werkzeug | Katalogeintrag mit URL und Sichtbarkeit | Unterpunkt der aktiven Kategorie | Portal: Sichtbarkeit, Reihenfolge, Zuordnung |
+| Ansicht | rollenabhängige View-Liste des Werkzeugs | Tabs, scrollbare Tabs oder „Weitere“ im Hauptbereich | Nein |
+| Aktion | bestehende Buttons und Jump-/Create-Events | Primäraktion im Werkzeugkopf oder sekundäre Aktion im Inhalt | Nein |
+| Rolle und Kontostatus | bestehende Auth-/Planerrollen | Werkzeugkopf oder kompaktes Kontoelement im Kopfbereich | Nein |
+| Externer/Hilfe-Link | Ziel außerhalb der aktuellen App | Hilfe-/Weitere-Menü; nicht als Hauptnavigation | Bei Schnelllinks im Portal ja |
 
-**Abnahmekriterium**
+#### 7.0.2 Verbindliche Regeln
 
-Für jedes Pilotwerkzeug ist geklärt, welche Einträge global, Ansicht oder Aktion sind.
+1. Es gibt genau **einen globalen Navigationsbaum** für Desktop, Tablet und Mobile.
+2. Die globale Leiste enthält Bereiche und Werkzeuge, aber keine werkzeuginterne Ansicht wie „Kalender“, „Liste“ oder „Systemadministration“.
+3. Nur die aktive Kategorie ist standardmäßig geöffnet. Inaktive Kategorien dürfen keine lange Werkzeugliste sichtbar halten.
+4. Lokale Views bleiben fachlich durch `viewsForRole`, Rollenfilter, Statusgruppen oder die bestehende View-Liste bestimmt.
+5. Bestehende View-IDs und Events bleiben in der ersten Migration stabil. Nicht geändert werden unter anderem:
+   - `state.view`
+   - `data-fr-view`
+   - `data-lfr-view`
+   - `data-sa-view`
+   - `data-akt-view`
+   - `data-pw-view`
+   - `data-srdp-view`
+   - korrespondierende Bindings in den Werkzeug-JavaScript-Dateien
+6. „Neu“, „Antrag stellen“, „Termin anlegen“ und vergleichbare Aktionen sind keine Tabs, wenn sie ausschließlich eine Aktion auslösen oder ein Formular öffnen. Sie werden als Primäraktion im Werkzeugkopf geführt.
+7. Ist eine Ansicht wie „Neue Aktivität“ Teil einer bestehenden belastbaren View-Logik, darf sie im ersten Migrationsschritt zunächst als Tab bleiben. Die fachliche State-Maschine wird nicht vor der visuellen Migration verändert.
+8. „Systemadministration“, Export und andere seltene Ansichten bleiben erreichbar, werden aber ab vier bis fünf sichtbaren Views bevorzugt in „Weitere“ geführt.
+9. Badges aus offenen Anträgen, Inbox-Zahlen oder Synchronisationsständen bleiben in der lokalen View-Navigation sichtbar.
+10. Konto-, Rollen- und Demo-Umschalter verlassen die lokale Sidebar. Sie werden nicht Teil der globalen Portal-Leiste, sondern Teil des Werkzeugkopfs oder eines kompakten Konto-Menüs.
+11. IT-Setup- und SharePoint-Links werden nicht automatisch zu Portal- oder Werkzeugtabs. Sie bleiben abhängig von Rolle und Kontext als Verwaltungsaktion sichtbar.
+12. Admin-Konfiguration verändert ausschließlich die Darstellung und Zielanordnung. Auth, Lizenz und Fachberechtigungen bleiben server- beziehungsweise werkzeugseitig verbindlich.
+
+#### 7.0.3 Einteilung der lokalen Views
+
+Die sichtbaren lokalen Views werden vor der Migration in drei Gruppen eingeteilt:
+
+| Gruppe | Beispiele | Ziel |
+|---|---|---|
+| Hauptansichten | Übersicht, Dashboard, Liste, Kalender, Meine, Offen | Tabs |
+| Seltene oder administrative Ansichten | Bericht, Export, Regeln, Systemadministration | „Weitere“ |
+| Primäraktion | Neu, Antrag stellen, Termin anlegen, Aufgabe anlegen | Button im Werkzeugkopf |
+
+Die fachlichen View-Modelle bleiben zunächst unverändert. Die Gruppierung ist eine Darstellungsentscheidung, nicht bereits eine Umsortierung des States.
+
+#### 7.0.4 Inventar – komplexe Planer
+
+Diese Werkzeuge besitzen bereits rollenabhängige View-Quellen. Sie bilden die technische Kernmigration.
+
+| Werkzeug | Aktuelle View-Quelle | Besondere Fälle | Pilot-/Migrationsrang |
+|---|---|---|---|
+| Freistellungen Schüler | `navSectionsForRole` / `VIEWS` in `freistellung-planer-state.js` | Schüler, KV, Direktion; Entscheidungen; Systemadministration | **Pilot 1** |
+| Freistellungen Lehrkräfte | `navSectionsForRole` / `VIEWS` in `lfr-state.js` | Lehrkraft, Direktion; Export; Systemadministration | **Pilot 2** |
+| Schularbeiten-Planer | `viewsForRole` / `VIEWS` in `schularbeiten-planer-state.js` | Schüler; neue Schularbeit; Regeln; Export | nach Pilot |
+| Schulaktivitäten-Planer | `navSectionsForRole` / `VIEWS` in `schulaktivitaeten-planer-state.js` | KV-Capability; Entscheidungen; Regeln; Kostenschwellen | nach Pilot |
+| Projektwochen | `navSectionsForRole` / `VIEWS` in `projektwochen-state.js` | Schüler-Buchung; Plan/List/Kalender-Normalisierung; Bookings; Teilnehmer | nach Pilot |
+| sRDP-Anmeldung | `navSectionsForRole` / `VIEWS` in `srdp-anmeldung-state.js` | Schüler, Lehrkraft, Admin; KV-Capability; viele fachliche Zielansichten | nach Pilot |
+
+#### 7.0.5 Inventar – schlanke Alltags-Apps
+
+Diese Werkzeuge haben kurze, lokal definierte View-Listen. Ihre fachliche Logik ist meist einfacher, die zweite Sidebar dient vor allem als Rahmen.
+
+| Werkzeug | Lokale Views | Aktuelle Sonderfälle | Migrationsklasse |
+|---|---|---|---|
+| Einsammler | Übersicht, Liste, Neu, Detail, Links, System | Detail/Links nur mit Auswahl; öffentliche Seite | einfache Tabs + Primäraktion |
+| Elternbrief | Übersicht, Briefe, Editor, Empfänger, Links, System | Auswahlzustände; externe Leseseite | einfache Tabs + Primäraktion |
+| Krankmeldung | Inbox, manuell melden, System | System nur Admin; öffentliches Formular | sehr einfach |
+| Kollegiumsumfragen | Übersicht, Vorlagen, Umfragen, Auswertung, System | nicht administrative Lehrkräfte sehen nur Hinweis/Antwort-Link | rollenabhängig einfach |
+| Teams-Antrag | Übersicht, Neu, Meine, Offen, Alle, Einstellungen | Badges; IT-Inbox; Antragsteller | einfache Tabs + Badge |
+| Termine | Kalender, Termin anlegen, Abwesenheit, Kalenderquellen | IT-only Quellen; Abwesenheit ist Übergang in anderes Tool | sehr einfach |
+| Aufgaben | Meine, Liste, Neu, Erledigt, Alle offen, System | Admin-Erweiterung; Demo-Rollenumschalter | einfache Tabs |
+| Technik-Meldungen | Meine, Neu, Erledigt, Zugänge, IT-Inbox, System | Admin-Inbox; Demo-Rollenumschalter | einfache Tabs |
+| Raumplan | Übersicht, Raumliste, Import, Plan, Technik, System | Schreibansichten nur Admin | einfache Tabs |
+| Ausgaben | Übersicht, Inventar, Ausgeben, Offen, Typen, System | mehrere Admin-only Views | mittlerer Umfang |
+| Wahlfach-Zuteilung | gruppierte Views aus `navSectionsForWz` | Direktion/KV/Lehrer-Wege; Rollenhinweis; externe Schüler-Anmeldung | mittlerer Umfang |
+
+#### 7.0.6 Anwendungen ohne zweite dauerhafte Sidebar
+
+Diese Anwendungen erhalten in Phase 0 keine eigene Sidebar-Migration:
+
+| Werkzeug/Seite | Grund |
+|---|---|
+| Elternsprechtag | einzelne Tagesansicht ohne zweite dauerhafte Werkzeugnavigation |
+| Wahlfach-Anmeldung | fokussiertes Schülerformular |
+| öffentliche Lesen-/Antwortformulare | bewusst isolierte Außenseiten |
+| SharePoint-Intranet | externer Zielort |
+| OneNote-Inhalte verteilen | spezialisierter Verteil-Workflow, separat nach Pilot prüfen |
+
+#### 7.0.7 Pilotgrenze
+
+Der Pilot umfasst ausschließlich:
+
+1. `freistellung-planer`
+2. `lehrer-freistellung-planer`
+
+Im Pilot werden nicht gleichzeitig geändert:
+
+- fachliche Rollenauflösung
+- Datenquellen
+- Freigabelogik
+- Statusmodelle
+- Deep-Link- und Query-Parameter
+- Portal-Katalog
+- Lizenzprüfung
+- persönliche Canvas- oder Favoritenlogik
+- IT-Navigation und iframe-Verhalten
+
+Der Pilot soll beweisen, dass sich **nur Darstellung und Navigation** ändern können, ohne Fachlogik zu anfassen.
+
+#### 7.0.8 Zustands- und Routingvertrag
+
+Die Migration darf keine bestehende erreichbare View in ein implizites Untermenü verschieben, ohne deren Ziel eindeutig aufzulösen.
+
+Erforderlich ist:
+
+- aktive View in `state.view`
+- stabile URL- oder Hash-Auflösung, sofern vorhanden
+- `aria-current="page"` für den aktuellen Werkzeugpfad
+- `aria-selected` beziehungsweise semantische Tab-Zustände für lokale Views
+- deterministischer Fallback auf die erste für die Rolle erlaubte View
+- kein Zugriff auf nicht erlaubte View allein durch DOM- oder Datenattribut-Manipulation
+- View-Wechsel über bestehende Event-Bindings, nicht über unkontrollierte neue Routerlogik
+- Deep-Link auf eine lokale View wird weiterhin auf dieselbe fachliche View aufgelöst
+
+#### 7.0.9 Admin-Konfigurationsgrenze
+
+Die zukünftige Portal-Konfiguration darf pro Persona Folgendes überschreiben:
+
+- Sichtbarkeit und Reihenfolge von Kategorien
+- sichere Bezeichnung und Icon einer Kategorie
+- Sichtbarkeit und Reihenfolge von Werkzeugen
+- Zuordnung eines katalogbekannten Werkzeugs zu einer Kategorie
+- Home-Pins
+
+Nicht überschreibbar durch die Schul-IT:
+
+- Ziel-URL eines Produkts
+- Lizenzpaket
+- Werkzeugberechtigung
+- Rollen eines Werkzeugs
+- lokale Views und fachliche Aktionen
+- Authentifizierungslogik
+
+#### 7.0.10 Test-Baseline
+
+Der Bestand hat derzeit keine gezielten Tests für:
+
+- `dashboard-portal-defaults-store.js`
+- `portal-workspace-nav.js`
+- `portal-workspace-shell.js`
+- Navigationsergebnis aus Katalog + Lizenz + Persona + Schulkonfiguration
+- View-Navigation der Planer
+
+Vor Phase 1 werden deshalb die folgenden Testfälle als Prüfnetz ergänzt:
+
+1. v1-Konfiguration normalisieren
+2. unbekannte oder doppelte Werkzeug-ID ablehnen
+3. sichtbaren Portalbaum aus Katalog und Schulkonfiguration auflösen
+4. IT-Baum unverändert neben dem Portalbaum auflösen
+5. aktive Kategorie und aktives Werkzeug aus einer Tool-URL bestimmen
+6. nur erlaubte lokale Views für Lehrer, Schüler, KV, Direktion und Admin zurückgeben
+
+#### Phase-0-Ergebnis
+
+**Abgeschlossen**
+
+- Portal-Modus und IT-Modus als zwei Datenquellen einer gemeinsamen Shell bestätigt
+- globale Navigation, Werkzeugansichten und Aktionen verbindlich eingeordnet
+- komplexe Planer und schlanke Alltags-Apps inventarisiert
+- Zielstruktur, Pilotgrenze und Admin-Konfigurationsgrenze festgelegt
+
+**Freigabe für Phase 1**
+
+- Navigations- und Zustandsvertrag ist dokumentiert
+- komplexe Planer und schlanke Alltags-Apps sind inventarisiert
+- Pilot ist auf zwei Freistellungswerkzeuge begrenzt
+- aktuell unbetroffene beziehungsweise isolierte Seiten sind benannt
+- Migration kann ohne Änderung fachlicher View-IDs beginnen
+- kein visueller oder fachlicher Umbau wurde in Phase 0 vorgenommen
+
+**Abnahmekriterium erfüllt**
+
+Für beide Pilotwerkzeuge ist eindeutig, welche Einträge global, lokale Ansicht oder Aktion sind; alle derzeit bekannten Views und Sonderfälle sind dokumentiert.
 
 ---
 
