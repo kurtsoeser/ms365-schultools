@@ -320,6 +320,8 @@ function quietEmbedCssText() {
         'html[data-ms365-it-embed] #ms365FixedFooter,' +
         'html[data-ms365-it-embed] #siteCreditKurtrocks,' +
         'html[data-ms365-it-embed] .app-footer-help,' +
+        'html[data-ms365-it-embed] #ms365OnboardingOverlayPanel,' +
+        'html[data-ms365-it-embed] #ms365OnboardingOverlayToggle,' +
         'html[data-ms365-it-embed] #ms365LicenseGateOverlay,' +
         'html[data-ms365-it-embed] .ms365-license-gate{display:none!important;}' +
         'html[data-ms365-it-embed] body{padding:0!important;}' +
@@ -808,9 +810,18 @@ export function unmountItWorkspaceShell() {
         );
         const main = shell.querySelector('#itWorkspaceMain');
         const parent = shell.parentElement;
+        const globalHeader = shell.querySelector(':scope > #dashCompactHeader');
         if (main && parent) {
+            const existingContainer =
+                main.querySelector(':scope > .container.page-card') ||
+                main.querySelector(':scope > .container');
             while (main.firstChild) {
                 parent.insertBefore(main.firstChild, shell);
+            }
+            if (globalHeader && existingContainer) {
+                existingContainer.insertBefore(globalHeader, existingContainer.firstChild);
+            } else if (globalHeader) {
+                parent.insertBefore(globalHeader, shell);
             }
         }
         shell.remove();
@@ -1082,6 +1093,8 @@ export function mountItWorkspaceShell() {
 
     const parent = container.parentElement;
     parent.insertBefore(shell, container);
+    const globalHeader = container.querySelector(':scope > .header.dash-compact-header');
+    if (globalHeader) shell.insertBefore(globalHeader, main);
     main.appendChild(container);
 
     document.body.classList.add('it-workspace-shell', 'app-shell-chrome');

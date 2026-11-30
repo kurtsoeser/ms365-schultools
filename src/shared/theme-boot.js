@@ -297,6 +297,8 @@
                 'html[data-ms365-it-embed] #itWorkspaceShell,' +
                 'html[data-ms365-it-embed] #dashCompactHeader,' +
                 'html[data-ms365-it-embed] #ms365AuthWidget,' +
+                'html[data-ms365-it-embed] #ms365OnboardingOverlayPanel,' +
+                'html[data-ms365-it-embed] #ms365OnboardingOverlayToggle,' +
                 'html[data-ms365-it-embed] #ms365ItShellSkeleton{display:none!important;}' +
                 'html[data-ms365-it-embed] body > .container > .header:not(.dash-compact-header){' +
                 'background:transparent!important;color:var(--heading,#0c1222)!important;box-shadow:none!important;}' +

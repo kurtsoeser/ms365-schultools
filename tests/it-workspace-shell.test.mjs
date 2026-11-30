@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
     canonicalizeWorkspaceHref,
     clearItWorkspaceNav,
@@ -38,6 +41,23 @@ function makeStorage() {
 }
 
 describe('it-workspace-shell & nav gating', () => {
+    it('hält den globalen Header außerhalb des wechselnden iframe-Inhalts', () => {
+        const shell = readFileSync(
+            join(dirname(fileURLToPath(import.meta.url)), '../src/shared/it-workspace-shell.js'),
+            'utf8'
+        );
+        const css = readFileSync(
+            join(dirname(fileURLToPath(import.meta.url)), '../src/shared/it-workspace-shell.css'),
+            'utf8'
+        );
+
+        expect(shell).toContain("shell.querySelector(':scope > #dashCompactHeader')");
+        expect(shell).toContain("container.querySelector(':scope > .header.dash-compact-header')");
+        expect(shell).toContain('shell.insertBefore(globalHeader, main)');
+        expect(css).toContain('.it-workspace-shell > #dashCompactHeader');
+        expect(css).toContain('grid-row: 1;');
+    });
+
     beforeEach(() => {
         const local = makeStorage();
         const session = makeStorage();

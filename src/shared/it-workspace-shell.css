@@ -7,6 +7,7 @@ body.it-workspace-shell {
 body.it-workspace-shell > .it-workspace-shell {
     display: grid;
     grid-template-columns: 256px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     min-height: 100vh;
     align-items: stretch;
 }
@@ -14,6 +15,8 @@ body.it-workspace-shell > .it-workspace-shell {
 body.it-workspace-shell .it-workspace-shell__rail {
     position: sticky;
     top: 0;
+    grid-column: 1;
+    grid-row: 1 / -1;
     align-self: start;
     height: 100vh;
     overflow: auto;
@@ -24,6 +27,16 @@ body.it-workspace-shell .it-workspace-shell__rail {
 }
 
 body.it-workspace-shell .it-workspace-shell__main {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    min-height: calc(100vh - 56px);
+}
+
+body.it-workspace-shell > .it-workspace-shell > #dashCompactHeader {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
     min-width: 0;
 }
 
@@ -220,7 +233,7 @@ body.it-workspace-shell #itWorkspaceMain {
 }
 
 body.it-workspace-shell #itWorkspaceMain:has(#itWorkspaceFrame) {
-    height: 100vh;
+    height: calc(100vh - 56px);
     overflow: hidden;
 }
 
