@@ -26,6 +26,7 @@ import {
     loadDemoData,
     loadState,
     patchItFields,
+    removeAntrag,
     seedDemoIfEmpty,
     setAntragStatus,
     upsertAntrag
@@ -33,6 +34,8 @@ import {
 import { getDashboardPersonas } from '../../shared/dashboard-persona-session.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
 import {
+    flushPendingTeamsAntragPushes,
+    getTeamsAntragPendingCount,
     getTeamsAntragSyncMeta,
     pullTeamsAntraegeFromSharePoint,
     pushTeamsAntrag
@@ -586,6 +589,11 @@ export function mountApp(root) {
                 '</button>' +
                 '<button type="button" class="btn" data-it="zurueck">Zurückstellen</button>' +
                 '<button type="button" class="btn" data-it="ablehnen">Ablehnen</button>' +
+                (a.status === STATUS.ANLAGE_FEHLGESCHLAGEN
+                    ? (a.teamId
+                        ? '<button type="button" class="btn btn-success" data-it="anlage-erledigt">Anlage abgeschlossen</button>'
+                        : '<button type="button" class="btn" data-it="loeschen">Eintrag entfernen</button>')
+                    : '') +
                 '</div>';
         } else if (a.art === ART.DIPLOM_VWA) {
             body +=
@@ -621,6 +629,7 @@ export function mountApp(root) {
             syncMeta.listTitle
                 ? syncMeta.listTitle
                 : syncMeta.error || 'Liste wird beim nächsten Laden geprüft.';
+        const pendingCount = getTeamsAntragPendingCount();
         const groupLabel =
             s.freigeberGroupName ||
             (fb && fb.groupName) ||
@@ -700,6 +709,9 @@ export function mountApp(root) {
             '<button type="button" class="btn btn-success" id="taSaveSettings">Speichern</button>' +
             '<a class="btn" href="weitere-teams-gruppen.html"><i class="bi bi-magic"></i>Weitere Teams (Bulk)</a>' +
             '<button type="button" class="btn" id="taPullSharePoint">Von SharePoint laden</button>' +
+            '<button type="button" class="btn" id="taFlushPending">Warteschlange synchronisieren' +
+            (pendingCount ? ' (' + pendingCount + ')' : '') +
+            '</button>' +
             (demoUi
                 ? '<button type="button" class="btn" id="taDemo">Demo laden</button>' +
                   '<button type="button" class="btn" id="taClear">Lokal leeren</button>'
@@ -1013,6 +1025,24 @@ export function mountApp(root) {
                 });
             });
         }
+        const flush = root.querySelector('#taFlushPending');
+        if (flush) {
+            flush.addEventListener('click', () => {
+                setMessage('ok', 'Synchronisiere wartende Anträge …');
+                render();
+                void flushPendingTeamsAntragPushes().then((result) => {
+                    setMessage(
+                        result.ok ? 'ok' : 'warn',
+                        result.failed
+                            ? result.failed + ' Antrag/Anträge noch nicht synchronisiert.'
+                            : result.pushed
+                              ? result.pushed + ' Antrag/Anträge synchronisiert.'
+                              : 'Keine wartenden Anträge.'
+                    );
+                    render();
+                });
+            });
+        }
     }
 
     async function handleIt(action) {
@@ -1060,6 +1090,33 @@ export function mountApp(root) {
             render();
             return;
         }
+        if (action === 'anlage-erledigt') {
+            const current = getAntrag(id);
+            if (!current || !current.teamId) {
+                setMessage('err', 'Keine vorhandene Team-ID gefunden.');
+                render();
+                return;
+            }
+            const result = setAntragStatus(id, STATUS.ANGELEGT, {
+                teamId: current.teamId,
+                teamWebUrl: current.teamWebUrl,
+                finalDisplayName: current.finalDisplayName,
+                finalMailNickname: current.finalMailNickname,
+                lastError: ''
+            });
+            if (result.item) void pushTeamsAntrag(result.item);
+            setMessage('ok', 'Anlage als erledigt übernommen.');
+            render();
+            return;
+        }
+        if (action === 'loeschen') {
+            if (!window.confirm('Diesen fehlgeschlagenen Antrag entfernen?')) return;
+            removeAntrag(id);
+            ui.detailId = '';
+            setMessage('ok', 'Eintrag entfernt.');
+            render();
+            return;
+        }
         if (action === 'genehmigen') {
             ui.provisioning = true;
             ui.log = '';
@@ -1099,6 +1156,19 @@ export function mountApp(root) {
         else if (result.ok) setMessage('ok', 'Mit SharePoint verbunden.');
         render();
     });
+    if (typeof window !== 'undefined') {
+        void flushPendingTeamsAntragPushes();
+        const intervalId = window.setInterval(() => {
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+            void flushPendingTeamsAntragPushes();
+        }, 60000);
+        window.addEventListener('online', () => {
+            void flushPendingTeamsAntragPushes();
+        }, { once: false });
+        window.addEventListener('pagehide', () => {
+            window.clearInterval(intervalId);
+        }, { once: true });
+    }
 }
 
 export default { mountApp };

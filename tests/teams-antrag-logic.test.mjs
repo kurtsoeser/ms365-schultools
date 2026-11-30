@@ -14,6 +14,11 @@ import {
 } from '../src/tools/teams-antrag/teams-antrag-graph.js';
 import {
     isTeamsAntragAccessDeniedError,
+    flushPendingTeamsAntragPushes,
+    getTeamsAntragPendingCount,
+    loadPendingTeamsAntragIds,
+    queueTeamsAntragPush,
+    removeTeamsAntragFromPushQueue,
     pullTeamsAntraegeFromSharePoint,
     pushTeamsAntrag
 } from '../src/tools/teams-antrag/teams-antrag-sync.js';
@@ -103,6 +108,32 @@ describe('teams-antrag-logic', () => {
 });
 
 describe('teams-antrag SPO live sync', () => {
+    it('verwaltet eine persistente Push-Warteschlange', () => {
+        const mem = new Map();
+        globalThis.localStorage = {
+            getItem: (key) => (mem.has(key) ? mem.get(key) : null),
+            setItem: (key, value) => mem.set(key, String(value)),
+            removeItem: (key) => mem.delete(key)
+        };
+        queueTeamsAntragPush({ id: 'ta-1' });
+        queueTeamsAntragPush({ id: 'ta-1' });
+        expect(loadPendingTeamsAntragIds()).toEqual(['ta-1']);
+        expect(getTeamsAntragPendingCount()).toBe(1);
+        removeTeamsAntragFromPushQueue('ta-1');
+        expect(getTeamsAntragPendingCount()).toBe(0);
+    });
+
+    it('Batch-Funktion meldet eine leere Warteschlange', async () => {
+        const mem = new Map();
+        globalThis.localStorage = {
+            getItem: (key) => (mem.has(key) ? mem.get(key) : null),
+            setItem: (key, value) => mem.set(key, String(value)),
+            removeItem: (key) => mem.delete(key)
+        };
+        const result = await flushPendingTeamsAntragPushes();
+        expect(result).toEqual({ ok: true, pushed: 0, failed: 0 });
+    });
+
     it('übersetzt Graph-NotFound in eine verständliche Wiederholungsmeldung', () => {
         expect(formatTeamsAntragGraphError({
             message: 'PUT /groups/demo/team: NotFound ItemNotFound'

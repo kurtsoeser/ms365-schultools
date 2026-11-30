@@ -14,6 +14,8 @@ import {
 } from './teams-antrag-settings.js';
 import { loadState, saveState, upsertAntrag } from './teams-antrag-store.js';
 
+export const PENDING_PUSH_KEY = 'ms365-teams-antrag-pending-v1';
+
 /** @type {{
  *   ok: boolean,
  *   source: 'live'|'local'|'demo'|'none',
@@ -38,6 +40,53 @@ let cachedCtx = null;
 
 export function getTeamsAntragSyncMeta() {
     return { ...syncMeta };
+}
+
+function storage() {
+    if (typeof localStorage === 'undefined') return null;
+    return localStorage;
+}
+
+export function loadPendingTeamsAntragIds() {
+    const ls = storage();
+    if (!ls) return [];
+    try {
+        const raw = ls.getItem(PENDING_PUSH_KEY);
+        const ids = raw ? JSON.parse(raw) : [];
+        return Array.isArray(ids)
+            ? Array.from(new Set(ids.map((id) => String(id || '').trim()).filter(Boolean)))
+            : [];
+    } catch {
+        return [];
+    }
+}
+
+function savePendingTeamsAntragIds(ids) {
+    const ls = storage();
+    const unique = Array.from(new Set((ids || []).map((id) => String(id || '').trim()).filter(Boolean)));
+    if (ls) ls.setItem(PENDING_PUSH_KEY, JSON.stringify(unique));
+    return unique;
+}
+
+export function queueTeamsAntragPush(antrag) {
+    const id = String((antrag && antrag.id) || '').trim();
+    if (!id) return [];
+    return savePendingTeamsAntragIds(loadPendingTeamsAntragIds().concat(id));
+}
+
+export function removeTeamsAntragFromPushQueue(antragOrId) {
+    const id = String(
+        typeof antragOrId === 'object'
+            ? ((antragOrId && antragOrId.id) || '')
+            : (antragOrId || '')
+    ).trim();
+    return savePendingTeamsAntragIds(
+        loadPendingTeamsAntragIds().filter((pendingId) => pendingId !== id)
+    );
+}
+
+export function getTeamsAntragPendingCount() {
+    return loadPendingTeamsAntragIds().length;
 }
 
 export function isTeamsAntragAccessDeniedError(err) {
@@ -159,6 +208,7 @@ export async function pushTeamsAntrag(antrag) {
     try {
         const ctx = await ensureTeamsAntragContext();
         if (!ctx) {
+            queueTeamsAntragPush(antrag);
             return {
                 ok: false,
                 item: antrag,
@@ -183,10 +233,12 @@ export async function pushTeamsAntrag(antrag) {
             siteUrl: ctx.webUrl,
             listTitle: (ctx.list && ctx.list.title) || ''
         });
+        removeTeamsAntragFromPushQueue(antrag);
         return { ok: true, item: res.item || merged, state: res.state };
     } catch (e) {
         const denied = isTeamsAntragAccessDeniedError(e);
         const msg = String((e && e.message) || e || '');
+        queueTeamsAntragPush(antrag);
         setMeta({
             ok: false,
             connected: !denied,
@@ -201,4 +253,25 @@ export async function pushTeamsAntrag(antrag) {
                 : msg
         };
     }
+}
+
+export async function flushPendingTeamsAntragPushes() {
+    const ids = loadPendingTeamsAntragIds();
+    if (!ids.length) return { ok: true, pushed: 0, failed: 0 };
+    const state = loadState();
+    let pushed = 0;
+    let failed = 0;
+    for (const id of ids) {
+        const antrag = (state.antraege || []).find((item) =>
+            String(item.id || '').trim() === id
+        );
+        if (!antrag) {
+            removeTeamsAntragFromPushQueue(id);
+            continue;
+        }
+        const result = await pushTeamsAntrag(antrag);
+        if (result.ok && !result.skipped) pushed++;
+        else if (!result.skipped) failed++;
+    }
+    return { ok: failed === 0, pushed, failed };
 }
