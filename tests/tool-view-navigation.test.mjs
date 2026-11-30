@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
+    TOOL_VIEW_NAV_CSS_VERSION,
     partitionToolViewNavigation,
     renderToolViewNavigation
 } from '../src/shared/tool-view-navigation.js';
@@ -117,6 +118,17 @@ describe('tool-view-navigation', () => {
         expect(css).toContain(':focus-visible');
         expect(css).toContain('forced-colors: active');
         expect(css).toContain('@media (max-width: 720px)');
+    });
+
+    it('invalidiert alte CSS-Caches und setzt die Einspaltigkeit sofort per Critical CSS', () => {
+        const source = readFileSync(
+            new URL('../src/shared/tool-view-navigation.js', import.meta.url),
+            'utf8'
+        );
+        expect(TOOL_VIEW_NAV_CSS_VERSION).toBeGreaterThan(1);
+        expect(source).toContain('ms365-tool-view-navigation-critical-css');
+        expect(source).toContain('grid-template-columns:minmax(0,1fr)!important');
+        expect(source).toContain("'src/shared/tool-view-navigation.css?v='");
     });
 
     it('schließt globale Single-Shells aus allen Legacy-Zweispaltenregeln aus', () => {

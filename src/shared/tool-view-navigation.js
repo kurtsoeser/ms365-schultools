@@ -4,6 +4,8 @@
  */
 
 const TOOL_VIEW_NAV_CSS_ID = 'ms365-tool-view-navigation-css';
+const TOOL_VIEW_NAV_CRITICAL_CSS_ID = 'ms365-tool-view-navigation-critical-css';
+export const TOOL_VIEW_NAV_CSS_VERSION = 2;
 const DEFAULT_OVERFLOW_SECTION_IDS = new Set(['auswertung', 'regeln', 'system']);
 
 function escapeHtml(value) {
@@ -15,14 +17,33 @@ function escapeHtml(value) {
 }
 
 function ensureStylesheet() {
-    if (typeof document === 'undefined' || document.getElementById(TOOL_VIEW_NAV_CSS_ID)) return;
+    if (typeof document === 'undefined') return;
     const inTools = /\/tools\//i.test(String(location.pathname || ''));
-    const link = document.createElement('link');
-    link.id = TOOL_VIEW_NAV_CSS_ID;
-    link.rel = 'stylesheet';
-    link.href =
-        (inTools ? '../' : '') + 'src/shared/tool-view-navigation.css?v=1';
-    document.head.appendChild(link);
+    if (!document.getElementById(TOOL_VIEW_NAV_CRITICAL_CSS_ID)) {
+        const style = document.createElement('style');
+        style.id = TOOL_VIEW_NAV_CRITICAL_CSS_ID;
+        style.textContent =
+            '.tool-shell-single,' +
+            'body.app-shell-chrome .tool-shell-single,' +
+            'body.portal-workspace-shell .tool-shell-single,' +
+            'body.it-workspace-shell .tool-shell-single{' +
+            'grid-template-columns:minmax(0,1fr)!important;' +
+            '}' +
+            '.tool-shell-single>[class$="-main"]{' +
+            'grid-column:1!important;width:100%;min-width:0;' +
+            '}';
+        document.head.appendChild(style);
+    }
+    if (!document.getElementById(TOOL_VIEW_NAV_CSS_ID)) {
+        const link = document.createElement('link');
+        link.id = TOOL_VIEW_NAV_CSS_ID;
+        link.rel = 'stylesheet';
+        link.href =
+            (inTools ? '../' : '') +
+            'src/shared/tool-view-navigation.css?v=' +
+            TOOL_VIEW_NAV_CSS_VERSION;
+        document.head.appendChild(link);
+    }
 }
 
 /**

@@ -960,6 +960,19 @@ Bewusst unverändert:
 
 Für alle Schulen und alle Portalnutzer gilt derselbe produktive Navigationscode: eine globale Leiste beziehungsweise ein Drawer plus lokale Views im Hauptbereich. Ein separater Pilot-, Tenant- oder Feature-Flag-Pfad existiert nicht.
 
+#### 7.1 Produktionskorrektur nach Gesamtrollout
+
+Nach dem Rollout wurde ein Cache-Fall sichtbar: Neue Tool-JavaScript-Dateien wurden geladen, während `tool-view-navigation.css?v=1` noch aus einem älteren Browser-Cache kam. Dadurch konnte die frühere Zwei-Spaltenregel den Hauptinhalt in eine 220–256 Pixel breite erste Grid-Spalte drücken.
+
+Korrektur:
+
+- CSS-URL auf `tool-view-navigation.css?v=2` angehoben
+- kritische `.tool-shell-single`-Gridregel sofort inline in den `<head>` gesetzt
+- Inline-Regel ist gleich beziehungsweise spezifischer als die früheren `body.app-shell-chrome`-/Portal-Selektoren
+- Regressionstest simuliert die Cache-Bedingung und sichert die Einspalten-Breite
+
+Die korrigierte Shell bleibt auch dann einspaltig, wenn ein älteres Stylesheet vor der kritischen Regel geladen wurde.
+
 ---
 
 ## 8. Testplan
