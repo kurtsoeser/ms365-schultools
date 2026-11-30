@@ -121,14 +121,23 @@ body.app-shell-chrome .container.page-card {
 
 .dash-compact-header__search .dashboard-search-wrap {
     margin: 0;
+    display: flex;
+    align-items: center;
 }
 
 .dash-compact-header__search .dashboard-search-wrap > .bi-search {
+    position: absolute !important;
     left: 12px;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
     font-size: 0.9rem;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
 }
 
 .dash-compact-header__search .dashboard-search-wrap input {
+    display: block !important;
     width: min(200px, 26vw) !important;
     min-width: 7.5rem;
     padding: 7px 10px 7px 32px !important;

@@ -8,8 +8,50 @@ import {
     groupQuickSearchHits,
     rankQuickSearch
 } from './dashboard-quick-search-logic.js';
+import {
+    DASHBOARD_CLUSTER_META,
+    DASHBOARD_TOOL_BLURBS,
+    DASHBOARD_TOOL_CLUSTER,
+    DASHBOARD_TOOL_ICONS,
+    DASHBOARD_TOOL_LINKS,
+    listDashboardToolIds,
+    toolLabel
+} from './dashboard-audience-catalog.js';
 
 const RECENT_KEY = 'ms365-dash-quick-search-recent-v1';
+let catalogEntriesCache = null;
+let catalogEntriesPromise = null;
+
+function resolveAppRootHref(file) {
+    try {
+        const p = String(window.location.pathname || '/').replace(/\\/g, '/');
+        const iTools = p.toLowerCase().indexOf('/tools/');
+        if (iTools !== -1) return p.slice(0, iTools + 1) + String(file || '').replace(/^\//, '');
+        const slash = p.lastIndexOf('/');
+        const dir = slash >= 0 ? p.slice(0, slash + 1) : '/';
+        return dir + String(file || '').replace(/^\//, '');
+    } catch {
+        return String(file || '');
+    }
+}
+
+function resolveEntryHref(href) {
+    const raw = String(href || '').trim();
+    if (!raw) return '';
+    if (/^(?:https?:|mailto:|tel:)/i.test(raw) || raw.startsWith('#')) return raw;
+    if (raw.startsWith('/')) {
+        try {
+            return new URL(raw, window.location.origin).href;
+        } catch {
+            return raw;
+        }
+    }
+    try {
+        return new URL(resolveAppRootHref(raw), window.location.origin).href;
+    } catch {
+        return raw;
+    }
+}
 
 /** @returns {string[]} */
 function loadRecentIds() {
@@ -106,6 +148,30 @@ function collectStaticEntries() {
             icon: 'bi bi-layout-sidebar'
         });
     });
+
+    listDashboardToolIds().forEach(function (toolId) {
+        const title = toolLabel(toolId);
+        const blurb = DASHBOARD_TOOL_BLURBS[toolId] || '';
+        const cluster = DASHBOARD_TOOL_CLUSTER[toolId] || '';
+        const group =
+            TAB_LABEL_BY_PANEL[cluster] ||
+            (DASHBOARD_CLUSTER_META[cluster] && DASHBOARD_CLUSTER_META[cluster].label) ||
+            '';
+        const isPlaybook = /^playbook-/.test(toolId) || /playbook/i.test(title);
+        out.push({
+            id: toolId,
+            toolId: toolId,
+            title: title,
+            blurb: blurb,
+            keywords: [toolId.replace(/-/g, ' '), title, blurb].join(' '),
+            href:
+                DASHBOARD_TOOL_LINKS[toolId] ||
+                resolveAppRootHref('index.html') + '#werkzeuge',
+            kind: isPlaybook ? 'playbook' : 'werkzeug',
+            group: group,
+            icon: DASHBOARD_TOOL_ICONS[toolId] || 'bi bi-box-arrow-up-right'
+        });
+    });
     return out;
 }
 
@@ -124,9 +190,47 @@ function collectCatalogEntries() {
         });
 }
 
+async function ensureCatalogEntries() {
+    if (catalogEntriesCache) return catalogEntriesCache;
+    if (catalogEntriesPromise) return catalogEntriesPromise;
+
+    catalogEntriesPromise = (async function () {
+        const catalog = document.getElementById('dash-catalog');
+        if (catalog) {
+            catalogEntriesCache = collectCatalogEntries();
+            return catalogEntriesCache;
+        }
+
+        try {
+            const response = await fetch(resolveAppRootHref('index.html'), { cache: 'no-store' });
+            if (!response.ok) return [];
+            const html = await response.text();
+            if (typeof DOMParser === 'undefined') return [];
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            catalogEntriesCache = Array.from(doc.querySelectorAll('.choice[data-tool-id]'))
+                .map(entryFromCatalogCard)
+                .filter(Boolean)
+                .map(function (entry) {
+                    const panelLabel = TAB_LABEL_BY_PANEL[entry.group || ''] || '';
+                    if (panelLabel) entry.group = panelLabel;
+                    return entry;
+                });
+            return catalogEntriesCache;
+        } catch {
+            return [];
+        }
+    })();
+
+    catalogEntriesCache = await catalogEntriesPromise;
+    return catalogEntriesCache;
+}
+
 function collectIndex() {
     const byId = Object.create(null);
-    collectStaticEntries().concat(collectCatalogEntries()).forEach(function (e) {
+    const catalogEntries =
+        catalogEntriesCache ||
+        (document.getElementById('dash-catalog') ? collectCatalogEntries() : []);
+    collectStaticEntries().concat(catalogEntries).forEach(function (e) {
         if (!e || !e.id) return;
         byId[e.id] = e;
     });
@@ -157,7 +261,8 @@ function activateEntry(entry) {
     }
 
     if (entry.href) {
-        window.location.href = entry.href;
+        const href = resolveEntryHref(entry.href);
+        if (href) window.location.href = href;
     }
 }
 
@@ -276,6 +381,12 @@ export function mountDashboardQuickSearch(input) {
             return;
         }
 
+        if (!catalogEntriesCache && !document.getElementById('dash-catalog')) {
+            void ensureCatalogEntries().then(function () {
+                if (String(input.value || '').trim() === q) render(q);
+            });
+        }
+
         const hits = rankQuickSearch(collectIndex(), q, { limit: 14 });
         if (!hits.length) {
             flatHits = [];
@@ -329,6 +440,9 @@ export function mountDashboardQuickSearch(input) {
         render(input.value);
     });
     input.addEventListener('focus', function () {
+        if (!catalogEntriesCache && !document.getElementById('dash-catalog')) {
+            void ensureCatalogEntries();
+        }
         render(input.value);
     });
     input.addEventListener('keydown', function (e) {

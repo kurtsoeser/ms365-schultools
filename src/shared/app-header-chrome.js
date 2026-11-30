@@ -46,19 +46,18 @@ export function buildAppChromeHeaderHtml(mode) {
     const logoClassic = resolveAppRootHref('assets/schooltool-classic.png');
     const isDashboard = mode === 'dashboard';
 
-    const searchLink =
-        '<a class="dash-compact-header__search-dash-link" href="' +
-        indexHref +
-        '#werkzeuge" title="Zum Dashboard – Aufgaben und Werkzeuge suchen">' +
+    const globalSearch =
+        '<div class="dash-compact-header__search dashboard-search dashboard-search--tasks dashboard-tasks-head-search" role="search">' +
+        '<label class="dashboard-search-label" for="dashSearch">Werkzeug suchen</label>' +
+        '<div class="dashboard-search-wrap">' +
         '<i class="bi bi-search" aria-hidden="true"></i>' +
-        '<span class="dash-compact-header__search-dash-link-text">Suchen …</span>' +
-        '</a>';
+        '<input type="search" id="dashSearch" name="q" autocomplete="off" placeholder="Suchen: Tool, Playbook, Einstellung …" />' +
+        '</div></div>';
 
-    const searchSlot = isDashboard
-        ? '<div class="dash-compact-header__search-slot" id="dashHeaderSearchSlot" data-dash-section-audience="it"></div>'
-        : '<div class="dash-compact-header__search-slot" id="dashHeaderSearchSlot" data-dash-section-audience="it">' +
-          searchLink +
-          '</div>';
+    const searchSlot =
+        '<div class="dash-compact-header__search-slot" id="dashHeaderSearchSlot" data-dash-section-audience="it">' +
+        (isDashboard ? '' : globalSearch) +
+        '</div>';
 
     return (
         '<header class="header dash-compact-header" id="dashCompactHeader" data-app-header-mode="' +
@@ -107,12 +106,12 @@ export function ensureAppChromeStylesheets() {
         document.head.appendChild(link);
     }
 
-    linkCss(resolveAppRootHref('src/shared/dashboard-compact-header.css') + '?v=16', 'data-dash-compact-header-css');
-    linkCss(resolveAppRootHref('src/shared/dashboard-quick-search.css') + '?v=3', 'data-dash-quick-search-css');
+    linkCss(resolveAppRootHref('src/shared/dashboard-compact-header.css') + '?v=17', 'data-dash-compact-header-css');
+    linkCss(resolveAppRootHref('src/shared/dashboard-quick-search.css') + '?v=5', 'data-dash-quick-search-css');
     linkCss(resolveAppRootHref('src/shared/dashboard-ui-spec.css') + '?v=18', 'data-dash-ui-spec-css');
     linkCss(resolveAppRootHref('src/shared/app-tool-chrome.css') + '?v=6', 'data-app-tool-chrome-css');
     linkCss(resolveAppRootHref('src/shared/dashboard-card-surfaces.css') + '?v=5', 'data-dash-card-surfaces-css');
-    linkCss(resolveAppRootHref('src/shared/shell-fluent.css') + '?v=11', 'data-shell-fluent-css');
+    linkCss(resolveAppRootHref('src/shared/shell-fluent.css') + '?v=26', 'data-shell-fluent-css');
     linkCss(resolveAppRootHref('src/shared/fluent-blocks.css') + '?v=6', 'data-fluent-blocks-css');
 }
 
@@ -128,6 +127,10 @@ export function normalizeAppHeaderActionsOrder(container) {
     const shellSwitch = document.getElementById('ms365HeaderShellSwitch');
     const auth = document.getElementById('ms365AuthWidget');
     const toolbar = document.getElementById('dashRegisterToolbar');
+
+    if (auth && auth.parentElement !== container) {
+        container.appendChild(auth);
+    }
 
     [backup, schoolSwitch, org, reg, shellSwitch, auth, toolbar].forEach(function (el) {
         if (el && el.parentElement === container) {

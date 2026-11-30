@@ -64,6 +64,8 @@ describe('Eine globale Menüleiste', () => {
 
     it('setzt Dashboard unter der App-Leiste (app-shell), Konto rechts oben', () => {
         const auth = read('src/shared/msal-auth-ui.js');
+        const header = read('src/shared/app-header-chrome.js');
+        const headerActions = read('src/shared/app-header-chrome.js');
         expect(auth).toContain('placeAuthWidgetInMenuHeader');
         expect(auth).toContain('ensureSchulregisterHeaderLink');
         expect(auth).toContain('isOperatorAdminPortal');
@@ -86,6 +88,11 @@ describe('Eine globale Menüleiste', () => {
         expect(auth).toContain('Abmelden');
         expect(auth).toContain('aria-haspopup');
         expect(auth).not.toContain('ms365-auth-btn--icon');
+        expect(header).toContain('<input type="search"');
+        expect(header).toContain('id="dashSearch"');
+        expect(header).not.toContain('dash-compact-header__search-dash-link');
+        expect(headerActions).toContain('auth.parentElement !== container');
+        expect(headerActions).toContain('container.appendChild(auth)');
 
         const policy = read('src/shared/dashboard-auth-menu-policy.js');
         expect(policy).toContain('ms365HeaderShellSwitch');
@@ -110,5 +117,23 @@ describe('Eine globale Menüleiste', () => {
         expect(shell).not.toContain(
             'body.app-shell-chrome #ms365AuthMenu,\nbody.app-shell-chrome .ms365-auth-menu:not([hidden])'
         );
+        expect(shell).not.toContain(
+            'body.app-shell-chrome .ms365-auth-menu:not([hidden]) {\n        left: 10px;\n        bottom: 10px'
+        );
+
+        const compactHeader = read('src/shared/dashboard-compact-header.css');
+        const quickSearchCss = read('src/shared/dashboard-quick-search.css');
+        expect(compactHeader).toContain('display: flex');
+        expect(compactHeader).toContain('position: absolute !important');
+        expect(compactHeader).toContain('top: 50% !important');
+        expect(compactHeader).toContain('transform: translateY(-50%) !important');
+        expect(quickSearchCss).toContain('position: absolute !important');
+        expect(quickSearchCss).toContain('top: 50% !important');
+
+        const quickSearch = read('src/shared/dashboard-quick-search.js');
+        expect(quickSearch).toContain('listDashboardToolIds');
+        expect(quickSearch).toContain('ensureCatalogEntries');
+        expect(quickSearch).toContain("fetch(resolveAppRootHref('index.html')");
+        expect(quickSearch).toContain('resolveEntryHref');
     });
 });

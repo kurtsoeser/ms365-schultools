@@ -34,9 +34,12 @@
 .dash-compact-header__center .dash-compact-header__search .dashboard-search-wrap {
     position: relative;
     width: 100%;
+    display: flex;
+    align-items: center;
 }
 
 .dash-compact-header__center .dash-compact-header__search .dashboard-search-wrap input {
+    display: block !important;
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
@@ -54,7 +57,13 @@
 }
 
 .dash-compact-header__center .dash-compact-header__search .dashboard-search-wrap > .bi-search {
+    position: absolute !important;
     left: 12px;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
     color: color-mix(in srgb, var(--heading, #1e2440) 55%, transparent);
 }
 

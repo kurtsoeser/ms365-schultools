@@ -47,7 +47,8 @@ export function mountDashboardCompactHeader() {
     window.addEventListener('ms365-auth-widget-ready', function () {
         const slot = document.getElementById('adminAppTopActions');
         const widget = document.getElementById('ms365AuthWidget');
-        if (slot && widget && widget.parentElement === slot) {
+        if (slot && widget) {
+            if (widget.parentElement !== slot) slot.appendChild(widget);
             widget.style.position = '';
             widget.style.top = '';
             widget.style.right = '';

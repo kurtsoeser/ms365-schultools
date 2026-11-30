@@ -20,6 +20,18 @@ export function shouldMountAppGlobalHeader() {
     return !document.getElementById('dashCompactHeader');
 }
 
+function bootGlobalHeaderQuickSearch() {
+    import('./dashboard-quick-search.js')
+        .then(function (m) {
+            if (m && typeof m.bootDashboardQuickSearch === 'function') {
+                m.bootDashboardQuickSearch();
+            }
+        })
+        .catch(function () {
+            /* ignore */
+        });
+}
+
 /**
  * Stellt sicher, dass der App-Header (sticky) mit einheitlichen Styles vorhanden ist.
  * @returns {boolean}
@@ -55,6 +67,7 @@ export function ensureAppHeaderChrome() {
             .catch(function () {
                 /* ignore */
             });
+        bootGlobalHeaderQuickSearch();
         return true;
     }
 
@@ -89,6 +102,7 @@ export function mountAppGlobalHeader() {
     else container.appendChild(header);
 
     markToolSubheader();
+    normalizeAppHeaderActionsOrder(document.getElementById('adminAppTopActions'));
 
     import('./app-tool-chrome.js')
         .then(function (m) {
@@ -123,6 +137,7 @@ export function mountAppGlobalHeader() {
         .catch(function () {
             /* ignore */
         });
+    bootGlobalHeaderQuickSearch();
 
     return true;
 }
