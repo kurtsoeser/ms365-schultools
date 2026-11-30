@@ -633,6 +633,61 @@ body.dash-tasks-split-active .dashboard-tasks-head-row {
     background: transparent;
 }
 
+.dash-tasks-split__overview-search {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 620px;
+    margin: 0 0 12px;
+}
+
+.dash-tasks-split__overview-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.dash-tasks-split__overview-search .dashboard-search-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.dash-tasks-split__overview-search .dashboard-search-wrap > .bi-search {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 1;
+    color: var(--task-muted, #8790a3);
+    pointer-events: none;
+}
+
+.dash-tasks-split__overview-search input[type='search'] {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 10px 14px 10px 40px;
+    border: 1px solid var(--task-line, var(--border));
+    border-radius: 10px;
+    background: var(--task-surface, #fff);
+    color: var(--task-ink, var(--heading));
+    font: inherit;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 14px rgba(30, 36, 64, 0.04);
+}
+
+.dash-tasks-split__overview-search input[type='search']:focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--brand1) 45%, var(--task-line, var(--border)));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand1) 12%, transparent);
+}
+
 .dash-tasks-split__scenarios-summary {
     display: flex;
     align-items: center;

@@ -174,7 +174,7 @@ export function mountDashboardQuickSearch(input) {
 
     const panel = document.createElement('div');
     panel.className = 'dash-quick-search';
-    panel.id = 'dashQuickSearchPanel';
+    panel.id = (input.id ? input.id + 'QuickSearchPanel' : 'dashQuickSearchPanel');
     panel.hidden = true;
     panel.setAttribute('role', 'listbox');
     panel.setAttribute('aria-label', 'Suchergebnisse');
@@ -322,7 +322,7 @@ export function mountDashboardQuickSearch(input) {
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false');
-    input.setAttribute('aria-controls', 'dashQuickSearchPanel');
+    input.setAttribute('aria-controls', panel.id);
     input.placeholder = 'Suchen: Tool, Playbook, Einstellung …';
 
     input.addEventListener('input', function () {
@@ -394,7 +394,9 @@ if (typeof document !== 'undefined') {
     }
 }
 
-window.ms365DashQuickSearch = {
-    catalogCardMatchesQuery: catalogCardMatchesQuery,
-    boot: bootDashboardQuickSearch
-};
+if (typeof window !== 'undefined') {
+    window.ms365DashQuickSearch = {
+        catalogCardMatchesQuery: catalogCardMatchesQuery,
+        boot: bootDashboardQuickSearch
+    };
+}

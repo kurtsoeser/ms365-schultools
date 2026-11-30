@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    IT_OVERVIEW_SEARCH_PLACEHOLDER,
     lookupToolCopy,
     normalizeToolHref,
     stripHygieneNoiseFromTitle,
@@ -9,6 +10,10 @@ import {
 } from '../src/shared/dashboard-task-tool-copy.js';
 
 describe('dashboard-task-tool-copy', () => {
+    it('definiert einen eigenen Suchplatzhalter für die IT-Übersicht', () => {
+        expect(IT_OVERVIEW_SEARCH_PLACEHOLDER).toMatch(/Tool|Bereich|Einstellung/);
+    });
+
     it('normalisiert Tool-Pfade', () => {
         expect(normalizeToolHref('./tools/kursteams.html?mode=single')).toBe('tools/kursteams.html');
     });

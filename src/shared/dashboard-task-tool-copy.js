@@ -7,6 +7,7 @@ import {
     truncateCatalogDescription
 } from './dashboard-tool-card.js';
 import { specToolDescription } from './dashboard-tool-spec-copy.js';
+import { mountDashboardQuickSearch } from './dashboard-quick-search.js';
 
 /** @type {Record<string, string>} */
 const TASK_ROW_TOOL_ID_ALIASES = {
@@ -529,12 +530,35 @@ export function enrichTaskToolRows(task) {
     });
 }
 
+export const IT_OVERVIEW_SEARCH_PLACEHOLDER = 'Tool, Bereich oder Einstellung suchen …';
+
 /**
  * @param {HTMLElement} splitRoot
  * @param {{ select: (taskId: string, opts?: object) => void }} api
  */
 export function mountTaskScenarioGuide(splitRoot, api) {
-    if (!splitRoot || splitRoot.querySelector('.dash-tasks-split__scenarios')) return;
+    if (!splitRoot) return;
+
+    if (!splitRoot.querySelector('.dash-tasks-split__overview-search')) {
+        const search = document.createElement('div');
+        search.className = 'dash-tasks-split__overview-search';
+        search.setAttribute('role', 'search');
+        search.setAttribute('aria-label', 'Werkzeuge suchen');
+        search.innerHTML =
+            '<label class="dash-tasks-split__overview-search-label" for="dashItOverviewSearch">Werkzeug suchen</label>' +
+            '<div class="dashboard-search-wrap">' +
+            '<i class="bi bi-search" aria-hidden="true"></i>' +
+            '<input type="search" id="dashItOverviewSearch" name="q" autocomplete="off" placeholder="' +
+            IT_OVERVIEW_SEARCH_PLACEHOLDER +
+            '" />' +
+            '</div>';
+        splitRoot.insertBefore(search, splitRoot.firstChild);
+
+        const input = search.querySelector('#dashItOverviewSearch');
+        if (input) mountDashboardQuickSearch(input);
+    }
+
+    if (splitRoot.querySelector('.dash-tasks-split__scenarios')) return;
 
     const details = document.createElement('details');
     details.className = 'dash-tasks-split__scenarios';
