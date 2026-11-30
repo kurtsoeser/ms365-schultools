@@ -359,7 +359,7 @@ const FACH_LABEL = {
  * @param {string} part
  * @param {string} [lfs]
  * @param {string|number} [terminJahr]
- * @param {{ bfkIso?: string }} [school]
+ * @param {{ bfkIso?: string, muendlich?: boolean }} [school]
  */
 export function datumForExamPart(part, lfs, terminJahr, school) {
     const key = examFachKey(part, lfs);
@@ -371,6 +371,16 @@ export function datumForExamPart(part, lfs, terminJahr, school) {
             label: '',
             hinweis: 'Sprache noch wählen',
             zentral: true
+        };
+    }
+    if (school && school.muendlich) {
+        return {
+            key,
+            fach: FACH_LABEL[key] || '',
+            iso: '',
+            label: '',
+            hinweis: 'Termin legt die Schule fest',
+            zentral: false
         };
     }
     if (!key) {

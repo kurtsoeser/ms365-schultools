@@ -182,7 +182,7 @@ describe('srdp form options / demo scrub', () => {
         expect(opts.seminare).toEqual(['Unternehmensrechnung', 'Volkswirtschaft']);
     });
 
-    it('nimmt die Optionen aus Schritt 3, nicht die alte EN/ENWS-Liste', () => {
+    it('bevorzugt die Live-Choices der SharePoint-Liste gegenüber lokalem Wizard-Stand', () => {
         const opts = resolveFormOptions(
             {
                 profileId: 'hak',
@@ -192,14 +192,50 @@ describe('srdp form options / demo scrub', () => {
                 wahlfach: 'Religion / Ethik\nKultur',
                 seminar: 'Rockology',
                 listLfs: ['EN', 'Englisch'],
+                listWahlfaecher: ['Recht', 'Naturwissenschaften'],
                 listSeminare: ['DIGBIZ']
             },
             { classes: [] },
             'hak'
         );
-        expect(opts.lfs).toEqual(['ENWS', 'FRWS', 'ITWS', 'SPWS']);
+        expect(opts.lfs).toEqual(['EN', 'Englisch']);
+        expect(opts.wahlfaecher).toEqual(['Recht', 'Naturwissenschaften']);
+        expect(opts.seminare).toEqual(['DIGBIZ']);
+    });
+
+    it('verwendet konfigurierte Wizard-Optionen, wenn die Live-Liste noch nicht geladen ist', () => {
+        const opts = resolveFormOptions(
+            {
+                profileId: 'hak',
+                jahr: '2027',
+                lfs: 'ENWS\nFRWS',
+                wahlfach: 'Religion / Ethik\nKultur',
+                seminar: 'Rockology'
+            },
+            { classes: [] },
+            'hak'
+        );
+        expect(opts.lfs).toEqual(['ENWS', 'FRWS']);
         expect(opts.wahlfaecher).toEqual(['Religion / Ethik', 'Kultur']);
         expect(opts.seminare).toEqual(['Rockology']);
+    });
+
+    it('ergänzt Lehrkräfte aus der Liste und den SharePoint-Stammdaten', () => {
+        const opts = resolveFormOptions(
+            {
+                profileId: 'hak',
+                jahr: '2027',
+                listLehrer: ['Mag. Hofer', 'Mag. Liste']
+            },
+            {
+                teachers: [
+                    { name: 'Mag. Hofer' },
+                    { name: 'Mag. Stamm' }
+                ]
+            },
+            'hak'
+        );
+        expect(opts.lehrer).toEqual(['Mag. Hofer', 'Mag. Liste', 'Mag. Stamm']);
     });
 
     it('ignoriert die Demo-LFS-Liste und nimmt die Listen-Auswahl', () => {

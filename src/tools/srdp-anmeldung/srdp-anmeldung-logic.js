@@ -287,12 +287,13 @@ export function buildPruefplanDetail(item, profileId, opts) {
         }
         return bits.join(' · ');
     };
-    const mapParts = (parts) =>
+    const mapParts = (parts, muendlich) =>
         (Array.isArray(parts) ? parts : []).map((part) => {
             const name = String(part || '').trim();
             const when = jahr
                 ? datumForExamPart(name, it.lfs, jahr, {
-                      bfkIso: (opts && (opts.bfkDatum || opts.bfkIso)) || ''
+                      bfkIso: (opts && (opts.bfkDatum || opts.bfkIso)) || '',
+                      muendlich
                   })
                 : null;
             return {
@@ -309,8 +310,8 @@ export function buildPruefplanDetail(item, profileId, opts) {
         return { schriftlich: [], muendlich: [] };
     }
     return {
-        schriftlich: mapParts(v.schriftlich),
-        muendlich: mapParts(v.muendlich)
+        schriftlich: mapParts(v.schriftlich, false),
+        muendlich: mapParts(v.muendlich, true)
     };
 }
 

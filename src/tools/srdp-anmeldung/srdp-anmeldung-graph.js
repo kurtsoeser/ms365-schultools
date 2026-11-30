@@ -17,6 +17,24 @@ const SCOPES = [
     'https://graph.microsoft.com/Sites.ReadWrite.All'
 ];
 
+const SRDP_TEACHER_CHOICE_FIELDS = [
+    'BetreuungslehrerDA',
+    'BetreuungslehrerABA',
+    'LehrerLFS',
+    'LehrerBKO',
+    'LehrerAM',
+    'LehrerWahlfach',
+    'LehrerSchwerpunkt',
+    'LehrerFachkolloquium',
+    'LehrerFachtheorie',
+    'LehrerMuendlichExtra',
+    'LehrerVierteKlausur',
+    'LehrerMuendlich1',
+    'LehrerMuendlich2',
+    'LehrerMuendlich3',
+    'LehrerMuendlich'
+];
+
 function G() {
     const api = typeof window !== 'undefined' ? window.ms365SpoGraph : null;
     if (!api) throw new Error('SharePoint-Graph-Hilfen nicht geladen (spo-graph-shared).');
@@ -226,10 +244,9 @@ function choiceValuesFromSpoField(data) {
     return raw.map((x) => String(x || '').trim()).filter((x) => x && x !== '—' && x !== '–');
 }
 
-async function loadSrdpFieldChoicesViaSpo(webUrl, listId, internalName) {
+async function loadSrdpFieldChoicesWithContext(ctx, listId, internalName) {
     const id = String(listId || '').trim();
     const field = String(internalName || '').trim();
-    const ctx = await spoTokenForSite(webUrl);
     if (!ctx.url || !ctx.spoTok || !id || !field) return [];
     const api =
         "/_api/web/lists(guid'" +
@@ -245,6 +262,11 @@ async function loadSrdpFieldChoicesViaSpo(webUrl, listId, internalName) {
     }
     if (!res || !res.ok) return [];
     return choiceValuesFromSpoField(res.data);
+}
+
+async function loadSrdpFieldChoicesViaSpo(webUrl, listId, internalName) {
+    const ctx = await spoTokenForSite(webUrl);
+    return loadSrdpFieldChoicesWithContext(ctx, listId, internalName);
 }
 
 /**
@@ -264,20 +286,55 @@ export async function loadSrdpKlasseChoicesViaSpo(webUrl, listId) {
  * @returns {Promise<string[]>}
  */
 export async function loadSrdpLehrerChoicesViaSpo(webUrl, listId) {
-    const fields = ['BetreuungslehrerDA', 'LehrerLFS', 'LehrerBKO', 'LehrerWahlfach'];
+    const ctx = await spoTokenForSite(webUrl);
     const out = [];
     const seen = new Set();
-    for (let i = 0; i < fields.length; i++) {
-        const rows = await loadSrdpFieldChoicesViaSpo(webUrl, listId, fields[i]);
+    const rowsByField = await Promise.all(
+        SRDP_TEACHER_CHOICE_FIELDS.map((field) =>
+            loadSrdpFieldChoicesWithContext(ctx, listId, field)
+        )
+    );
+    rowsByField.forEach((rows) => {
         rows.forEach((label) => {
             const key = label.toLowerCase();
             if (seen.has(key)) return;
             seen.add(key);
             out.push(label);
         });
-    }
+    });
     out.sort((a, b) => a.localeCompare(b, 'de'));
     return out;
+}
+
+/**
+ * Live-Formularwerte über SharePoint-REST laden, wenn Graph-Spalten nicht verfügbar sind.
+ * Ein Schüler-Token reicht für die Choice-Metadaten der zugänglichen Anmeldeliste.
+ * @param {string} webUrl
+ * @param {string} listId
+ */
+export async function loadSrdpFormChoicesViaSpo(webUrl, listId) {
+    const ctx = await spoTokenForSite(webUrl);
+    const [klassen, lfs, wahlfaecher, seminare, teacherRows] = await Promise.all([
+        loadSrdpFieldChoicesWithContext(ctx, listId, 'Klasse'),
+        loadSrdpFieldChoicesWithContext(ctx, listId, 'LFS'),
+        loadSrdpFieldChoicesWithContext(ctx, listId, 'WahlfachMuendlich'),
+        loadSrdpFieldChoicesWithContext(ctx, listId, 'Seminar'),
+        Promise.all(
+            SRDP_TEACHER_CHOICE_FIELDS.map((field) =>
+                loadSrdpFieldChoicesWithContext(ctx, listId, field)
+            )
+        )
+    ]);
+    const seen = new Set();
+    const lehrer = [];
+    teacherRows.flat().forEach((label) => {
+        const key = String(label || '').toLowerCase();
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        lehrer.push(label);
+    });
+    lehrer.sort((a, b) => a.localeCompare(b, 'de'));
+    return { klassen, lfs, wahlfaecher, seminare, lehrer };
 }
 
 async function getListById(tok, siteId, listId) {
@@ -334,21 +391,9 @@ export async function loadSrdpListChoiceOptions(tok, siteId, listId) {
         const choices = col && col.choice && Array.isArray(col.choice.choices) ? col.choice.choices : [];
         return choices.map((x) => String(x || '').trim()).filter((x) => x && x !== '—' && x !== '–');
     };
-    const teacherFields = [
-        'BetreuungslehrerDA',
-        'BetreuungslehrerABA',
-        'LehrerLFS',
-        'LehrerBKO',
-        'LehrerWahlfach',
-        'LehrerSchwerpunkt',
-        'LehrerFachkolloquium',
-        'LehrerFachtheorie',
-        'LehrerVierteKlausur',
-        'LehrerMuendlich'
-    ];
     const lehrer = [];
     const seenLehrer = new Set();
-    teacherFields.forEach((name) => {
+    SRDP_TEACHER_CHOICE_FIELDS.forEach((name) => {
         pick(name).forEach((label) => {
             const key = label.toLowerCase();
             if (seenLehrer.has(key)) return;

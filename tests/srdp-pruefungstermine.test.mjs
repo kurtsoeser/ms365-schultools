@@ -45,6 +45,17 @@ describe('sRDP-Prüfungstermine', () => {
         expect(bfk.datum).toBe('');
         expect(bfk.datumHinweis).toMatch(/Schule/);
         expect(datumForExamPart('AM (4,5h)', '', '2027').iso).toBe('2027-05-10');
+        const amMuendlich = detail.muendlich.find((row) => row.part === 'AM');
+        expect(amMuendlich.datumIso).toBe('');
+        expect(amMuendlich.datumHinweis).toMatch(/Schule/);
+        const v2 = buildPruefplanDetail(
+            { variante: 'Variante 2', lfs: 'ENWS' },
+            'hak',
+            { terminJahr: '2027' }
+        );
+        expect(v2.schriftlich.find((row) => row.part.startsWith('AM')).datumIso).toBe('2027-05-10');
+        expect(v2.muendlich.find((row) => row.part === 'LFS').datumIso).toBe('');
+        expect(v2.muendlich.find((row) => row.part === 'LFS').datumHinweis).toMatch(/Schule/);
         const withBfk = buildPruefplanDetail(
             { variante: 'Variante 1', lfs: 'ENWS' },
             'hak',

@@ -27,8 +27,7 @@ import {
 import {
     resolveSrdpContext,
     loadSrdpListChoiceOptions,
-    loadSrdpKlasseChoicesViaSpo,
-    loadSrdpLehrerChoicesViaSpo,
+    loadSrdpFormChoicesViaSpo,
     loadAllAnmeldungen,
     createAnmeldungItem,
     updateAnmeldungNacharbeit,
@@ -36,8 +35,6 @@ import {
 } from './srdp-anmeldung-graph.js';
 import {
     validateAnmeldungDraft,
-    buildPruefplanKurz,
-    buildPruefplanDetail,
     isSeminarWahlfach,
     resolveSrdpOwnership,
     assertSrdpOwnership,
@@ -46,8 +43,7 @@ import {
     splitPersonName,
     filterAbschlussklassen,
     resolveStudentAssignedKlasse,
-    looksLikeDemoLfs,
-    wizardConfiguredChoices
+    looksLikeDemoLfs
 } from './srdp-anmeldung-logic.js';
 import { refreshPruefungstermineFromWeb } from './srdp-pruefungstermine.js';
 import {
@@ -341,27 +337,18 @@ function scrubDemoWizardPollution(listChoices) {
 
     if (Array.isArray(choices.lfs) && choices.lfs.length) {
         patch.listLfs = choices.lfs.slice();
-        const configured = wizardConfiguredChoices(state.wizard, 'lfsText', 'lfs');
-        if (!configured.length || looksLikeDemoLfs(configured)) {
-            patch.lfsText = choices.lfs.join('\n');
-            patch.lfs = patch.lfsText;
-        }
+        patch.lfsText = choices.lfs.join('\n');
+        patch.lfs = patch.lfsText;
     }
     if (Array.isArray(choices.wahlfaecher) && choices.wahlfaecher.length) {
         patch.listWahlfaecher = choices.wahlfaecher.slice();
-        const configured = wizardConfiguredChoices(state.wizard, 'wahlfachText', 'wahlfach');
-        if (!configured.length) {
-            patch.wahlfachText = choices.wahlfaecher.join('\n');
-            patch.wahlfach = patch.wahlfachText;
-        }
+        patch.wahlfachText = choices.wahlfaecher.join('\n');
+        patch.wahlfach = patch.wahlfachText;
     }
     if (Array.isArray(choices.seminare) && choices.seminare.length) {
         patch.listSeminare = choices.seminare.slice();
-        const configured = wizardConfiguredChoices(state.wizard, 'seminarText', 'seminar');
-        if (!configured.length || looksLikeDemoSeminare(configured)) {
-            patch.seminarText = choices.seminare.join('\n');
-            patch.seminar = patch.seminarText;
-        }
+        patch.seminarText = choices.seminare.join('\n');
+        patch.seminar = patch.seminarText;
     }
     if (fromList.length) patch.listKlassen = fromList.slice();
     if (Array.isArray(choices.lehrer) && choices.lehrer.length) {
@@ -607,20 +594,20 @@ async function loadFromSharePoint() {
         } catch {
             listChoices = {};
         }
-        if (!listChoices.klassen || !listChoices.klassen.length) {
+        const needsSpoChoices = ['klassen', 'lfs', 'wahlfaecher', 'seminare', 'lehrer'].some(
+            (key) => !Array.isArray(listChoices[key]) || !listChoices[key].length
+        );
+        if (needsSpoChoices) {
             try {
-                const viaSpo = await loadSrdpKlasseChoicesViaSpo(siteUrl, ctx.list.id);
-                if (viaSpo.length) listChoices = Object.assign({}, listChoices, { klassen: viaSpo });
+                const viaSpo = await loadSrdpFormChoicesViaSpo(siteUrl, ctx.list.id);
+                Object.keys(viaSpo).forEach((key) => {
+                    const current = listChoices[key];
+                    if ((!Array.isArray(current) || !current.length) && Array.isArray(viaSpo[key])) {
+                        listChoices[key] = viaSpo[key].slice();
+                    }
+                });
             } catch {
-                /* Stammdaten bleiben die Quelle */
-            }
-        }
-        if (!listChoices.lehrer || !listChoices.lehrer.length) {
-            try {
-                const lehrerSpo = await loadSrdpLehrerChoicesViaSpo(siteUrl, ctx.list.id);
-                if (lehrerSpo.length) listChoices = Object.assign({}, listChoices, { lehrer: lehrerSpo });
-            } catch {
-                /* unten Stammdaten oder leere Auswahl */
+                /* Graph-/Stammdaten-Fallback bleibt aktiv */
             }
         }
         scrubDemoWizardPollution(listChoices);

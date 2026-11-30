@@ -438,9 +438,12 @@ export function resolveFormOptions(wizard, stammdaten, profileId, opts) {
     const lehrerFromList = (Array.isArray(wiz.listLehrer) ? wiz.listLehrer : [])
         .map((k) => String(k || '').trim())
         .filter((k) => k && k !== '—' && k !== '–');
-    const lehrer = lehrerFromStamm.length
-        ? lehrerFromStamm
-        : [...new Set(lehrerFromList)].sort((a, b) => a.localeCompare(b, 'de'));
+    const lehrerByKey = new Map();
+    lehrerFromList.concat(lehrerFromStamm).forEach((label) => {
+        const key = label.toLowerCase();
+        if (!lehrerByKey.has(key)) lehrerByKey.set(key, label);
+    });
+    const lehrer = [...lehrerByKey.values()].sort((a, b) => a.localeCompare(b, 'de'));
     const listLfs = (Array.isArray(wiz.listLfs) ? wiz.listLfs : [])
         .map((k) => String(k || '').trim())
         .filter((k) => k && k !== '—' && k !== '–');
@@ -455,24 +458,24 @@ export function resolveFormOptions(wizard, stammdaten, profileId, opts) {
     let seminarLines = wizardConfiguredChoices(wiz, 'seminarText', 'seminar');
     if (!allowDemoKlassen && looksLikeDemoLfs(lfsLines)) lfsLines = [];
     if (!allowDemoKlassen && looksLikeDemoSeminare(seminarLines)) seminarLines = [];
-    const lfs = lfsLines.length
-        ? lfsLines
-        : listLfs.length
-          ? listLfs
+    const lfs = listLfs.length
+        ? listLfs
+        : lfsLines.length
+          ? lfsLines
           : allowDemoKlassen
             ? (profile.lfsHints || []).slice()
             : [];
-    const wahlfaecher = wahlLines.length
-        ? wahlLines
-        : listWahl.length
-          ? listWahl
+    const wahlfaecher = listWahl.length
+        ? listWahl
+        : wahlLines.length
+          ? wahlLines
           : allowDemoKlassen
             ? (profile.defaultWahlfaecher || []).slice()
             : [];
-    const seminare = seminarLines.length
-        ? seminarLines
-        : seminarFromList.length
-          ? seminarFromList
+    const seminare = seminarFromList.length
+        ? seminarFromList
+        : seminarLines.length
+          ? seminarLines
           : Array.isArray(wiz.seminare) && wiz.seminare.length
             ? wiz.seminare
             : allowDemoKlassen

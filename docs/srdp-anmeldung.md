@@ -40,8 +40,8 @@ IT / Admin ───────────────────────
 | Thema | Entscheidung |
 |-------|--------------|
 | Formular | **SharePoint-Listenformular** (modern), kein Microsoft Forms |
-| Stammdaten | **tenant-settings**: Klassen (nur Abschlussjahrgänge), Lehrer; Fächer-Codes wo sinnvoll (LFS) |
-| Wahlfach / Seminar | Setup-Wizard: manuell pflegen; Seminar = Choice **mit Freitext** |
+| Stammdaten | **tenant-settings** bzw. Live-SharePoint-Listen: Klassen (nur Abschlussjahrgänge), Lehrer; Fächer-Codes wo sinnvoll (LFS) |
+| Wahlfach / Seminar | SharePoint-Choice-Spalten der Jahresliste sind im Live-Betrieb die Quelle; Seminar = Choice **mit Freitext** |
 | Varianten-Logik | Pflicht – HAK Variante 1–3; Formular/Validierung abhängig davon |
 | Listenlebenszyklus | **Jedes Jahr neu** (`sRDP-Anmeldungen 2026`, …) |
 | Item-Titel | automatisch `Nachname, Vorname` |
@@ -65,8 +65,8 @@ Sieben Prüfungsteile: Diplomarbeit + (3 Klausuren + 3 mündlich) **oder** (4 Kl
 Implikation für die Anmeldung (App-Wizard, profilgesteuert):
 
 - Variante zuerst als Karten (schriftlich/mündlich) → dann Prüfungsgebiete.
-- **Schriftlich** (zentral/schulisch): kein Prüfer.
-- **Mündlich**: Fach wo nötig + **Mehrfach-Lehrer** (`Name1; Name2`), mind. 1.
+- **Schriftlich** (zentral/schulisch): zentral veröffentlichte Termine nur auf Klausuren anwenden; kein Prüfer.
+- **Mündlich**: Fach wo nötig + **Mehrfach-Lehrer** (`Name1; Name2`), mind. 1. Der Termin wird von der Schule festgelegt; zentrale Klausurtermine dürfen nicht auf mündliche Varianten übertragen werden (auch bei AM/LFS/D).
 - **LFS**-Code in allen HAK-Varianten; **Lehrer LFS nur**, wenn LFS mündlich (Var. 2).
 - **Lehrer AM** nur bei mündlichem AM (Var. 1); Spalte `LehrerAM`.
 - **BKO** / **Wahlfach** immer mündlich → Multi-Lehrer.
@@ -92,6 +92,12 @@ IT/Admin lädt den Excel-Export aus dem ABA-Portal hoch (SheetJS) – im **IT-Se
 | `classes[]` | Choice **Klasse** – Wizard zeigt **nur Abschlussjahrgänge** (z. B. `year === 5` bzw. Schulform-Regel) |
 | `teachers[]` | Choices: Betreuung DA, LFS, BKO, Wahlfach (Anzeigename) |
 | `subjects[]` | Vorschlagsliste **LFS**-Kürzel (ENWS, FRWS, …) – Wizard kann übernehmen/streichen |
+
+Im Live-Betrieb werden die Choice-Werte direkt aus der sRDP-Jahresliste gelesen
+(`Klasse`, `LFS`, `WahlfachMuendlich`, `Seminar`, Lehrkraftfelder). Diese Werte
+ersetzen veraltete lokale Wizard-Werte; Lehrkräfte aus Jahresliste und
+Stammdaten werden zusammengeführt. Falls Graph keine Spaltenmetadaten liefert,
+liest die App dieselben Felder per SharePoint-REST.
 
 Keine parallelen Lookup-Listen „Klassen“ / „Lehrer“ auf SharePoint.
 
