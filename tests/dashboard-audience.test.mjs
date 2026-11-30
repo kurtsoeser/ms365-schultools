@@ -46,7 +46,8 @@ describe('dashboard-audience-catalog', () => {
         expect(isToolVisibleForView('unterrichtsteams-katalog', {}, 'lehrer')).toBe(false);
         expect(isToolVisibleForView('unterrichtsteams-katalog', {}, 'schueler')).toBe(false);
         expect(isToolVisibleForView('unterrichtsteams-katalog', {}, 'it')).toBe(true);
-        expect(isToolVisibleForView('wahlfach-zuteilung', {}, 'lehrer')).toBe(true);
+        expect(isToolVisibleForView('wahlfach-zuteilung', {}, 'lehrer')).toBe(false);
+        expect(isToolVisibleForView('wahlfach-zuteilung', {}, 'it')).toBe(true);
         expect(isToolVisibleForView('schulsprecherwahl', {}, 'lehrer')).toBe(false);
         expect(isToolVisibleForView('schulsprecherwahl', {}, 'schueler')).toBe(false);
         expect(isToolVisibleForView('schulsprecherwahl', {}, 'it')).toBe(true);
@@ -69,6 +70,9 @@ describe('dashboard-audience-catalog', () => {
         ).toBe(false);
         expect(
             isToolVisibleForView('ausgaben', {}, 'lehrer', { audience: ['lehrer'] })
+        ).toBe(true);
+        expect(
+            isToolVisibleForView('wahlfach-zuteilung', {}, 'lehrer', { audience: 'lehrer' })
         ).toBe(true);
         expect(
             isToolVisibleForView('jahrgang', {}, 'lehrer', { audience: 'lehrer' })

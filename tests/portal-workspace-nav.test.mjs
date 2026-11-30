@@ -50,8 +50,7 @@ describe('portal-workspace-nav', () => {
         const matura = resolvePortalLocation(tree, 'tools/srdp-anmeldung.html');
         expect(matura.section.id).toBe('antraege');
         const wahlfach = resolvePortalLocation(tree, 'tools/wahlfach-zuteilung.html');
-        expect(wahlfach.section.id).toBe('antraege');
-        expect(wahlfach.section.label).toBe('Anträge und Formulare');
+        expect(wahlfach).toBeNull();
         const schuelerTree = buildDefaultPortalTree('schueler');
         const schuelerIds = schuelerTree.flatMap((sec) => sec.tools.map((t) => t.id));
         expect(schuelerIds).toContain('wahlfach-anmeldung');
@@ -61,9 +60,10 @@ describe('portal-workspace-nav', () => {
         expect(ids).not.toContain('kursteam-einzeln');
         expect(ids).not.toContain('unterrichtsteams-katalog');
         expect(ids).not.toContain('diplomarbeiten');
+        expect(ids).not.toContain('kursteams');
+        expect(ids).not.toContain('wahlfach-zuteilung');
         const katalog = resolvePortalLocation(tree, 'tools/kursteams.html');
-        expect(katalog.section.id).toBe('unterricht');
-        expect(katalog.tool.id).toBe('kursteams');
+        expect(katalog).toBeNull();
 
         const both = portalTreeFromSections([
             {

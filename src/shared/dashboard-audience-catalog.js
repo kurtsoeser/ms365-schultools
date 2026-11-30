@@ -110,7 +110,7 @@ export const DASHBOARD_TOOL_RULES = {
     },
     // Durchführung und Auswertung liegen bei der Schul-IT, nicht im Schulalltag.
     schulsprecherwahl: { audience: 'it' },
-    'wahlfach-zuteilung': { audience: 'lehrer' },
+    'wahlfach-zuteilung': { audience: 'it' },
     'wahlfach-anmeldung': { audience: 'schueler' },
     'sharepoint-liste-wahlfach': { audience: 'it' },
     'schueler-stammdaten-portal': { audience: 'it' },
