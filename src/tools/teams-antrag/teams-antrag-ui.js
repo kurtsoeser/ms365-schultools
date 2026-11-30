@@ -34,6 +34,7 @@ import {
 import { getDashboardPersonas } from '../../shared/dashboard-persona-session.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
 import {
+    deleteTeamsAntrag,
     flushPendingTeamsAntragPushes,
     getTeamsAntragPendingCount,
     getTeamsAntragSyncMeta,
@@ -563,7 +564,13 @@ export function mountApp(root) {
                 '" target="_blank" rel="noopener">Team öffnen</a></p>';
         }
         if (a.lastError) {
-            body += '<p class="ta-msg ta-msg--err">' + esc(a.lastError) + '</p>';
+            body +=
+                '<p class="ta-msg ta-msg--err">' +
+                esc(a.lastError) +
+                (a.teamId
+                    ? ' Die Gruppe wurde offenbar bereits angelegt. Verwenden Sie „Anlage abgeschlossen“, wenn das Team tatsächlich vorhanden ist.'
+                    : '') +
+                '</p>';
         }
 
         if (itMode && a.art !== ART.DIPLOM_VWA) {
@@ -1111,9 +1118,18 @@ export function mountApp(root) {
         }
         if (action === 'loeschen') {
             if (!window.confirm('Diesen fehlgeschlagenen Antrag entfernen?')) return;
-            removeAntrag(id);
-            ui.detailId = '';
-            setMessage('ok', 'Eintrag entfernt.');
+            const current = getAntrag(id);
+            void deleteTeamsAntrag(current).then((result) => {
+                if (!result.ok) {
+                    setMessage('err', result.error || 'Eintrag konnte nicht entfernt werden.');
+                    render();
+                    return;
+                }
+                removeAntrag(id);
+                ui.detailId = '';
+                setMessage('ok', result.skipped ? 'Lokaler Eintrag entfernt.' : 'Eintrag auch in SharePoint entfernt.');
+                render();
+            });
             render();
             return;
         }

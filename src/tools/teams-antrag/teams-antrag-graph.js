@@ -252,6 +252,24 @@ export async function updateTeamsAntragItem(ctx, antrag) {
     return { ...normalizeAntrag(antrag), spoItemId: spoId };
 }
 
+export async function deleteTeamsAntragItem(ctx, antragOrSpoId) {
+    const spoId =
+        typeof antragOrSpoId === 'object'
+            ? String((antragOrSpoId && antragOrSpoId.spoItemId) || '').trim()
+            : String(antragOrSpoId || '').trim();
+    if (!spoId) return { ok: true, skipped: true };
+    const token = await spoToken();
+    const api = spoGraphApi();
+    const path =
+        api.graphPathSite(ctx.siteId) +
+        '/lists/' +
+        encodeURIComponent(ctx.list.id) +
+        '/items/' +
+        encodeURIComponent(spoId);
+    await graphJson('DELETE', path, token);
+    return { ok: true, skipped: false };
+}
+
 /**
  * @param {string[]} scopes
  */
@@ -378,14 +396,31 @@ export async function approveAndCreateTeam(antragId, opts) {
         if (gid) {
             log('Bestehende Gruppe verwenden: ' + gid);
         } else {
-            log('Gruppe anlegen: ' + plan.displayName);
-            const group = await G.createUnifiedGroup(
-                token,
-                plan.displayName,
-                plan.mailNickname,
-                plan.description
+            let existing = [];
+            try {
+                existing = await G.searchUnifiedGroups(token, plan.displayName);
+            } catch {
+                existing = [];
+            }
+            const exact = (existing || []).find((group) =>
+                String(group.displayName || '').trim().toLowerCase() ===
+                    plan.displayName.trim().toLowerCase() ||
+                String(group.mailNickname || '').trim().toLowerCase() ===
+                    plan.mailNickname.trim().toLowerCase()
             );
-            gid = group && group.id ? String(group.id) : '';
+            if (exact && exact.id) {
+                gid = String(exact.id);
+                log('Bestehendes Team gefunden: ' + plan.displayName);
+            } else {
+                log('Gruppe anlegen: ' + plan.displayName);
+                const group = await G.createUnifiedGroup(
+                    token,
+                    plan.displayName,
+                    plan.mailNickname,
+                    plan.description
+                );
+                gid = group && group.id ? String(group.id) : '';
+            }
             if (!gid) throw new Error('Gruppe ohne ID.');
             const withGroupId = setAntragStatus(antragId, STATUS.GENEHMIGT, {
                 teamId: gid,

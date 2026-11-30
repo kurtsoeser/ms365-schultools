@@ -5,6 +5,7 @@
 
 import {
     createTeamsAntragItem,
+    deleteTeamsAntragItem,
     loadAllTeamsAntraege,
     resolveTeamsAntragContext,
     updateTeamsAntragItem
@@ -251,6 +252,25 @@ export async function pushTeamsAntrag(antrag) {
             error: denied
                 ? 'Kein Schreibzugriff auf SharePoint – lokal gespeichert.'
                 : msg
+        };
+    }
+}
+
+export async function deleteTeamsAntrag(antrag) {
+    if (!antrag || !String(antrag.spoItemId || '').trim()) {
+        removeTeamsAntragFromPushQueue(antrag);
+        return { ok: true, skipped: true };
+    }
+    try {
+        const ctx = await ensureTeamsAntragContext();
+        if (!ctx) return { ok: false, error: 'Keine SharePoint-Site.' };
+        await deleteTeamsAntragItem(ctx, antrag);
+        removeTeamsAntragFromPushQueue(antrag);
+        return { ok: true, skipped: false };
+    } catch (e) {
+        return {
+            ok: false,
+            error: String((e && e.message) || e || 'SharePoint-Löschung fehlgeschlagen.')
         };
     }
 }
