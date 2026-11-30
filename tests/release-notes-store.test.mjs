@@ -4,6 +4,8 @@ import {
     plainTextToHtml,
     sanitizeReleaseHtml,
     getNewReleaseNotes,
+    getDismissedAt,
+    setDismissedAt,
     filterNotesForViewer,
     toPublishedJson
 } from '../src/shared/release-notes-store.js';
@@ -42,6 +44,29 @@ describe('release-notes-store', () => {
         ].map((n, i) => normalizeNote(n, i));
         const neu = getNewReleaseNotes({ notes, lastSeenAtIso: '2026-01-01T00:00:00.000Z' });
         expect(neu.map((n) => n.id)).toEqual(['1']);
+    });
+
+    it('merkt geschlossene Neuigkeiten pro Ansicht getrennt', () => {
+        const values = new Map();
+        const storage = {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, String(value)),
+            removeItem: (key) => values.delete(key)
+        };
+        setDismissedAt('2026-01-02T00:00:00Z', storage, 'enduser');
+        expect(getDismissedAt(storage, 'enduser')).toBe('2026-01-02T00:00:00.000Z');
+        expect(getDismissedAt(storage, 'it')).toBe('');
+
+        const laterNote = normalizeNote(
+            { id: 'later', title: 'Später', at: '2026-01-03T00:00:00Z' },
+            0
+        );
+        expect(
+            getNewReleaseNotes({
+                notes: [laterNote],
+                lastSeenAtIso: getDismissedAt(storage, 'enduser')
+            })
+        ).toEqual([laterNote]);
     });
 
     it('setzt die Zielgruppe und filtert nach Betrachter', () => {

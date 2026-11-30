@@ -3,6 +3,8 @@ import {
     getLastSeenAt,
     getNewReleaseNotes,
     setLastSeenAt,
+    getDismissedAt,
+    setDismissedAt,
     filterNotesForViewer
 } from './release-notes-store.js';
 
@@ -54,12 +56,17 @@ async function paint() {
         notes = [];
     }
     const visible = filterNotesForViewer(notes, viewer);
-    const fresh = getNewReleaseNotes({
+    const unread = getNewReleaseNotes({
         notes: visible,
         lastSeenAtIso: getLastSeenAt(localStorage, viewer)
     });
+    const fresh = getNewReleaseNotes({
+        notes: unread,
+        lastSeenAtIso: getDismissedAt(localStorage, viewer)
+    });
     setStripVisible(strip, fresh.length > 0);
     if (!fresh.length) return;
+    applyLatestAt(fresh);
     strip.classList.add('dash-news-strip--fresh');
     const link = strip.querySelector('.dash-news-strip__link');
     const first = fresh[0];
@@ -68,22 +75,45 @@ async function paint() {
     if (link) {
         link.textContent = 'Neuigkeiten lesen';
         link.onclick = function () {
-            const latest = fresh.reduce(function (acc, note) {
-                const t = new Date(note.at).getTime();
-                if (!Number.isFinite(t)) return acc;
-                if (!acc || t > new Date(acc).getTime()) return note.at;
-                return acc;
-            }, '');
+            const latest = latestNoteAt(fresh);
             if (latest) setLastSeenAt(latest, localStorage, viewer);
             setStripVisible(strip, false);
         };
     }
 }
 
+function latestNoteAt(notes) {
+    return (Array.isArray(notes) ? notes : []).reduce(function (acc, note) {
+        const t = new Date(note.at).getTime();
+        if (!Number.isFinite(t)) return acc;
+        if (!acc || t > new Date(acc).getTime()) return note.at;
+        return acc;
+    }, '');
+}
+
+function wireDismissButton() {
+    const button = document.getElementById('dashNewsStripDismiss');
+    if (!button || button.dataset.ms365Wired === 'true') return;
+    button.dataset.ms365Wired = 'true';
+    button.addEventListener('click', function () {
+        const strip = document.getElementById('dashNewsStrip');
+        const latest = strip && strip.dataset.latestAt;
+        if (latest) setDismissedAt(latest, localStorage, viewer);
+        if (strip) setStripVisible(strip, false);
+    });
+}
+
+function applyLatestAt(fresh) {
+    const strip = document.getElementById('dashNewsStrip');
+    if (!strip) return;
+    strip.dataset.latestAt = latestNoteAt(fresh);
+}
+
 function applyMode(mode) {
     const isIt = modeIsIt(mode);
     viewer = isIt ? 'it' : 'enduser';
     placeStrip(isIt);
+    wireDismissButton();
     paint();
 }
 

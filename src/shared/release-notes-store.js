@@ -10,6 +10,7 @@ import { escapeHtml } from './utils/strings.js';
 
 export const RELEASE_NOTES_KEY = 'ms365-schooltool-release-notes-v1';
 export const RELEASE_NOTES_LAST_SEEN_AT_KEY = 'ms365-schooltool-release-notes-last-seen-at-v1';
+export const RELEASE_NOTES_DISMISSED_AT_KEY = 'ms365-schooltool-release-notes-dismissed-at-v1';
 
 const ALLOWED_TAGS = new Set([
     'P',
@@ -233,6 +234,11 @@ function seenStorageKey(viewer) {
     return RELEASE_NOTES_LAST_SEEN_AT_KEY;
 }
 
+function dismissedStorageKey(viewer) {
+    if (viewer === 'it' || viewer === 'enduser') return RELEASE_NOTES_DISMISSED_AT_KEY + ':' + viewer;
+    return RELEASE_NOTES_DISMISSED_AT_KEY;
+}
+
 export function getLastSeenAt(storage = localStorage, viewer) {
     try {
         const raw = storage.getItem(seenStorageKey(viewer));
@@ -247,6 +253,28 @@ export function setLastSeenAt(atIso, storage = localStorage, viewer) {
     const value = normalizeIsoDate(atIso);
     try {
         const key = seenStorageKey(viewer);
+        if (value) storage.setItem(key, value);
+        else storage.removeItem(key);
+    } catch {
+        // ignore
+    }
+    return value;
+}
+
+export function getDismissedAt(storage = localStorage, viewer) {
+    try {
+        const raw = storage.getItem(dismissedStorageKey(viewer));
+        if (!raw) return '';
+        return normalizeIsoDate(raw) || '';
+    } catch {
+        return '';
+    }
+}
+
+export function setDismissedAt(atIso, storage = localStorage, viewer) {
+    const value = normalizeIsoDate(atIso);
+    try {
+        const key = dismissedStorageKey(viewer);
         if (value) storage.setItem(key, value);
         else storage.removeItem(key);
     } catch {

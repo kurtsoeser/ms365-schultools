@@ -7568,6 +7568,30 @@ html[data-theme='dark'] .admin-setup-check--warn .admin-setup-check__icon {
     font-weight: 750;
 }
 
+.dash-news-strip__dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.dash-news-strip__dismiss:hover {
+    background: color-mix(in srgb, var(--text) 10%, transparent);
+    color: var(--text);
+}
+
+.dash-news-strip__dismiss:focus-visible {
+    outline: 2px solid var(--brand1);
+    outline-offset: 2px;
+}
+
 .news-page {
     max-width: 880px;
     margin: 0 auto;
