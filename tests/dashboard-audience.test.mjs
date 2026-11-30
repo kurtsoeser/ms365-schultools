@@ -4,6 +4,7 @@ import {
     resolveActiveView,
     listAvailableViews,
     DASHBOARD_LEHRER_SCHUELER_APPS,
+    DASHBOARD_QUICKSTART_BY_VIEW,
     DASHBOARD_PORTAL_SECTIONS_BY_VIEW,
     DASHBOARD_TOOL_LABELS
 } from '../src/shared/dashboard-audience-catalog.js';
@@ -37,7 +38,8 @@ describe('dashboard-audience-catalog', () => {
         expect(isToolVisibleForView('ausgaben', {}, 'lehrer')).toBe(true);
         expect(isToolVisibleForView('srdp-anmeldung', {}, 'lehrer')).toBe(true);
         expect(isToolVisibleForView('srdp-anmeldung', {}, 'schueler')).toBe(true);
-        expect(isToolVisibleForView('kursteams', {}, 'lehrer')).toBe(true);
+        expect(isToolVisibleForView('kursteams', {}, 'lehrer')).toBe(false);
+        expect(isToolVisibleForView('kursteams', {}, 'schueler')).toBe(false);
         expect(isToolVisibleForView('kursteam-einzeln', {}, 'lehrer')).toBe(false);
         expect(isToolVisibleForView('kursteam-einzeln', {}, 'schueler')).toBe(false);
         expect(isToolVisibleForView('kursteam-einzeln', {}, 'it')).toBe(true);
@@ -63,6 +65,9 @@ describe('dashboard-audience-catalog', () => {
             isToolVisibleForView('kursteams', {}, 'lehrer', { audience: 'it' })
         ).toBe(false);
         expect(
+            isToolVisibleForView('kursteams', {}, 'lehrer', { audience: 'lehrer' })
+        ).toBe(false);
+        expect(
             isToolVisibleForView('ausgaben', {}, 'lehrer', { audience: ['lehrer'] })
         ).toBe(true);
         expect(
@@ -79,7 +84,8 @@ describe('dashboard-audience-catalog', () => {
         const lehrerIds = DASHBOARD_PORTAL_SECTIONS_BY_VIEW.lehrer.flatMap((s) => s.toolIds);
         const schuelerIds = DASHBOARD_PORTAL_SECTIONS_BY_VIEW.schueler.flatMap((s) => s.toolIds);
         expect(lehrerIds).toContain('srdp-anmeldung');
-        expect(lehrerIds).toContain('kursteams');
+        expect(lehrerIds).not.toContain('kursteams');
+        expect(DASHBOARD_QUICKSTART_BY_VIEW.lehrer).not.toContain('kursteams');
         expect(lehrerIds).toContain('wahlfach-zuteilung');
         const lehrerBetrieb = DASHBOARD_PORTAL_SECTIONS_BY_VIEW.lehrer.find((s) => s.id === 'betrieb');
         const lehrerKollegium = DASHBOARD_PORTAL_SECTIONS_BY_VIEW.lehrer.find((s) => s.id === 'kollegium');
@@ -105,6 +111,7 @@ describe('dashboard-audience-catalog', () => {
         expect(DASHBOARD_LEHRER_SCHUELER_APPS).not.toContain('kursteam-einzeln');
         expect(DASHBOARD_LEHRER_SCHUELER_APPS).not.toContain('unterrichtsteams-katalog');
         expect(DASHBOARD_LEHRER_SCHUELER_APPS).not.toContain('diplomarbeiten');
+        expect(DASHBOARD_LEHRER_SCHUELER_APPS).not.toContain('kursteams');
         expect(schuelerIds).toContain('srdp-anmeldung');
         expect(schuelerIds).toContain('wahlfach-anmeldung');
         expect(schuelerIds).not.toContain('wahlfach-zuteilung');

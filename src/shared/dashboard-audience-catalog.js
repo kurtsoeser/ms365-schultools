@@ -25,7 +25,7 @@ export const DASHBOARD_TOOL_RULES = {
     // —— Unterricht (IT-heavy) ——
     jahrgang: { audience: 'it' },
     'klassen-merge': { audience: 'it' },
-    kursteams: { audience: 'lehrer' },
+    kursteams: { audience: 'it' },
     'playbook-kursteams': { audience: 'it' },
     // Katalog und Einzelanlage sind Schul-IT, nicht das Lehrer-Portal.
     'unterrichtsteams-katalog': { audience: 'it' },
@@ -389,7 +389,6 @@ export const DASHBOARD_LEHRER_SCHUELER_APPS = [
     'teams-antrag',
     'ausgaben',
     'srdp-anmeldung',
-    'kursteams',
     'onenote-verteilung',
     'sharepoint-intranet-hub',
     'wahlfach-zuteilung',
@@ -406,7 +405,7 @@ export const DASHBOARD_PORTAL_SECTIONS_BY_VIEW = {
             id: 'unterricht',
             label: 'Unterricht',
             icon: 'bi-mortarboard',
-            toolIds: ['schularbeiten-planer', 'kursteams', 'onenote-verteilung']
+            toolIds: ['schularbeiten-planer', 'onenote-verteilung']
         },
         {
             id: 'antraege',
@@ -713,7 +712,6 @@ export const DASHBOARD_QUICKSTART_BY_VIEW = {
         'freistellung-planer',
         'lehrer-freistellung-planer',
         'srdp-anmeldung',
-        'kursteams',
         'aufgaben',
         'technik-meldungen',
         'raumplan',

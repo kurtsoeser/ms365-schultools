@@ -88,7 +88,7 @@ describe('dashboard-portal-defaults-store', () => {
             schueler: null
         });
         expect(n.version).toBe(1);
-        expect(n.lehrer.homePinned).toEqual(['kursteams']);
+        expect(n.lehrer.homePinned).toEqual([]);
         expect(n.lehrer.sectionOrder).toEqual(['unterricht']);
         expect(n.schueler.homePinned).toEqual([]);
     });
