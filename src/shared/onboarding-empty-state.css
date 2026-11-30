@@ -157,6 +157,8 @@ html.ms365-product-tour-active {
     position: fixed;
     z-index: 10070;
     width: min(360px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    overflow: auto;
     padding: 16px 18px 14px;
     border-radius: 16px;
     background: var(--card, #fff);

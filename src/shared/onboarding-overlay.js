@@ -4,7 +4,7 @@
 import { blaupauseCountsFromSettings, evaluateBlaupauseReadyChecks } from './playbook-blaupause-ready.js';
 import { loadPlaybookState, savePlaybookState } from './playbook-store.js';
 
-const STORAGE_KEY = 'ms365-onboarding-overlay-open-v1';
+const STORAGE_KEY = 'ms365-onboarding-overlay-open-v2';
 const PLAYBOOK_STORAGE_KEY = 'ms365-playbook-daten-import-verknuepfen-v3';
 const STEP_IDS = ['profile', 'sharepoint', 'source', 'import', 'check', 'finish'];
 
@@ -61,12 +61,18 @@ function resolveRootHref(file) {
     return name;
 }
 
-function isOverlayContext() {
-    const path = String(location.pathname || '').replace(/\\/g, '/');
+export function isOnboardingOverlayPage(pathname) {
+    const path = String(pathname || '').replace(/\\/g, '/');
     if (/\/(?:welcome|admin|landing)\.html(?:\?|#|$)/i.test(path) || /\/landing\//i.test(path)) {
         return false;
     }
-    if (/playbook-daten-import-verknuepfen\.html/i.test(path)) return true;
+    if (/playbook-daten-import-verknuepfen\.html/i.test(path)) return false;
+    return true;
+}
+
+function isOverlayContext() {
+    const path = String(location.pathname || '').replace(/\\/g, '/');
+    if (!isOnboardingOverlayPage(path)) return false;
     try {
         if (sessionStorage.getItem('ms365-it-workspace-v1') === '1') return true;
         if (typeof window.ms365DashboardLayoutMode !== 'undefined') return false;
@@ -133,15 +139,19 @@ function ensureStylesheet() {
     const link = document.createElement('link');
     link.id = id;
     link.rel = 'stylesheet';
-    link.href = resolveRootHref('src/shared/onboarding-overlay.css');
+    link.href = resolveRootHref('src/shared/onboarding-overlay.css?v=2');
     document.head.appendChild(link);
+}
+
+export function shouldOpenOnboardingOverlay(preference) {
+    return String(preference || '') === '1';
 }
 
 function readOpenPreference() {
     try {
-        return localStorage.getItem(STORAGE_KEY) !== '0';
+        return shouldOpenOnboardingOverlay(localStorage.getItem(STORAGE_KEY));
     } catch {
-        return true;
+        return false;
     }
 }
 
@@ -181,10 +191,10 @@ export function bootOnboardingOverlay() {
     if (!root) {
         root = document.createElement('aside');
         root.id = 'ms365OnboardingOverlayPanel';
-        root.className = 'ms365-onboarding-overlay';
         root.setAttribute('aria-label', 'Einrichtungsschritte');
         document.body.appendChild(root);
     }
+    root.className = 'ms365-setup-overlay';
 
     let toggle = document.getElementById('ms365OnboardingOverlayToggle');
     if (!toggle) {

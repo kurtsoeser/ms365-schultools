@@ -421,7 +421,7 @@ function stammdatenSpotlightSteps() {
     return [
         {
             id: 'profile',
-            selector: '#tenantSchoolProfileCard, [data-stammdaten-pane-panel="profile"]',
+            selector: '#tenantStammdatenSetup [data-stammdaten-pane="profile"]',
             title: '1 · Schulprofil',
             bodyHtml:
                 '<p>Schulname, Domain und Logo bilden die Basis. Ohne Domain bleiben Import-Mails und Vorschläge oft leer.</p>',
@@ -434,7 +434,7 @@ function stammdatenSpotlightSteps() {
         },
         {
             id: 'email',
-            selector: '#tenantSchoolEmailPatternCard, [data-stammdaten-pane-panel="email"]',
+            selector: '#tenantStammdatenSetup [data-stammdaten-pane="email"]',
             title: '2 · E-Mail-Muster',
             bodyHtml:
                 '<p>Nach der Schuldomain folgt das Muster für fehlende Adressen. Einmal setzen, später viel Nacharbeit vermeiden.</p>',
@@ -446,7 +446,7 @@ function stammdatenSpotlightSteps() {
         },
         {
             id: 'teachers',
-            selector: '#tabMainLehrer, #panelMainLehrer',
+            selector: '#tabMainLehrer',
             title: '3 · Lehrkräfte eintragen',
             bodyHtml:
                 '<p>In der Leiste unter <strong>Personen → Lehrer</strong>. Aus Microsoft&nbsp;365 übernehmen, WebUntis/CSV importieren oder manuell pflegen. Die Apps brauchen diese Liste für Rollen und Zielgruppen.</p>',
@@ -458,7 +458,7 @@ function stammdatenSpotlightSteps() {
         },
         {
             id: 'classes',
-            selector: '#tabMainKlassen, #panelMainKlassen',
+            selector: '#tabMainKlassen',
             title: '4 · Klassen',
             bodyHtml:
                 '<p>Unter <strong>Unterricht → Klassen</strong>, mit Klassenvorstand. Daneben liegen Fächer, ARGE und Lehrer je Klasse – Grundlage für Gruppen, Planer und Kommunikation.</p>',
@@ -470,8 +470,8 @@ function stammdatenSpotlightSteps() {
         },
         {
             id: 'tool-site',
-            selector: '#tenantPlanerSitesPanel, #tenantPlanerDefaultSiteUrl, [data-stammdaten-pane="spo-planer"]',
-            title: '3 · SharePoint-Seite',
+            selector: '#tenantStammdatenSetup [data-stammdaten-pane="spo-planer"]',
+            title: '5 · SharePoint-Seite',
             bodyHtml:
                 '<p>Unter <strong>SharePoint &amp; Dienste → Planer &amp; Apps</strong> eine leere <strong>MS365-Schultools-Site direkt anlegen</strong> oder eine bestehende Schul-Site auswählen.</p>' +
                 '<p>Dort liegen die Listen der Schul-Apps. Gemeldet wird nur die Webadresse – keine Schüler-, Lehrer- oder Listendaten.</p>',
@@ -485,7 +485,7 @@ function stammdatenSpotlightSteps() {
         {
             id: 'feedback-end',
             selector: '.site-feedback-link, #siteCreditKurtrocks',
-            title: 'Als Nächstes: Daten importieren',
+            title: '6 · Als Nächstes: Daten importieren',
             primaryLabel: 'Blaupause öffnen',
             bodyHtml:
                 '<p>Die Checkliste <strong>Erste Einrichtung</strong> führt jetzt Datenquelle, Importprüfung, Gruppenprüfung, Listen und Sicherung. Danach <strong>Schul-Apps → Portal vorbereiten</strong>, damit die Startseite der Lehrkräfte Apps und Kacheln zeigt.</p>' +

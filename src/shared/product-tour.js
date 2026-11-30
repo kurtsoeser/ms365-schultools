@@ -183,11 +183,15 @@ export function openWelcomeTour(panels, opts) {
 function rectWithPadding(el, padding) {
     const r = el.getBoundingClientRect();
     const pad = Math.max(0, Number(padding) || 0);
+    const left = Math.max(8, Math.min(window.innerWidth - 8, r.left - pad));
+    const right = Math.max(left, Math.min(window.innerWidth - 8, r.right + pad));
+    const top = Math.max(8, Math.min(window.innerHeight - 8, r.top - pad));
+    const bottom = Math.max(top, Math.min(window.innerHeight - 8, r.bottom + pad));
     return {
-        top: Math.max(8, r.top - pad),
-        left: Math.max(8, r.left - pad),
-        width: Math.min(window.innerWidth - 16, r.width + pad * 2),
-        height: Math.min(window.innerHeight - 16, r.height + pad * 2)
+        top,
+        left,
+        width: right - left,
+        height: bottom - top
     };
 }
 
