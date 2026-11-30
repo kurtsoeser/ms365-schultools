@@ -1021,7 +1021,7 @@
                                     <section class="ts-stammdaten-setup__pane ts-stammdaten-setup__pane--with-help ts-stammdaten-spo-point" id="tenantSpoListsPanel" data-stammdaten-pane-panel="spo-lists" aria-labelledby="tenantSpoPointListsTitle" hidden>
                                         <header class="ts-stammdaten-setup__pane-head">
                                             <h3 class="ts-stammdaten-spo-point__title" id="tenantSpoPointListsTitle"><i class="bi bi-list-ul" aria-hidden="true"></i> Intranet-Listen</h3>
-                                            <p class="muted ts-stammdaten-spo-point__lead">Stammdaten-Listen (Fächer, Klassen, Schüler:innen, …) – URL und Listennamen hier; Abgleich über die Schnell-Buttons in den Tabs oder <a href="tools/sharepoint-liste-stammdaten.html">Werkzeug Stammdaten-Listen</a>.</p>
+                                            <p class="muted ts-stammdaten-spo-point__lead">Stammdaten-Listen (Fächer, Klassen, Schüler:innen, …) – Website und Listennamen hier einrichten; fehlende Listen hier anlegen, Inhalte bei Bedarf über die Schnell-Buttons oder das <a href="tools/sharepoint-liste-stammdaten.html">Werkzeug Stammdaten-Listen</a> abgleichen.</p>
                                         </header>
                                         <div class="ts-setup-with-help">
                                         <div class="ts-setup-with-help__main">
@@ -1034,7 +1034,7 @@
                                         <p id="tenantIntranetSiteStatus" class="ts-intranet-site-card__status" role="status" aria-live="polite"></p>
                                         <fieldset class="ts-intranet-list-names" aria-labelledby="tenantIntranetListNamesLegend">
                                             <legend id="tenantIntranetListNamesLegend" class="ts-intranet-site-card__label">Listenname je Typ</legend>
-                                            <p class="muted ts-intranet-list-names__hint">Leer = Standardname (wie im Werkzeug Stammdaten-Listen).</p>
+                                            <p class="muted ts-intranet-list-names__hint">Leer = Standardname. „Listen anlegen“ erstellt fehlende, leere Listen; Stammdaten werden erst beim manuellen Abgleich übertragen.</p>
                                             <div class="ts-intranet-list-names__grid" role="group" aria-label="SharePoint-Listennamen">
                                                 <div class="ts-intranet-list-names__row">
                                                     <label class="ts-intranet-list-names__type" for="tenantIntranetListSchueler">Schüler:innen</label>
@@ -1066,6 +1066,11 @@
                                                 </div>
                                             </div>
                                         </fieldset>
+                                        <div class="ts-intranet-site-card__url-row" style="margin-top:10px;">
+                                            <button type="button" class="btn btn-sm btn-success" id="tenantIntranetListsCreate" data-tenant-intranet-create title="Fehlende Listen mit Microsoft Graph auf dieser Website anlegen">
+                                                <i class="bi bi-plus-circle" aria-hidden="true"></i> Listen anlegen
+                                            </button>
+                                        </div>
                                         </div>
                                         <aside class="ts-setup-help" aria-labelledby="tenantListsHelpTitle">
                                             <h4 class="ts-setup-help__title" id="tenantListsHelpTitle">
@@ -1078,7 +1083,7 @@
                                                     <strong>SharePoint-Listen</strong>
                                                     <span class="ts-setup-help__node-detail">auf der Site oben</span>
                                                     <ul class="ts-setup-help__list">
-                                                        <li>werden im Hintergrund angelegt / verknüpft</li>
+                                                        <li>fehlende Listen werden hier per Graph angelegt</li>
                                                         <li>saubere Namen = stabile Tools</li>
                                                         <li>z.&nbsp;B. Schülerliste für Planer &amp; Import</li>
                                                     </ul>

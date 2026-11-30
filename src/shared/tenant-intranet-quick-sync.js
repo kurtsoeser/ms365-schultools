@@ -14,12 +14,14 @@ import {
 } from './intranet-list-title-logic.js';
 import {
     readIntranetSiteUrl,
+    readIntranetListTitlesForUi,
     restoreIntranetListTitlesToTenantFields,
     runQuickIntranetSync,
     syncIntranetListTitlesToMounts,
     writeIntranetListTitles,
     writeIntranetSiteUrl
 } from './stammdaten-intranet-listen-ui.js';
+import { buildIntranetListCreationPlan, createEmptyIntranetLists } from './stammdaten-intranet-list-provision.js';
 import { mountTenantItLibraryEmbeddedUi } from './tenant-it-library-embedded-ui.js';
 import {
     refreshIntranetListOpenLinks,
@@ -141,6 +143,101 @@ function bindQuickSyncButtons() {
     });
 }
 
+function setIntranetSiteStatus(text, tone) {
+    const status = document.getElementById('tenantIntranetSiteStatus');
+    if (!status) return;
+    status.textContent = text || '';
+    status.dataset.tone = tone || '';
+}
+
+function confirmListCreation(message) {
+    if (typeof window.ms365AppDialogConfirm === 'function') {
+        return window.ms365AppDialogConfirm(message, {
+            title: 'SharePoint-Listen anlegen',
+            confirmLabel: 'Listen anlegen',
+            cancelLabel: 'Abbrechen'
+        });
+    }
+    return Promise.resolve(window.confirm(message));
+}
+
+function bindCreateIntranetListsButton() {
+    const button = document.getElementById('tenantIntranetListsCreate');
+    if (!button || button.dataset.bound === '1') return;
+    button.dataset.bound = '1';
+    button.addEventListener('click', async function () {
+        if (!isIntranetExportAllowed()) {
+            toast(localFirstStatusMessage());
+            return;
+        }
+        const webUrl = readIntranetSiteUrl();
+        if (!webUrl) {
+            setIntranetSiteStatus('Bitte zuerst die SharePoint-Website eintragen.', 'warn');
+            return;
+        }
+
+        const titles = readIntranetListTitlesForUi();
+        let plan;
+        try {
+            plan = buildIntranetListCreationPlan(titles);
+        } catch (error) {
+            setIntranetSiteStatus(error && error.message ? error.message : String(error), 'warn');
+            return;
+        }
+        const names = plan.map(function (list) {
+            return '• ' + list.title;
+        });
+        const previousLabel = button.innerHTML;
+        button.disabled = true;
+        try {
+            const confirmed = await confirmListCreation(
+                'Fehlende SharePoint-Listen auf dieser Website anlegen?\n\n' +
+                    webUrl +
+                    '\n\n' +
+                    names.join('\n') +
+                    '\n\nVorhandene Listen bleiben unverändert. Die neuen Listen sind leer; es werden keine Stammdaten übertragen.'
+            );
+            if (!confirmed) return;
+
+            writeIntranetSiteUrl(webUrl);
+            writeIntranetListTitles(titles);
+            syncIntranetListTitlesToMounts();
+            button.innerHTML = '<i class="bi bi-arrow-repeat" aria-hidden="true"></i> Anlegen …';
+            setIntranetSiteStatus('Prüfe Website und lege fehlende Listen an …', 'pending');
+            const outcome = await createEmptyIntranetLists(webUrl, titles);
+            let createdCount = 0;
+            outcome.results.forEach(function (result) {
+                if (result.created) createdCount += 1;
+                if (result.webUrl) {
+                    saveIntranetListLink(result.kind, {
+                        url: result.webUrl,
+                        title: result.title,
+                        count: result.created ? 0 : undefined
+                    });
+                }
+            });
+            refreshIntranetListOpenLinks();
+            writeIntranetSiteUrl(webUrl);
+            const existingCount = outcome.results.length - createdCount;
+            setIntranetSiteStatus(
+                createdCount
+                    ? createdCount + ' Liste' + (createdCount === 1 ? '' : 'n') + ' angelegt; ' +
+                          existingCount + ' bereits vorhanden.'
+                    : 'Alle ' + existingCount + ' Listen sind bereits vorhanden; nichts geändert.',
+                'ok'
+            );
+        } catch (error) {
+            setIntranetSiteStatus(
+                'Anlegen fehlgeschlagen: ' + (error && error.message ? error.message : String(error)),
+                'error'
+            );
+        } finally {
+            button.disabled = false;
+            button.innerHTML = previousLabel;
+        }
+    });
+}
+
 export function mountTenantIntranetQuickSync() {
     loadSiteUrlIntoField();
     bindSiteUrlField();
@@ -149,6 +246,7 @@ export function mountTenantIntranetQuickSync() {
     syncIntranetListTitlesToMounts();
     wrapIntranetSyncButtons();
     bindQuickSyncButtons();
+    bindCreateIntranetListsButton();
     applyLocalFirstIntranetUi(document);
 
     const itManual = isSpoManualBackupAllowed();

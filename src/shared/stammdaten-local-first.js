@@ -134,7 +134,7 @@ export function applyLocalFirstIntranetUi(root) {
     if (isIntranetExportAllowed()) return;
     const doc = root && root.querySelectorAll ? root : typeof document !== 'undefined' ? document : null;
     if (!doc) return;
-    doc.querySelectorAll('[data-tenant-intranet-sync]').forEach(function (btn) {
+    doc.querySelectorAll('[data-tenant-intranet-sync], [data-tenant-intranet-create]').forEach(function (btn) {
         if (!btn || btn.dataset.localFirstDisabled === '1') return;
         btn.dataset.localFirstDisabled = '1';
         btn.disabled = true;

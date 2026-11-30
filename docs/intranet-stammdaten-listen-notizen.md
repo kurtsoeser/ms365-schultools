@@ -6,6 +6,7 @@ Stand: Produktnotiz für spätere Ausbaustufen.
 
 - **SharePoint-Website** für Intranet-Listen (`intranetSiteUrl`)
 - **Listenname je Typ** (`setup.intranetListTitles`) – Standards, wenn leer
+- **Listen anlegen** erstellt fehlende Listen per Microsoft Graph leer; lokale Stammdaten werden erst durch einen separaten manuellen Abgleich übertragen.
 
 **Nicht** im Stammdaten-Tab des Registers (vorerst):
 
