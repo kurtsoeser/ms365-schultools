@@ -10,6 +10,16 @@ function read(rel) {
 }
 
 describe('Eine globale Menüleiste', () => {
+    it('lädt Auth-Konfiguration und Konto-Menü als Shell-Fallback', () => {
+        const gate = read('src/shared/pin-gate.js');
+        expect(gate).toContain('ensureGlobalAuthShell');
+        expect(gate).toContain("../../ms365-config.js");
+        expect(gate).toContain('msal-auth-ui.js');
+        expect(gate).toContain(
+            "document.addEventListener('DOMContentLoaded', ensureGlobalAuthShell"
+        );
+    });
+
     it('legt Schuljahr/Domain nicht mehr in eine Header-Toolbar', () => {
         const src = read('src/shared/context-bar.js');
         expect(src).not.toContain('data-ms365-auto-toolbar');

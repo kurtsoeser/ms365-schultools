@@ -63,6 +63,54 @@
         injectScript('app-published-stamp.js', 'data-ms365-published-stamp', true);
     }
 
+    function hasScriptEnding(name) {
+        var scripts = document.getElementsByTagName('script');
+        for (var i = 0; i < scripts.length; i++) {
+            var src = String(scripts[i].src || '').split('?')[0].split('#')[0];
+            if (src.toLowerCase().endsWith('/' + name.toLowerCase())) return true;
+        }
+        return false;
+    }
+
+    function injectAuthUiIfMissing() {
+        if (hasScriptEnding('msal-auth-ui.js') || document.getElementById('ms365AuthWidget')) return;
+        injectScript('msal-auth-ui.js', 'data-ms365-auth-ui-fallback', true);
+    }
+
+    function ensureGlobalAuthShell() {
+        var path = String(location.pathname || '');
+        if (
+            /\/welcome\.html(?:\?|#|$)/i.test(path) ||
+            /\/ms365-schooltool\.html(?:\?|#|$)/i.test(path)
+        ) {
+            return;
+        }
+        if (window.MS365_MSAL_CONFIG || hasScriptEnding('ms365-config.js')) {
+            injectAuthUiIfMissing();
+            return;
+        }
+        try {
+            if (!script || !script.src) return;
+            var config = document.createElement('script');
+            config.src = new URL('../../ms365-config.js', script.src).href;
+            config.async = false;
+            config.setAttribute('data-ms365-config-fallback', '1');
+            config.addEventListener('load', injectAuthUiIfMissing);
+            config.addEventListener('error', function () {
+                /* Auth bleibt bewusst optional, wenn die Konfiguration nicht verfügbar ist. */
+            });
+            (document.head || document.documentElement).appendChild(config);
+        } catch (e) {
+            /* ignore */
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ensureGlobalAuthShell, { once: true });
+    } else {
+        ensureGlobalAuthShell();
+    }
+
     if (/\/welcome\.html(?:\?|#|$)/i.test(location.pathname)) return;
     /* Hilfe/Datenschutz ohne erneute PIN – auch in einem neuen Tab lesbar. */
     var isHelpPage = /\/hilfe\.html(?:\?|#|$)/i.test(location.pathname);
