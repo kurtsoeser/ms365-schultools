@@ -351,6 +351,113 @@ export function setPortalSections(view, sections, base, storage) {
 }
 
 /**
+ * Ändert sichere Metadaten einer bestehenden Portal-Sektion.
+ * @param {'lehrer'|'schueler'} view
+ * @param {string} sectionId
+ * @param {{ label?: unknown, icon?: unknown, visible?: boolean }} patch
+ * @param {DashboardPortalDefaultsConfig} [base]
+ * @param {Storage} [storage]
+ */
+export function updatePortalSection(view, sectionId, patch, base, storage) {
+    const cfg = base || loadPortalDefaultsConfig(storage);
+    const next = normalizePortalDefaultsConfig(cfg);
+    if (view !== 'lehrer' && view !== 'schueler') return next;
+    const id = String(sectionId || '').trim();
+    next[view] = {
+        ...next[view],
+        sections: next[view].sections.map((section) => {
+            if (section.id !== id) return section;
+            return {
+                ...section,
+                label: Object.prototype.hasOwnProperty.call(patch || {}, 'label')
+                    ? patch.label
+                    : section.label,
+                icon: Object.prototype.hasOwnProperty.call(patch || {}, 'icon')
+                    ? patch.icon
+                    : section.icon,
+                visible:
+                    patch && typeof patch.visible === 'boolean'
+                        ? patch.visible
+                        : section.visible
+            };
+        })
+    };
+    return savePortalDefaultsConfig(next, storage);
+}
+
+/**
+ * Ordnet ein Werkzeug einer bekannten Sektion zu; leer entfernt es aus der Leiste.
+ * @param {'lehrer'|'schueler'} view
+ * @param {string} toolId
+ * @param {string} sectionId
+ * @param {DashboardPortalDefaultsConfig} [base]
+ * @param {Storage} [storage]
+ */
+export function movePortalToolToSection(view, toolId, sectionId, base, storage) {
+    const cfg = base || loadPortalDefaultsConfig(storage);
+    const next = normalizePortalDefaultsConfig(cfg);
+    if (view !== 'lehrer' && view !== 'schueler') return next;
+    const id = String(toolId || '').trim();
+    const targetId = String(sectionId || '').trim();
+    if (!DASHBOARD_LEHRER_SCHUELER_APPS.includes(id)) return next;
+    const targetExists =
+        !targetId || next[view].sections.some((section) => section.id === targetId);
+    if (!targetExists) return next;
+
+    next[view] = {
+        ...next[view],
+        sections: next[view].sections.map((section) => ({
+            ...section,
+            toolIds: (section.toolIds || []).filter((tool) => tool !== id)
+        }))
+    };
+    if (targetId) {
+        next[view].sections = next[view].sections.map((section) =>
+            section.id === targetId
+                ? { ...section, toolIds: [...section.toolIds, id] }
+                : section
+        );
+    }
+    return savePortalDefaultsConfig(next, storage);
+}
+
+/**
+ * Verschiebt ein Werkzeug innerhalb seiner aktuellen Sektion.
+ * @param {'lehrer'|'schueler'} view
+ * @param {string} sectionId
+ * @param {string} toolId
+ * @param {-1|1|number} direction
+ * @param {DashboardPortalDefaultsConfig} [base]
+ * @param {Storage} [storage]
+ */
+export function movePortalToolWithinSection(
+    view,
+    sectionId,
+    toolId,
+    direction,
+    base,
+    storage
+) {
+    const cfg = base || loadPortalDefaultsConfig(storage);
+    const next = normalizePortalDefaultsConfig(cfg);
+    if (view !== 'lehrer' && view !== 'schueler') return next;
+    const delta = Number(direction) < 0 ? -1 : 1;
+    next[view] = {
+        ...next[view],
+        sections: next[view].sections.map((section) => {
+            if (section.id !== sectionId) return section;
+            const toolIds = (section.toolIds || []).slice();
+            const index = toolIds.indexOf(String(toolId || '').trim());
+            const target = index + delta;
+            if (index < 0 || target < 0 || target >= toolIds.length) return section;
+            [toolIds[index], toolIds[target]] = [toolIds[target], toolIds[index]];
+            return { ...section, toolIds };
+        })
+    };
+    return savePortalDefaultsConfig(next, storage);
+}
+
+/**
  * Löst die finalen, bereits nach Schulkonfiguration geordneten Portal-Sektionen auf.
  * Die Aufrufer liefern die aktuelle Rollen-/Lizenzsichtbarkeit als reine Funktion.
  * @param {'lehrer'|'schueler'} view

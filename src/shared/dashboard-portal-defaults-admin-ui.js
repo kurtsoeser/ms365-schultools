@@ -1,5 +1,5 @@
 /**
- * IT-UI „Portal gestalten“: Schul-Pins, Sidebar-Reihenfolge, Live-Vorschau.
+ * IT-UI „Portal gestalten“: Schul-Pins, eine Navigation und Live-Vorschau.
  */
 import {
     DASHBOARD_LEHRER_SCHUELER_APPS,
@@ -12,10 +12,14 @@ import {
 import { getEffectiveToolRule, loadDashboardToolAccessConfig } from './dashboard-audience-store.js';
 import {
     loadPortalDefaultsConfig,
+    movePortalToolToSection,
+    movePortalToolWithinSection,
     resetPortalDefaultsConfig,
     resolvePortalHomeToolIds,
+    resolvePortalSections,
     setPortalHomePinned,
-    setPortalSectionOrder
+    setPortalSectionOrder,
+    updatePortalSection
 } from './dashboard-portal-defaults-store.js';
 
 const HOME_FALLBACK = [
@@ -28,6 +32,21 @@ const HOME_FALLBACK = [
     'elternbrief',
     'aufgaben',
     'projektwochen'
+];
+
+const SECTION_ICON_OPTIONS = [
+    { value: 'bi-grid', label: 'Raster' },
+    { value: 'bi-mortarboard', label: 'Unterricht' },
+    { value: 'bi-file-earmark-text', label: 'Dokument' },
+    { value: 'bi-building', label: 'Schule' },
+    { value: 'bi-wrench', label: 'Werkzeug' },
+    { value: 'bi-mailbox', label: 'Postfach' },
+    { value: 'bi-people', label: 'Personen' },
+    { value: 'bi-house-door', label: 'Startseite' },
+    { value: 'bi-calendar-event', label: 'Kalender' },
+    { value: 'bi-check2-square', label: 'Aufgaben' },
+    { value: 'bi-envelope', label: 'Nachricht' },
+    { value: 'bi-chat-dots', label: 'Kommunikation' }
 ];
 
 function escapeHtml(s) {
@@ -87,6 +106,111 @@ function renderPreviewCard(id, opts) {
 }
 
 /**
+ * @param {{ id: string, label: string, visible: boolean }[]} sections
+ * @param {string} current
+ */
+function renderSectionOptions(sections, current) {
+    return [
+        `<option value=""${current ? '' : ' selected'}>Nicht in der Seitenleiste</option>`,
+        ...sections.map(
+            (section) =>
+                `<option value="${escapeHtml(section.id)}"${section.id === current ? ' selected' : ''}>` +
+                `${escapeHtml(section.label)}${section.visible ? '' : ' (ausgeblendet)'}` +
+                '</option>'
+        )
+    ].join('');
+}
+
+/**
+ * @param {{ id: string, label: string, icon: string, visible: boolean, toolIds: string[] }[]} sections
+ * @param {string[]} eligible
+ */
+function renderNavigationEditor(sections, eligible) {
+    const assigned = new Set(sections.flatMap((section) => section.toolIds || []));
+    const iconOptions = (current) =>
+        SECTION_ICON_OPTIONS.map(
+            (icon) =>
+                `<option value="${escapeHtml(icon.value)}"${icon.value === current ? ' selected' : ''}>` +
+                `${escapeHtml(icon.label)}</option>`
+        ).join('');
+    const sectionBlocks = sections
+        .map((section, sectionIndex) => {
+            const visibleTools = (section.toolIds || []).filter((id) => eligible.includes(id));
+            const tools = visibleTools.length
+                ? visibleTools
+                      .map((id) => {
+                          const toolIndex = section.toolIds.indexOf(id);
+                          return `
+                            <li class="dash-pg-tool-row" data-nav-tool="${escapeHtml(id)}">
+                                <span class="dash-pg-tool-row__icon" aria-hidden="true"><i class="bi ${escapeHtml(DASHBOARD_TOOL_ICONS[id] || 'bi-app')}"></i></span>
+                                <span class="dash-pg-tool-row__label">${escapeHtml(toolLabel(id))}</span>
+                                <label class="dash-pg-tool-row__assign">
+                                    <span class="visually-hidden">Bereich für ${escapeHtml(toolLabel(id))}</span>
+                                    <select data-tool-section="${escapeHtml(id)}">
+                                        ${renderSectionOptions(sections, section.id)}
+                                    </select>
+                                </label>
+                                <span class="dash-pg-tool-row__actions">
+                                    <button type="button" class="btn btn-sm" data-tool-up="${escapeHtml(id)}" data-tool-section-id="${escapeHtml(section.id)}" aria-label="${escapeHtml(toolLabel(id))} nach oben" ${toolIndex === 0 ? 'disabled' : ''}><i class="bi bi-arrow-up"></i></button>
+                                    <button type="button" class="btn btn-sm" data-tool-down="${escapeHtml(id)}" data-tool-section-id="${escapeHtml(section.id)}" aria-label="${escapeHtml(toolLabel(id))} nach unten" ${toolIndex === section.toolIds.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
+                                </span>
+                            </li>`;
+                      })
+                      .join('')
+                : '<li class="dash-pg__empty">Keine aktuell freigegebene App in diesem Bereich.</li>';
+            const iconValue = String(section.icon || '').replace(/^bi\s+/, '');
+            return `
+                <section class="dash-pg-section-card${section.visible ? '' : ' is-hidden'}" data-nav-section="${escapeHtml(section.id)}">
+                    <div class="dash-pg-section-card__head">
+                        <label class="dash-pg-section-card__visible">
+                            <input type="checkbox" data-sec-visible="${escapeHtml(section.id)}" ${section.visible ? 'checked' : ''}>
+                            <span>Sichtbar</span>
+                        </label>
+                        <label class="dash-pg-section-card__field dash-pg-section-card__field--label">
+                            <span>Beschriftung</span>
+                            <input type="text" maxlength="60" data-sec-label="${escapeHtml(section.id)}" value="${escapeHtml(section.label)}">
+                        </label>
+                        <label class="dash-pg-section-card__field">
+                            <span>Icon</span>
+                            <select data-sec-icon="${escapeHtml(section.id)}">${iconOptions(iconValue)}</select>
+                        </label>
+                        <span class="dash-pg-pin-row__actions">
+                            <button type="button" class="btn btn-sm" data-sec-up="${escapeHtml(section.id)}" aria-label="${escapeHtml(section.label)} nach oben" ${sectionIndex === 0 ? 'disabled' : ''}><i class="bi bi-arrow-up"></i></button>
+                            <button type="button" class="btn btn-sm" data-sec-down="${escapeHtml(section.id)}" aria-label="${escapeHtml(section.label)} nach unten" ${sectionIndex === sections.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
+                        </span>
+                    </div>
+                    <ul class="dash-pg-tool-list">${tools}</ul>
+                </section>`;
+        })
+        .join('');
+    const unassigned = eligible
+        .filter((id) => !assigned.has(id))
+        .map(
+            (id) => `
+                <li class="dash-pg-tool-row">
+                    <span class="dash-pg-tool-row__icon" aria-hidden="true"><i class="bi ${escapeHtml(DASHBOARD_TOOL_ICONS[id] || 'bi-app')}"></i></span>
+                    <span class="dash-pg-tool-row__label">${escapeHtml(toolLabel(id))}</span>
+                    <label class="dash-pg-tool-row__assign">
+                        <span class="visually-hidden">Bereich für ${escapeHtml(toolLabel(id))}</span>
+                        <select data-tool-section="${escapeHtml(id)}">${renderSectionOptions(sections, '')}</select>
+                    </label>
+                </li>`
+        )
+        .join('');
+    return `
+        <div class="dash-pg-nav-editor">
+            ${sectionBlocks}
+            <section class="dash-pg-section-card dash-pg-section-card--unassigned">
+                <div class="dash-pg-section-card__summary">
+                    <strong>Nicht in der Seitenleiste</strong>
+                    <span>${escapeHtml(String(eligible.filter((id) => !assigned.has(id)).length))} Apps</span>
+                </div>
+                <ul class="dash-pg-tool-list">${unassigned || '<li class="dash-pg__empty">Alle freigegebenen Apps sind einem Bereich zugeordnet.</li>'}</ul>
+            </section>
+        </div>`;
+}
+
+/**
  * @param {HTMLElement} root
  * @param {'lehrer'|'schueler'} view
  */
@@ -97,6 +221,10 @@ function renderPersonaEditor(root, view) {
     const pinnedSet = new Set(pinned);
     const sectionDefs = cfg[view].sections;
     const sectionOrder = sectionDefs.map((section) => section.id);
+    const resolvedSections = resolvePortalSections(view, {
+        config: cfg,
+        isToolVisible: (id) => eligible.includes(id)
+    });
 
     const previewIds = resolvePortalHomeToolIds({
         visibleIds: eligible,
@@ -106,20 +234,8 @@ function renderPersonaEditor(root, view) {
         max: 6
     });
 
-    const navItems = [
-        { id: 'home', label: 'Dashboard', icon: 'bi-house-door' },
-        ...sectionOrder.map((id) => {
-            const sec = sectionDefs.find((s) => s.id === id);
-            return {
-                id,
-                label: (sec && sec.label) || id,
-                icon: (sec && sec.icon) || 'bi-grid'
-            };
-        })
-    ];
-
     const previewCards = previewIds
-        .map((id, i) =>
+        .map((id) =>
             renderPreviewCard(id, {
                 pinned: pinnedSet.has(id),
                 rank: pinnedSet.has(id) ? pinned.indexOf(id) + 1 : 0
@@ -159,21 +275,28 @@ function renderPersonaEditor(root, view) {
         })
         .join('');
 
-    const sectionRows = sectionOrder
-        .map((id, idx) => {
-            const sec = sectionDefs.find((s) => s.id === id);
-            const label = sec ? sec.label : id;
-            const icon = (sec && sec.icon) || 'bi-grid';
-            return `
-        <li class="dash-pg-sec-row" data-sec-id="${escapeHtml(id)}">
-            <span class="dash-pg-sec-row__label"><i class="bi ${escapeHtml(icon)}" aria-hidden="true"></i>${escapeHtml(label)}</span>
-            <span class="dash-pg-pin-row__actions">
-                <button type="button" class="btn btn-sm" data-sec-up="${escapeHtml(id)}" ${idx === 0 ? 'disabled' : ''}><i class="bi bi-arrow-up"></i></button>
-                <button type="button" class="btn btn-sm" data-sec-down="${escapeHtml(id)}" ${idx === sectionOrder.length - 1 ? 'disabled' : ''}><i class="bi bi-arrow-down"></i></button>
-            </span>
-        </li>`;
+    const navPreview = [
+        `<div class="dash-pg-shell__nav-item is-active"><i class="bi bi-house-door" aria-hidden="true"></i><span>Dashboard</span></div>`,
+        ...resolvedSections.map((section, index) => {
+            const subitems =
+                index === 0
+                    ? `<div class="dash-pg-shell__nav-sub">${section.toolIds
+                          .map(
+                              (id) =>
+                                  `<div class="dash-pg-shell__nav-subitem"><i class="bi ${escapeHtml(DASHBOARD_TOOL_ICONS[id] || 'bi-app')}" aria-hidden="true"></i><span>${escapeHtml(toolLabel(id))}</span></div>`
+                          )
+                          .join('')}</div>`
+                    : '';
+            return (
+                `<div class="dash-pg-shell__nav-item${index === 0 ? ' is-expanded' : ''}">` +
+                `<i class="bi ${escapeHtml(section.icon)}" aria-hidden="true"></i>` +
+                `<span>${escapeHtml(section.label)}</span>` +
+                `<i class="bi bi-chevron-down dash-pg-shell__nav-chevron" aria-hidden="true"></i>` +
+                '</div>' +
+                subitems
+            );
         })
-        .join('');
+    ].join('');
 
     root.innerHTML = `
         <div class="dash-pg" data-portal-defaults-view="${escapeHtml(view)}">
@@ -185,8 +308,9 @@ function renderPersonaEditor(root, view) {
                         <ol class="dash-pg-pin-list">${pinControls || '<li class="dash-pg__empty">Noch keine Pins – Vorschau zeigt die Standard-Apps.</li>'}</ol>
                     </div>
                     <div class="dash-pg__panel">
-                        <h4 class="dash-pg__panel-title">Sidebar-Reihenfolge</h4>
-                        <ol class="dash-pg-sec-list">${sectionRows}</ol>
+                        <h4 class="dash-pg__panel-title">Eine Seitenleiste gestalten</h4>
+                        <p class="dash-pg__panel-lead">Bereiche umbenennen, ein- oder ausblenden und Apps per Auswahl verschieben. Jede App darf nur einmal in der Seitenleiste stehen.</p>
+                        ${renderNavigationEditor(sectionDefs, eligible)}
                     </div>
                     <div class="dash-pg__panel dash-pg__panel--pick">
                         <h4 class="dash-pg__panel-title">Apps für ${escapeHtml(viewLabel(view))} (${eligible.length})</h4>
@@ -201,15 +325,7 @@ function renderPersonaEditor(root, view) {
                     </div>
                     <div class="dash-pg-shell" aria-label="Portal-Vorschau">
                         <nav class="dash-pg-shell__nav" aria-label="Sidebar-Vorschau">
-                            ${navItems
-                                .map(
-                                    (item, i) => `
-                                <div class="dash-pg-shell__nav-item${i === 0 ? ' is-active' : ''}">
-                                    <i class="bi ${escapeHtml(item.icon)}" aria-hidden="true"></i>
-                                    <span>${escapeHtml(item.label)}</span>
-                                </div>`
-                                )
-                                .join('')}
+                            ${navPreview}
                         </nav>
                         <div class="dash-pg-shell__main">
                             <header class="dash-pg-shell__hero">
@@ -316,6 +432,66 @@ function bindPersonaEditor(root, view, pinned, sectionOrder) {
             refresh();
         });
     });
+
+    root.querySelectorAll('[data-sec-visible]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const id = input.getAttribute('data-sec-visible');
+            updatePortalSection(view, id || '', {
+                visible: /** @type {HTMLInputElement} */ (input).checked
+            });
+            refresh();
+        });
+    });
+
+    root.querySelectorAll('[data-sec-label]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const id = input.getAttribute('data-sec-label');
+            updatePortalSection(view, id || '', {
+                label: /** @type {HTMLInputElement} */ (input).value
+            });
+            refresh();
+        });
+    });
+
+    root.querySelectorAll('[data-sec-icon]').forEach((select) => {
+        select.addEventListener('change', () => {
+            const id = select.getAttribute('data-sec-icon');
+            updatePortalSection(view, id || '', {
+                icon: /** @type {HTMLSelectElement} */ (select).value
+            });
+            refresh();
+        });
+    });
+
+    root.querySelectorAll('[data-tool-section]').forEach((select) => {
+        select.addEventListener('change', () => {
+            const id = select.getAttribute('data-tool-section');
+            movePortalToolToSection(
+                view,
+                id || '',
+                /** @type {HTMLSelectElement} */ (select).value
+            );
+            refresh();
+        });
+    });
+
+    root.querySelectorAll('[data-tool-up]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-tool-up');
+            const sectionId = btn.getAttribute('data-tool-section-id');
+            movePortalToolWithinSection(view, sectionId || '', id || '', -1);
+            refresh();
+        });
+    });
+
+    root.querySelectorAll('[data-tool-down]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-tool-down');
+            const sectionId = btn.getAttribute('data-tool-section-id');
+            movePortalToolWithinSection(view, sectionId || '', id || '', 1);
+            refresh();
+        });
+    });
 }
 
 function renderPortalDefaultsAdmin(root) {
@@ -329,7 +505,7 @@ function renderPortalDefaultsAdmin(root) {
                         die Vorschau rechts aktualisiert sich sofort. Persönliche Favoriten der User kommen danach dazu.
                     </p>
                 </div>
-                <button type="button" class="btn btn-sm" id="dashPortalDefaultsReset">Pins zurücksetzen</button>
+                <button type="button" class="btn btn-sm" id="dashPortalDefaultsReset">Portal zurücksetzen</button>
             </div>
             <div class="dash-portal-defaults__tabs" role="tablist" aria-label="Portal-Persona">
                 <button type="button" class="btn btn-sm is-active" role="tab" aria-selected="true" data-portal-defaults-tab="lehrer"><i class="bi bi-person-badge" aria-hidden="true"></i> Lehrkraft</button>

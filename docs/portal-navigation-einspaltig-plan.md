@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 1 abgeschlossen – Phase 2 noch nicht begonnen
+**Status:** Phase 2 abgeschlossen – Phase 3 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -601,7 +601,9 @@ Portal-Startseite und Werkzeug-Shell nutzen dieselbe Resolver-Funktion. Migratio
 
 ---
 
-### Phase 2 – Admin kann die eine Spalte gestalten
+### Phase 2 – Admin kann die eine Spalte gestalten ✅
+
+**Stand:** 2026-11-30 umgesetzt
 
 **Aufgaben**
 
@@ -617,6 +619,39 @@ Portal-Startseite und Werkzeug-Shell nutzen dieselbe Resolver-Funktion. Migratio
 **Abnahmekriterium**
 
 Ein IT-Admin kann die Endnutzer-Navigation komplett vorbereiten, ohne Code oder Produktdateien anzupassen.
+
+#### Phase-2-Ergebnis
+
+Umgesetzt in:
+
+- `src/shared/dashboard-portal-defaults-store.js`
+- `src/shared/dashboard-portal-defaults-admin-ui.js`
+- `dashboard-werkzeug-zugriff.html`
+- `tests/dashboard-portal-defaults.test.mjs`
+
+Der Bereich „Portal gestalten“ bietet jetzt pro Lehrkraft-/Schüler-Sicht:
+
+- Kategorie sichtbar oder ausgeblendet
+- sichere Bezeichnung
+- Icon aus einer festen Auswahl
+- Kategorien nach oben oder unten verschieben
+- Apps einer Kategorie zuordnen oder aus der Seitenleiste nehmen
+- Apps innerhalb einer Kategorie sortieren
+- Home-Pins weiterhin getrennt verwalten
+- Live-Vorschau der final gefilterten Seitenleiste inklusive geöffneter erster Kategorie
+
+Die Admin-Operationen sind in zentralen Store-Funktionen umgesetzt. Das HTML schreibt keine Rohkonfiguration selbst.
+
+**Verifikation**
+
+- Store-Tests decken Metadatenänderung, Verschiebung, Entfernung und App-Reihenfolge ab
+- Browsercheck bestätigt Speichern, Live-Vorschau, Ausblenden, App-Verschiebung und Reset
+- Im geprüften Desktop-Viewport entsteht kein horizontaler Überlauf
+- bestehende Rollen- und Zugriffsmatrix bleibt maßgeblich; eine nicht freigegebene App erscheint nicht im Editor-Ergebnis
+
+**Abnahmekriterium erfüllt**
+
+Schul-IT kann die eine Portal-Spalte ohne Code vorbereiten. Die Vorschau und die spätere Portal-Navigation lesen dieselbe aufgelöste v2-Konfiguration.
 
 ---
 

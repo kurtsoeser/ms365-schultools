@@ -8,12 +8,15 @@ import {
     normalizePortalDefaultsConfig,
     normalizePortalSections,
     normalizeToolIdList,
+    movePortalToolToSection,
+    movePortalToolWithinSection,
     resolvePortalHomeToolIds,
     resolvePortalSections,
     savePortalDefaultsConfig,
     setPortalHomePinned,
     setPortalSectionOrder,
     setPortalSections,
+    updatePortalSection,
     DASHBOARD_PORTAL_DEFAULTS_STORAGE_KEY
 } from '../src/shared/dashboard-portal-defaults-store.js';
 
@@ -233,5 +236,86 @@ describe('dashboard-portal-defaults-store', () => {
         expect(next.lehrer.sections.find((section) => section.id === 'unterricht').label).toBe(
             'Lernen'
         );
+    });
+
+    it('updatePortalSection normalisiert Beschriftung, Icon und Sichtbarkeit', () => {
+        const storage = memoryStorage();
+        const next = updatePortalSection(
+            'lehrer',
+            'unterricht',
+            {
+                label: '  Unterricht   und Projekte ',
+                icon: 'javascript:alert(1)',
+                visible: false
+            },
+            emptyPortalDefaultsConfig(),
+            storage
+        );
+        const section = next.lehrer.sections.find((item) => item.id === 'unterricht');
+        expect(section).toMatchObject({
+            label: 'Unterricht und Projekte',
+            icon: 'bi bi-mortarboard',
+            visible: false
+        });
+        expect(loadPortalDefaultsConfig(storage).lehrer.sections[0]).toEqual(section);
+    });
+
+    it('movePortalToolToSection verschiebt eindeutig oder nimmt aus der Sidebar', () => {
+        const storage = memoryStorage();
+        const moved = movePortalToolToSection(
+            'lehrer',
+            'lehrer-freistellung-planer',
+            'unterricht',
+            emptyPortalDefaultsConfig(),
+            storage
+        );
+        expect(
+            moved.lehrer.sections
+                .find((section) => section.id === 'unterricht')
+                .toolIds.includes('lehrer-freistellung-planer')
+        ).toBe(true);
+        expect(
+            moved.lehrer.sections
+                .find((section) => section.id === 'antraege')
+                .toolIds.includes('lehrer-freistellung-planer')
+        ).toBe(false);
+        expect(
+            moved.lehrer.sections
+                .flatMap((section) => section.toolIds)
+                .filter((id) => id === 'lehrer-freistellung-planer')
+        ).toHaveLength(1);
+
+        const hidden = movePortalToolToSection(
+            'lehrer',
+            'lehrer-freistellung-planer',
+            '',
+            moved,
+            storage
+        );
+        expect(
+            hidden.lehrer.sections.some((section) =>
+                section.toolIds.includes('lehrer-freistellung-planer')
+            )
+        ).toBe(false);
+    });
+
+    it('movePortalToolWithinSection ändert nur die Reihenfolge der Zielsektion', () => {
+        const storage = memoryStorage();
+        const base = emptyPortalDefaultsConfig();
+        const before = base.lehrer.sections.find((section) => section.id === 'antraege').toolIds;
+        const moved = movePortalToolWithinSection(
+            'lehrer',
+            'antraege',
+            before[1],
+            -1,
+            base,
+            storage
+        );
+        const after = moved.lehrer.sections.find((section) => section.id === 'antraege').toolIds;
+        expect(after[0]).toBe(before[1]);
+        expect(after[1]).toBe(before[0]);
+        expect(
+            moved.lehrer.sections.find((section) => section.id === 'unterricht').toolIds
+        ).toEqual(base.lehrer.sections.find((section) => section.id === 'unterricht').toolIds);
     });
 });
