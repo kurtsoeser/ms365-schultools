@@ -74,7 +74,7 @@ export const DASHBOARD_SPEC_TOOL_DESCRIPTIONS = {
     'stammdaten-backup-abgleich':
         'Gesicherten Stand mit aktuellem Stand vergleichen – Änderungen identifizieren.',
     'playbook-daten-import-verknuepfen':
-        'Blaupause Erste Einrichtung: Profil, Tool-Site, Import, Verknüpfen, Sicherung.',
+        'Geführte Erste Einrichtung: Profil, SharePoint-Seite, Datenquelle, Import, Gruppenprüfung und Sicherung.',
     'stammdaten-quelle-waehlen': 'Datei, Bildungsportal oder anderes Format als Datenquelle festlegen.',
     'bildungsportal-stammdaten': 'Anbindung und Roadmap für Ihr Bundesland-Bildungsportal.',
     'pa-termine-sync':

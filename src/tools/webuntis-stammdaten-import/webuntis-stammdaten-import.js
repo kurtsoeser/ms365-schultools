@@ -828,7 +828,9 @@ function applyImport() {
             payload.counts.teachers +
             ' Lehrer, ' +
             payload.counts.students +
-            ' Schüler, …)',
+            ' Schüler, ' +
+            (payload.counts.guardians || 0) +
+            ' Eltern, …)',
         { kind: 'success', durationMs: 4500 }
     );
     const dest = returnUrl.indexOf('#') >= 0 ? returnUrl : returnUrl + '#import';

@@ -51,7 +51,7 @@ export function evaluateBlaupauseReadyChecks(counts) {
 
     /** @type {Record<string, { status: string, message: string }>} */
     const map = {
-        register: hasSchool && hasDomain && hasYear
+        profile: hasSchool && hasDomain && hasYear
             ? { status: 'ok', message: 'Profil, Domain und Schuljahr gesetzt' }
             : {
                   status: 'missing',
@@ -61,62 +61,41 @@ export function evaluateBlaupauseReadyChecks(counts) {
                         ? 'Aktives Schuljahr setzen'
                         : 'Schulname oder Domain im Profil setzen'
               },
-        'tool-site': toolSite
+        sharepoint: toolSite
             ? {
                   status: 'ok',
                   message: hasHttpUrl(c.planerDefaultSiteUrl)
-                      ? 'Primär-Site (Planer) gesetzt'
+                      ? 'SharePoint-Primär-Site gesetzt'
                       : 'Intranet-Site gesetzt (Planer-URL prüfen)'
               }
             : {
                   status: 'missing',
-                  message: 'Primär-Site unter Stammdaten → Planer & Apps eintragen'
+                  message: 'Neue oder bestehende SharePoint-Seite unter Planer & Apps festlegen'
               },
-        quelle: { status: 'unknown', message: '' },
-        'import-datei': hasPeople
+        source: { status: 'unknown', message: '' },
+        import: hasPeople
             ? { status: 'ok', message: 'Personen in den Stammdaten vorhanden' }
             : {
                   status: 'warn',
-                  message: 'Noch keine Schüler/Lehrkräfte – Import ausstehend?'
+                  message: 'Noch keine Schüler:innen/Lehrkräfte – Datenquelle und Import auswählen'
               },
-        'bildungsportal-info': {
-            status: 'ok',
-            message: 'Optional – für den Start überspringbar'
-        },
-        review:
+        check:
             classes >= 1 && hasPeople
                 ? { status: 'ok', message: 'Klassen und Personen vorhanden' }
                 : {
                       status: 'missing',
-                      message: 'Klassen und Import prüfen, bevor Gruppen verknüpft werden'
+                      message: 'Klassen, Personen und Eltern vor Gruppenverknüpfung prüfen'
                   },
-        slg: hasPeople
-            ? { status: 'ok', message: 'Personen für SLG vorhanden' }
-            : { status: 'missing', message: 'Personenliste für Sammelgruppen nötig' },
-        klassen:
-            classes >= 1
-                ? { status: 'ok', message: 'Klassenliste vorhanden' }
-                : { status: 'missing', message: 'Mindestens eine Klasse in den Stammdaten' },
-        faecher:
-            subjects >= 1
-                ? { status: 'ok', message: 'Fächerliste vorhanden' }
-                : {
-                      status: 'warn',
-                      message: 'Fächer optional, aber für Fachteams sinnvoll'
-                  },
-        hygiene: hasPeople
-            ? { status: 'ok', message: 'Daten für Abgleich vorhanden' }
-            : { status: 'warn', message: 'Erst nach Import sinnvoll' },
-        backup: hasHttpUrl(c.itLibrarySiteUrl)
+        finish: hasHttpUrl(c.itLibrarySiteUrl)
             ? { status: 'ok', message: 'IT-Sicherungsbibliothek gesetzt' }
             : {
                   status: 'warn',
-                  message: 'IT-Sicherung oder Browser-Backup noch offen'
+                  message: 'Listen und IT-Sicherung oder Browser-Backup noch offen'
               }
     };
 
     if (toolSite && !hasHttpUrl(c.planerDefaultSiteUrl) && hasHttpUrl(c.intranetSiteUrl)) {
-        map['tool-site'] = {
+        map.sharepoint = {
             status: 'warn',
             message: 'Nur Intranet-URL – Planer-Primär-Site explizit setzen'
         };

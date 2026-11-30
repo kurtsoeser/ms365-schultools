@@ -66,8 +66,8 @@ describe('playbook-ready', () => {
         const missing = evaluateBlaupauseReadyChecks(
             blaupauseCountsFromSettings({ schoolName: '', domain: '', classes: [] })
         );
-        expect(missing.register.status).toBe('missing');
-        expect(missing['tool-site'].status).toBe('missing');
+        expect(missing.profile.status).toBe('missing');
+        expect(missing.sharepoint.status).toBe('missing');
 
         const ok = evaluateBlaupauseReadyChecks(
             blaupauseCountsFromSettings({
@@ -82,9 +82,9 @@ describe('playbook-ready', () => {
                 stammdatenItLibrary: { siteUrl: 'https://contoso.sharepoint.com/sites/it' }
             })
         );
-        expect(ok.register.status).toBe('ok');
-        expect(ok['tool-site'].status).toBe('ok');
-        expect(ok.backup.status).toBe('ok');
+        expect(ok.profile.status).toBe('ok');
+        expect(ok.sharepoint.status).toBe('ok');
+        expect(ok.finish.status).toBe('ok');
     });
 
     it('liefert SA- und Freistellung-Ready-Checks', () => {

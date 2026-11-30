@@ -24,10 +24,9 @@
                 <span class="header-tool-indicator__name"><i class="bi bi-flag"></i>Erste Einrichtung · Blaupause</span>
             </div>
             <p>
-                Das ist die <strong>Blaupause</strong> für neue Schul-Tenants – keine Zwangsführung, sondern die Checkliste,
-                in welcher Reihenfolge Stammdaten, SharePoint-Tool-Site, Import und Microsoft&nbsp;365-Verknüpfung Sinn ergeben.
-                Haken setzen, wenn ein Schritt erledigt ist; Ready-Hinweise prüfen Profil, Primär-Site und Stammdaten.
-                Die First-Run-Tour zeigt nur die Orientierung – hier arbeiten Sie den Betrieb ab.
+                Das ist die <strong>Blaupause</strong> für neue Schul-Tenants: sechs geführte Schritte
+                von Profil und SharePoint-Seite bis Import, Gruppenprüfung und Sicherung.
+                Haken setzen, wenn ein Schritt erledigt ist; Ready-Hinweise zeigen, was die App bereits erkannt hat.
             </p>
             <p class="header-help-row"><a href="../hilfe.html#tool-playbook-daten-import-verknuepfen" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
             <div class="toolbar">
@@ -42,41 +41,43 @@
                     <i class="bi bi-signpost-2" aria-hidden="true"></i>
                     <div>
                         <h3>Checkliste Erste Einrichtung</h3>
-                        <p id="cpProgress" class="pb-progress">0 / 11 erledigt</p>
+                        <p id="cpProgress" class="pb-progress">0 / 6 erledigt</p>
                     </div>
                 </div>
                 <p class="pb-lead">
-                    Empfohlener Kernpfad heute: <strong>Schulprofil → Primär-Site → WebUntis/M365-Import → prüfen → SLG/Klassen → Sicherung</strong>.
-                    Bildungsportal ist absichtlich optional und für später – für den Start nicht nötig.
+                    Geführter Einstieg: <strong>Schulprofil → SharePoint-Seite → Datenquelle → Import prüfen → Daten &amp; Gruppen prüfen → Listen &amp; Sicherung</strong>.
+                    Die empfohlene Reihenfolge hält die wichtigsten Schritte zuerst zusammen und verzichtet auf technische Nebenkategorien.
                 </p>
                 <div class="pb-phases">
                     <div>
                         <p class="pb-phase__head">Phase 1 · Fundament</p>
                         <div class="pb-steps">
-                            <article class="pb-step cp-step" data-cp-step="register">
+                            <article class="pb-step cp-step" data-cp-step="profile">
                                 <div class="pb-step__n">1</div>
                                 <div>
                                     <h3>Schulprofil &amp; Domain <span class="pb-pill pb-pill--must">Pflicht</span></h3>
-                                    <p>Schulname, <strong>Schuldomain</strong>, E-Mail-Muster und aktives Schuljahr. Ohne Domain bleiben Import-Mails und Vorschläge oft leer.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="register"> Erledigt</label>
+                                    <p>Schulname, <strong>Schuldomain</strong>, Schuljahr und E-Mail-Muster eintragen. Ohne Domain bleiben Import-Mails und Vorschläge oft leer.</p>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="profile"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <a class="btn btn-primary" href="../tenant.html#profile"><i class="bi bi-journal-bookmark"></i>Schulprofil</a>
+                                    <a class="btn" href="../tenant.html#email"><i class="bi bi-envelope-at"></i>E-Mail-Muster</a>
                                 </div>
                             </article>
-                            <article class="pb-step cp-step" data-cp-step="tool-site">
+                            <article class="pb-step cp-step" data-cp-step="sharepoint">
                                 <div class="pb-step__n">2</div>
                                 <div>
-                                    <h3>Primär-Site (Tool-SharePoint) <span class="pb-pill pb-pill--must">Pflicht für Apps</span></h3>
+                                    <h3>SharePoint-Seite für die Schul-Tools <span class="pb-pill pb-pill--must">Pflicht für Apps</span></h3>
                                     <p>
-                                        SharePoint-Website <strong>in Ihrem Schul-Tenant</strong>, auf der die Listen der Schul-Tools liegen
-                                        (z. B. Schulaktivitäten). Unter Stammdaten → Planer &amp; Apps eintragen und prüfen –
-                                        die URL wird dem Betreiber als Tool-Site gemeldet, damit Lehrkräfte die richtige Site finden.
+                                        Empfohlen: eine <strong>leere MS365-Schultools-Site</strong> direkt anlegen.
+                                        Dort liegen später die Listen der Schul-Tools. Alternativ eine vorhandene Schul-Site auswählen und prüfen.
+                                        Daten bleiben im Schul-Tenant; gemeldet wird nur die Webadresse.
                                     </p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="tool-site"> Erledigt</label>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="sharepoint"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
-                                    <a class="btn btn-primary" href="../tenant.html#spo-planer"><i class="bi bi-grid-1x2"></i>Planer &amp; Apps</a>
+                                    <a class="btn btn-primary" href="sharepoint-intranet-hub.html?mode=tool-site&amp;slug=ms365-schultools&amp;title=MS365-Schultools&amp;step=1"><i class="bi bi-cloud-plus"></i>Neue Site anlegen</a>
+                                    <a class="btn" href="../tenant.html#spo-planer"><i class="bi bi-grid-1x2"></i>Bestehende Site wählen</a>
                                 </div>
                             </article>
                         </div>
@@ -84,25 +85,26 @@
                     <div>
                         <p class="pb-phase__head">Phase 2 · Stammdaten beschaffen</p>
                         <div class="pb-steps">
-                            <article class="pb-step cp-step" data-cp-step="quelle">
+                            <article class="pb-step cp-step" data-cp-step="source">
                                 <div class="pb-step__n">3</div>
                                 <div>
                                     <h3>Datenquelle wählen</h3>
-                                    <p><strong>Empfohlen: WebUntis-Gesamtpaket.</strong> Alternative: Sokrates/Excel über Stammdaten → Schüler, oder Lehrkräfte direkt aus Microsoft&nbsp;365.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="quelle"> Erledigt</label>
+                                    <p><strong>Empfohlen:</strong> WebUntis-Gesamtpaket mit Schüler:innen, Eltern und Lehrkräften.
+                                        Alternativ Sokrates/Excel oder Lehrkräfte direkt aus Microsoft&nbsp;365.</p>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="source"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <a class="btn btn-primary" href="stammdaten-quelle-waehlen.html"><i class="bi bi-signpost-split"></i>Quelle wählen</a>
                                 </div>
                             </article>
-                            <article class="pb-step cp-step" data-cp-step="import-datei">
+                            <article class="pb-step cp-step" data-cp-step="import">
                                 <div class="pb-step__n">4</div>
                                 <div>
                                     <h3>Importieren &amp; übernehmen</h3>
-                                    <p><strong>WebUntis:</strong> Assistent öffnen, <code>Student_*</code> + <code>LegalGuardian_*</code> + <code>Teacher_*</code> ablegen, auswerten, übernehmen.</p>
-                                    <p style="margin-top:.5em"><strong>Lehrer schon in M365?</strong> Stammdaten → Lehrer → <strong>Aus Microsoft&nbsp;365 einlesen</strong>.</p>
-                                    <p style="margin-top:.5em"><strong>Sokrates / Vorlage:</strong> Stammdaten → Schüler (nicht den WebUntis-Assistenten).</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="import-datei"> Erledigt</label>
+                                    <p>Dateien hochladen und prüfen: <code>Student_*</code>, <code>LegalGuardian_*</code>, <code>Teacher_*</code>, optional Klassen und Fächer.
+                                        Danach die markierten Daten übernehmen.</p>
+                                    <p style="margin-top:.5em">Die Vorschau zeigt neue, geänderte und konfliktverdächtige Einträge bei Lehrkräften, Schüler:innen und Eltern.</p>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="import"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <a class="btn btn-primary" href="webuntis-stammdaten-import.html?from=playbook-daten-import"><i class="bi bi-cloud-upload"></i>WebUntis-Assistent</a>
@@ -110,101 +112,42 @@
                                     <a class="btn" href="../tenant.html#schueler"><i class="bi bi-people"></i>Sokrates / Vorlage</a>
                                 </div>
                             </article>
-                            <article class="pb-step cp-step pb-step--optional cp-step--optional" data-cp-step="bildungsportal-info">
-                                <div class="pb-step__n">5</div>
-                                <div>
-                                    <h3>Bildungsportal <span class="pb-pill pb-pill--later">Später · optional</span></h3>
-                                    <p>
-                                        <strong>Für den Start überspringen.</strong> EdTech-/Bildungsportal-Anbindung ist geplant, aber noch nicht der produktive Weg.
-                                        Nur lesen, wenn Sie später ohne Datei-Export synchronisieren wollen – sonst Haken weglassen und mit Phase&nbsp;3 weiter.
-                                    </p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="bildungsportal-info"> Später / gelesen</label>
-                                </div>
-                                <div class="pb-step__actions">
-                                    <a class="btn" href="bildungsportal-stammdaten.html"><i class="bi bi-building"></i>Roadmap</a>
-                                </div>
-                            </article>
                         </div>
                     </div>
                     <div>
-                        <p class="pb-phase__head">Phase 3 · Prüfen &amp; Microsoft&nbsp;365 verknüpfen</p>
+                        <p class="pb-phase__head">Phase 3 · Prüfen &amp; abschließen</p>
                         <div class="pb-steps">
-                            <article class="pb-step cp-step" data-cp-step="review">
-                                <div class="pb-step__n">6</div>
+                            <article class="pb-step cp-step" data-cp-step="check">
+                                <div class="pb-step__n">5</div>
                                 <div>
-                                    <h3>Import in den Stammdaten prüfen</h3>
-                                    <p>Klassen, Schüler:innen, Lehrkräfte und Fächer gegen Ihre Erwartung – Korrekturen <strong>vor</strong> der Entra-Zuordnung.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="review"> Erledigt</label>
+                                    <h3>Daten &amp; Microsoft&nbsp;365-Gruppen prüfen</h3>
+                                    <p>Klassen, Schüler:innen, Lehrkräfte, Eltern und Klassenvorstände prüfen.
+                                        Danach Sammelgruppen und Klassengruppen verknüpfen. Konflikte vor der Freigabe bereinigen.</p>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="check"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <a class="btn btn-primary" href="../tenant.html#klassen"><i class="bi bi-pencil-square"></i>Prüfen</a>
-                                </div>
-                            </article>
-                            <article class="pb-step cp-step" data-cp-step="slg">
-                                <div class="pb-step__n">7</div>
-                                <div>
-                                    <h3>Sammelgruppen verknüpfen</h3>
-                                    <p>Schüler- und Lehrkräfte-SLG sowie <strong>Schulleitung</strong> und <strong>Verwaltung</strong> den passenden Microsoft&nbsp;365-Gruppen zuordnen.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="slg"> Erledigt</label>
-                                </div>
-                                <div class="pb-step__actions">
                                     <a class="btn" href="schueler-sammelgruppe.html"><i class="bi bi-mortarboard"></i>Schüler</a>
                                     <a class="btn" href="lehrer-sammelgruppe.html"><i class="bi bi-person-workspace"></i>Lehrkräfte</a>
                                     <a class="btn" href="verwaltung.html"><i class="bi bi-building-gear"></i>Verwaltung</a>
-                                </div>
-                            </article>
-                            <article class="pb-step cp-step" data-cp-step="klassen">
-                                <div class="pb-step__n">8</div>
-                                <div>
-                                    <h3>Klassengruppen</h3>
-                                    <p>Jahrgangs- und Klassenteams anlegen oder in den Stammdaten mit Entra-Gruppen verknüpfen.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="klassen"> Erledigt</label>
-                                </div>
-                                <div class="pb-step__actions">
                                     <a class="btn" href="jahrgangsgruppen.html"><i class="bi bi-collection"></i>Klassengruppen</a>
                                 </div>
                             </article>
-                            <article class="pb-step cp-step" data-cp-step="faecher">
-                                <div class="pb-step__n">9</div>
+                            <article class="pb-step cp-step" data-cp-step="finish">
+                                <div class="pb-step__n">6</div>
                                 <div>
-                                    <h3>Fächer &amp; ARGE-Gruppen</h3>
-                                    <p>Fach- und ARGE-Codes den Entra-Gruppen zuordnen (wo Sie Fachteams nutzen).</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="faecher"> Erledigt</label>
-                                </div>
-                                <div class="pb-step__actions">
-                                    <a class="btn" href="arge-fachgruppen.html"><i class="bi bi-book"></i>Fächer/ARGEs</a>
-                                </div>
-                            </article>
-                            <article class="pb-step cp-step" data-cp-step="hygiene">
-                                <div class="pb-step__n">10</div>
-                                <div>
-                                    <h3>Datenhygiene</h3>
-                                    <p>Stammlisten vs. Mitgliedschaften abgleichen – Abweichungen vor dem Alltag beheben.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="hygiene"> Erledigt</label>
-                                </div>
-                                <div class="pb-step__actions">
-                                    <a class="btn" href="datenhygiene.html"><i class="bi bi-shield-check"></i>Hygiene</a>
-                                </div>
-                            </article>
-                        </div>
-                    </div>
-                    <div>
-                        <p class="pb-phase__head">Phase 4 · Absichern &amp; weiter</p>
-                        <div class="pb-steps">
-                            <article class="pb-step cp-step" data-cp-step="backup">
-                                <div class="pb-step__n">11</div>
-                                <div>
-                                    <h3>Sicherung <span class="pb-pill pb-pill--must">Wichtig</span></h3>
+                                    <h3>Listen anlegen &amp; Sicherung prüfen <span class="pb-pill pb-pill--must">Wichtig</span></h3>
                                     <p>
                                         Stammdaten liegen zuerst im Browser. <strong>IT-Sicherungsbibliothek</strong> in SharePoint einrichten
                                         (Floppy oben → „IT-Sicherungsbibliothek einrichten“) und/oder Browser-Backup exportieren.
-                                        Danach: erste Schul-App (z. B. Schulaktivitäten-Listen) auf der Primär-Site anlegen.
+                                        Danach die Listen für Stammdaten und Schul-Apps auf der Primär-Site anlegen.
                                     </p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="backup"> Erledigt</label>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="finish"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <a class="btn btn-primary" href="stammdaten-uebergabe.html#setup"><i class="bi bi-shield-lock"></i>IT-Sicherung</a>
-                                    <a class="btn" href="sharepoint-liste-schulaktivitaeten.html"><i class="bi bi-list-check"></i>Beispiel: AKT-Listen</a>
+                                    <a class="btn" href="sharepoint-liste-stammdaten.html"><i class="bi bi-list-check"></i>Stammdaten-Listen</a>
+                                    <a class="btn" href="../tenant.html#spo-lists"><i class="bi bi-shield-check"></i>Listen prüfen</a>
                                 </div>
                             </article>
                         </div>
@@ -238,19 +181,14 @@
         }
 
         wirePlaybookPage({
-            storageKey: 'ms365-playbook-daten-import-verknuepfen-v2',
+            storageKey: 'ms365-playbook-daten-import-verknuepfen-v3',
             stepIds: [
-                'register',
-                'tool-site',
-                'quelle',
-                'import-datei',
-                'bildungsportal-info',
-                'review',
-                'slg',
-                'klassen',
-                'faecher',
-                'hygiene',
-                'backup'
+                'profile',
+                'sharepoint',
+                'source',
+                'import',
+                'check',
+                'finish'
             ],
             evaluateReadyChecks: function () {
                 return evaluateBlaupauseReadyChecks(blaupauseCountsFromSettings(loadTenantSettings()));

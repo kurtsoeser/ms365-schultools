@@ -37,22 +37,17 @@ export const DASHBOARD_PLAYBOOKS = [
         title: 'Erste Einrichtung (Blaupause)',
         icon: 'bi-flag',
         href: 'tools/playbook-daten-import-verknuepfen.html',
-        storageKey: 'ms365-playbook-daten-import-verknuepfen-v2',
+        storageKey: 'ms365-playbook-daten-import-verknuepfen-v3',
         stepIds: [
-            'register',
-            'tool-site',
-            'quelle',
-            'import-datei',
-            'bildungsportal-info',
-            'review',
-            'slg',
-            'klassen',
-            'faecher',
-            'hygiene',
-            'backup'
+            'profile',
+            'sharepoint',
+            'source',
+            'import',
+            'check',
+            'finish'
         ],
-        blurb: 'Blaupause für neue Schulen: Profil, Tool-Site, Import, Verknüpfen, Sicherung – Bildungsportal optional später.',
-        detail: 'Import & Verknüpfen'
+        blurb: 'Geführter Einstieg für neue Schulen: Profil, SharePoint-Seite, Datenquelle, Import, Gruppenprüfung und Sicherung.',
+        detail: 'Einrichtung & Stammdaten'
     },
     {
         id: 'schuljahresstart',

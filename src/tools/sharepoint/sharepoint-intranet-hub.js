@@ -4,6 +4,15 @@
     const G = window.ms365SpoGraph;
     if (!G) return;
 
+    const modeParams = (() => {
+        try {
+            return new URL(window.location.href).searchParams;
+        } catch {
+            return new URLSearchParams();
+        }
+    })();
+    const toolSiteMode = modeParams.get('mode') === 'tool-site';
+
     const SCOPES_GRAPH_SITE = [
         'https://graph.microsoft.com/User.Read',
         'https://graph.microsoft.com/Sites.Read.All',
@@ -322,7 +331,29 @@
         $('fLog').textContent = 'Site bereit (laut Vorgang): ' + webUrl;
         try {
             if (window.ms365AppDataV2 && typeof window.ms365AppDataV2.patchSetup === 'function') {
-                window.ms365AppDataV2.patchSetup({ intranetSiteUrl: webUrl, schoolIntranetSiteUrl: webUrl });
+                if (toolSiteMode) {
+                    window.ms365AppDataV2.patchSetup({
+                        planerDefaultSiteUrl: webUrl,
+                        intranetSiteUrl: webUrl
+                    });
+                    try {
+                        import('../../shared/report-tool-site-url.js')
+                            .then(function (m) {
+                                if (m && typeof m.reportSchoolToolSiteUrl === 'function') {
+                                    return m.reportSchoolToolSiteUrl(webUrl, {
+                                        force: true,
+                                        toast: true,
+                                        source: 'tool-site-create'
+                                    });
+                                }
+                            })
+                            .catch(function () {});
+                    } catch {
+                        /* report is optional */
+                    }
+                } else {
+                    window.ms365AppDataV2.patchSetup({ intranetSiteUrl: webUrl, schoolIntranetSiteUrl: webUrl });
+                }
             }
         } catch {
             /* ignore */
@@ -564,4 +595,32 @@
     }
     window.addEventListener('ms365-auth-widget-ready', fillOwnerFromAccount);
     window.addEventListener('ms365-auth-state-changed', fillOwnerFromAccount);
+
+    if (toolSiteMode) {
+        const titleEl = $('fTitle');
+        const slugEl = $('fSlug');
+        const descEl = $('fDesc');
+        const titleParam = String(modeParams.get('title') || '').trim();
+        const slugParam = String(modeParams.get('slug') || '').trim();
+        if (titleEl && titleParam) titleEl.value = titleParam;
+        if (slugEl && slugParam) slugEl.value = slugParam;
+        if (descEl) descEl.value = 'Leere SharePoint-Basis für die MS365-Schultools';
+        [
+            'fPackLehrer',
+            'fPackTermine',
+            'fPackStammdaten',
+            'fPackSchularbeiten',
+            'fPackProjektwochen'
+        ].forEach(function (id) {
+            const input = $(id);
+            if (input) input.checked = false;
+        });
+        const heroTitle = document.querySelector('.ih-hero h2');
+        const heroLead = document.querySelector('.ih-hero .fb-sub');
+        if (heroTitle) heroTitle.textContent = 'SharePoint-Seite für die Schul-Tools';
+        if (heroLead) {
+            heroLead.textContent =
+                'Empfohlen für den ersten Einstieg: leere Website anlegen, als Primär-Site übernehmen, danach Daten importieren.';
+        }
+    }
 })();

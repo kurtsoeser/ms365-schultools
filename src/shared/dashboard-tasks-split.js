@@ -302,7 +302,7 @@ function applyImportTaskPersona(task, btn) {
     if (lead) {
         lead.textContent = hasData
             ? 'Listen prüfen, bei Bedarf neu importieren und Microsoft 365-Gruppen zuordnen.'
-            : 'Export einlesen, in den Stammdaten prüfen und Microsoft 365-Gruppen Schritt für Schritt zuordnen.';
+            : 'Geführt starten: Profil, SharePoint-Seite, Datenquelle und Import Schritt für Schritt erledigen.';
     }
     if (iconWrap) {
         iconWrap.className = hasData ? 'bi bi-database' : 'bi bi-box-arrow-in-down';

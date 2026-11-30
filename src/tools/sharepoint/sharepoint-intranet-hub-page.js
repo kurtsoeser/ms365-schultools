@@ -113,7 +113,16 @@ function wireWizard() {
         });
     }
     window.addEventListener('ms365-ih-site-created', function () {
-        showWizardStep(2);
+        const params = new URL(window.location.href).searchParams;
+        if (params.get('mode') === 'tool-site') {
+            const success = $('ihToolSiteSuccess');
+            if (success) {
+                success.hidden = false;
+                success.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        } else {
+            showWizardStep(2);
+        }
     });
     window.addEventListener('ms365-ih-hub-registered', function () {
         const cur = loadWizardStep();

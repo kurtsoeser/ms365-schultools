@@ -953,6 +953,9 @@ export function compileWizardApplyPayload(preview, deps) {
     const classes = (p.classes || []).filter(function (r) {
         return r.selected;
     });
+    const guardians = (p.guardians || []).filter(function (r) {
+        return r.selected;
+    });
 
     let teachersLines = '';
     if (wu && typeof wu.teachersToSemicolonLines === 'function') {
@@ -1013,6 +1016,7 @@ export function compileWizardApplyPayload(preview, deps) {
         counts: {
             teachers: teachers.length,
             students: students.length,
+            guardians: guardians.length,
             subjects: subjects.length,
             classes: classes.length
         },

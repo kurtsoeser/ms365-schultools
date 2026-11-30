@@ -25,6 +25,8 @@ export function buildWebuntisTenantReview(merged, payload, sis, opts) {
         ' Lehrer, ' +
         (counts.students || 0) +
         ' Schüler, ' +
+        (counts.guardians || 0) +
+        ' Eltern, ' +
         (counts.subjects || 0) +
         ' Fächer, ' +
         (counts.classes || 0) +

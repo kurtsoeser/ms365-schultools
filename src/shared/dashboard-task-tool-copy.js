@@ -33,7 +33,7 @@ export function normalizeToolHref(href) {
 export const TOOL_PRACTICE_COPY = {
     'tools/playbook-daten-import-verknuepfen.html': {
         title: 'Erste Einrichtung (Blaupause)',
-        desc: 'Checkliste: Profil, Tool-Site, Import, Verknüpfen, Sicherung'
+        desc: 'Geführt: Profil, SharePoint-Seite, Datenquelle, Import, Gruppenprüfung und Sicherung'
     },
     'tools/stammdaten-quelle-waehlen.html': {
         title: 'Datenquelle wählen',

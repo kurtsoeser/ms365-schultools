@@ -68,6 +68,9 @@ describe('webuntis-stammdaten-wizard-logic', () => {
         const payload = compileWizardApplyPayload(preview, deps);
         expect(payload.teachersLines).toContain('MUSTE');
         expect(payload.studentsLines).toContain('1A');
+        expect(payload.counts.teachers).toBeGreaterThanOrEqual(2);
+        expect(payload.counts.students).toBe(3);
+        expect(payload.counts.guardians).toBeGreaterThanOrEqual(1);
     });
 
     it('verknüpft Klassen-PDF mit Teacher-Export (KV + Abschlussjahr)', () => {

@@ -283,10 +283,10 @@ function welcomePanels() {
             bodyHtml:
                 '<p>Empfohlene Reihenfolge für neue Schulen:</p>' +
                 '<ul><li><strong>Stammdaten → Schulprofil</strong> – Name, Domain, Logo, danach E-Mail-Muster</li>' +
-                '<li><strong>Lehrer, Klassen, Fächer</strong> – in derselben Leiste, Import (z. B. WebUntis) oder manuell</li>' +
-                '<li><strong>Schulprofil → Planer &amp; Apps</strong> – SharePoint-Website für die Tool-Listen</li>' +
-                '<li><strong>Blaupause Erste Einrichtung</strong> – unter Stammdaten bei „Mehr …“</li>' +
-                '<li><strong>Schul-Apps → Portal vorbereiten</strong> – damit im Portal Apps und Kacheln erscheinen</li></ul>' +
+                '<li><strong>SharePoint-Seite anlegen oder auswählen</strong> – leere Tool-Site mit Listen für die Schul-Apps</li>' +
+                '<li><strong>Datenquelle wählen</strong> – empfohlen WebUntis, alternativ Sokrates/Excel oder Microsoft&nbsp;365</li>' +
+                '<li><strong>Import prüfen</strong> – Schüler, Eltern, Lehrkräfte, Klassen und Fächer gemeinsam prüfen</li>' +
+                '<li><strong>Listen &amp; Sicherung</strong> – abschließen und die Schul-Apps vorbereiten</li></ul>' +
                 '<p class="muted">Die Tour orientiert. Abhaken tun Sie in der Blaupause.</p>'
         },
         {
@@ -371,7 +371,7 @@ function dashboardSpotlightSteps() {
             title: 'Stammdaten und Blaupause',
             bodyHtml:
                 '<p>Der erste Bereich heißt ohne Schuldaten <strong>Erste Einrichtung</strong>, mit Daten <strong>Stammdaten</strong>. In der Leiste: Schulprofil, Lehrer, Klassen, Fächer – Import und Blaupause unter <em>Mehr …</em>.</p>' +
-                '<p>Die Blaupause ist die Checkliste: Profil, Tool-Site, Import, Verknüpfen, Sicherung. Die Tour hier orientiert nur.</p>',
+                '<p>Die Blaupause führt klar in sechs Schritten: Profil, SharePoint-Seite, Datenquelle, Importprüfung, Gruppenprüfung und Sicherung. Die Tour hier orientiert nur.</p>',
             placement: 'left',
             padding: 6,
             before: async () => {
@@ -437,7 +437,7 @@ function stammdatenSpotlightSteps() {
             selector: '#tenantSchoolEmailPatternCard, [data-stammdaten-pane-panel="email"]',
             title: '2 · E-Mail-Muster',
             bodyHtml:
-                '<p>Muster für fehlende Adressen bei Importen – einmal setzen, spart später viel Nacharbeit.</p>',
+                '<p>Nach der Schuldomain folgt das Muster für fehlende Adressen. Einmal setzen, später viel Nacharbeit vermeiden.</p>',
             placement: 'right',
             before: async () => {
                 activateStammdatenPane('email');
@@ -471,10 +471,10 @@ function stammdatenSpotlightSteps() {
         {
             id: 'tool-site',
             selector: '#tenantPlanerSitesPanel, #tenantPlanerDefaultSiteUrl, [data-stammdaten-pane="spo-planer"]',
-            title: '5 · Planer & Apps',
+            title: '3 · SharePoint-Seite',
             bodyHtml:
-                '<p>Unter <strong>Schulprofil → SharePoint &amp; Dienste → Planer &amp; Apps</strong> die Website im Schul-Tenant eintragen. Dort liegen die Listen der Schul-Apps.</p>' +
-                '<p>Ohne diese Tool-Site bleiben Freistellungen, Schularbeiten, Aktivitäten und die Kacheln im Portal leer.</p>',
+                '<p>Unter <strong>SharePoint &amp; Dienste → Planer &amp; Apps</strong> eine leere <strong>MS365-Schultools-Site direkt anlegen</strong> oder eine bestehende Schul-Site auswählen.</p>' +
+                '<p>Dort liegen die Listen der Schul-Apps. Gemeldet wird nur die Webadresse – keine Schüler-, Lehrer- oder Listendaten.</p>',
             placement: 'right',
             before: async () => {
                 activateTenantMainTab('tabMainStammdaten');
@@ -485,10 +485,10 @@ function stammdatenSpotlightSteps() {
         {
             id: 'feedback-end',
             selector: '.site-feedback-link, #siteCreditKurtrocks',
-            title: 'Als Nächstes: Blaupause, dann Portal',
+            title: 'Als Nächstes: Daten importieren',
             primaryLabel: 'Blaupause öffnen',
             bodyHtml:
-                '<p>Die Checkliste <strong>Erste Einrichtung</strong> (Stammdaten → Mehr …) führt Import, Verknüpfen und Sicherung. Danach <strong>Schul-Apps → Portal vorbereiten</strong>, damit die Startseite der Lehrkräfte Apps und Kacheln zeigt.</p>' +
+                '<p>Die Checkliste <strong>Erste Einrichtung</strong> führt jetzt Datenquelle, Importprüfung, Gruppenprüfung, Listen und Sicherung. Danach <strong>Schul-Apps → Portal vorbereiten</strong>, damit die Startseite der Lehrkräfte Apps und Kacheln zeigt.</p>' +
                 FEEDBACK_HINT,
             placement: 'top',
             before: async () => {
@@ -661,7 +661,7 @@ function firstSaveTipSteps() {
             title: 'Schul-SharePoint für die Tools',
             bodyHtml:
                 '<p>Damit Lehrkräfte Schulaktivitäten, Freistellungen und die Kacheln auf der Startseite nutzen können, brauchen die Apps eine <strong>SharePoint-Website in Ihrem Schul-Tenant</strong> – dort liegen die Listen.</p>' +
-                '<p>Unter <strong>Schulprofil → SharePoint &amp; Dienste → Planer &amp; Apps</strong> die Primär-Site eintragen und prüfen. Diese URL wird automatisch dem Betreiber gemeldet (Feld „Tool-Site-URL“).</p>',
+                '<p>Unter <strong>SharePoint &amp; Dienste → Planer &amp; Apps</strong> eine leere MS365-Schultools-Site anlegen oder eine bestehende Seite auswählen und prüfen. Nur die Webadresse wird gemeldet, keine Schuldaten.</p>',
             placement: 'right',
             before: async () => {
                 activateTenantMainTab('tabMainStammdaten');
