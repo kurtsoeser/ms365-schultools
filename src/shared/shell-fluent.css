@@ -44,15 +44,15 @@ body.app-shell-chrome > .page-card {
     min-height: 100vh;
 }
 
-body.app-shell-chrome > .container:has(.sa-shell, .pw-shell, .akt-shell, .fr-shell, .lfr-shell, .ku-shell, .eb-shell, .km-shell, .ein-shell, .ag-shell, .srdp-shell, .wz-shell) {
+body.app-shell-chrome > .container:has(.sa-shell, .pw-shell, .akt-shell, .fr-shell, .lfr-shell, .ku-shell, .eb-shell, .km-shell, .ein-shell, .ag-shell, .srdp-shell, .wz-shell, .onv-shell) {
     padding-bottom: 0;
 }
 
-body.app-shell-chrome > .container:has(.sa-shell, .pw-shell, .akt-shell, .fr-shell, .lfr-shell, .ku-shell, .eb-shell, .km-shell, .ein-shell, .ag-shell, .srdp-shell, .wz-shell) > .header:not(.dash-compact-header) {
+body.app-shell-chrome > .container:has(.sa-shell, .pw-shell, .akt-shell, .fr-shell, .lfr-shell, .ku-shell, .eb-shell, .km-shell, .ein-shell, .ag-shell, .srdp-shell, .wz-shell, .onv-shell) > .header:not(.dash-compact-header) {
     display: none !important;
 }
 
-body.app-shell-chrome > .container:has(.sa-shell, .pw-shell, .akt-shell, .fr-shell, .lfr-shell, .ku-shell, .eb-shell, .km-shell, .ein-shell, .ag-shell, .srdp-shell, .wz-shell) > .content {
+body.app-shell-chrome > .container:has(.sa-shell, .pw-shell, .akt-shell, .fr-shell, .lfr-shell, .ku-shell, .eb-shell, .km-shell, .ein-shell, .ag-shell, .srdp-shell, .wz-shell, .onv-shell) > .content {
     padding: 0 !important;
 }
 
@@ -104,6 +104,7 @@ body.app-shell-chrome .km-main,
 body.app-shell-chrome .ein-main,
 body.app-shell-chrome .ag-main,
 body.app-shell-chrome .srdp-main,
+body.app-shell-chrome .onv-main,
 body.app-shell-chrome .wz-main {
     background: var(--card) !important;
     color: var(--heading);

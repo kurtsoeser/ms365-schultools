@@ -11,9 +11,10 @@
     <title>MS365-Schul-Tools – OneNote-Inhalte verteilen</title>
     <link rel="stylesheet" href="../app.css?v=28">
     <link rel="stylesheet" href="../src/shared/design-tokens.css?v=2">
-    <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=10">
+    <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=11">
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=7">
     <link rel="stylesheet" href="../src/shared/tool-modern.css">
+    <link rel="stylesheet" href="../src/shared/tool-view-navigation.css?v=2">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
         :root {
@@ -35,41 +36,66 @@
             --onv-nav-active: #3b3a39;
         }
 
+        .onv-shell {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            min-height: calc(100vh - 56px);
+            background: var(--card);
+        }
+        .onv-main {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            padding: 30px 40px 56px;
+            background: var(--card);
+            color: var(--heading);
+        }
+        .onv-page .content {
+            display: block;
+        }
         .onv-wizard {
-            margin-top: 8px;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
         }
 
         /* Step indicators */
         .onv-steps {
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
-            margin: 0 0 20px;
-            padding: 6px;
-            border-radius: 14px;
-            background: var(--soft);
-            border: 1px solid var(--border);
+            gap: 2px;
+            margin: 0 0 18px;
+            padding: 0 0 1px;
+            border: 0;
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
         }
         .onv-step-btn {
-            flex: 1 1 0;
-            min-width: 7.5rem;
+            flex: 0 1 auto;
+            min-width: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            padding: 10px 12px;
+            min-height: 38px;
+            padding: 7px 12px;
             border: 0;
-            border-radius: 10px;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
             background: transparent;
             color: var(--text-secondary);
             font: inherit;
-            font-weight: 700;
-            font-size: 0.88rem;
+            font-weight: 550;
+            font-size: 0.86rem;
             cursor: pointer;
             transition: background 0.15s ease, color 0.15s ease;
         }
         .onv-step-btn:hover:not(:disabled) {
-            background: color-mix(in srgb, var(--onv-purple) 10%, transparent);
+            background: color-mix(in srgb, var(--heading) 5%, transparent);
             color: var(--heading);
         }
         .onv-step-btn:disabled {
@@ -77,9 +103,11 @@
             cursor: not-allowed;
         }
         .onv-step-btn.is-active {
-            background: color-mix(in srgb, var(--onv-purple) 16%, var(--card));
+            border-bottom-color: var(--brand1);
+            background: transparent;
             color: var(--heading);
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--onv-purple) 40%, transparent);
+            box-shadow: none;
+            font-weight: 700;
         }
         .onv-step-btn.is-done {
             color: var(--heading);
@@ -99,16 +127,16 @@
         }
         [data-theme="dark"] .onv-step-num { color: #cbb5e8; }
         .onv-step-btn.is-active .onv-step-num {
-            background: linear-gradient(160deg, var(--onv-purple) 0%, var(--onv-purple-deep) 100%);
-            color: #fff;
+            background: color-mix(in srgb, var(--brand1) 18%, var(--card));
+            color: var(--heading);
         }
 
         .onv-panel {
             display: none;
-            padding: 18px 18px 14px;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            background: var(--soft);
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
         }
         .onv-panel.is-visible { display: block; }
         .onv-panel__title {
@@ -316,6 +344,19 @@
             .onv-workspace > *:last-child { border-bottom: 0; }
             .onv-seg--3 { grid-template-columns: 1fr; }
             .onv-step-btn { flex: 1 1 calc(50% - 6px); }
+        }
+        @media (max-width: 720px) {
+            .onv-main {
+                padding: 22px 18px 36px;
+            }
+            .onv-steps {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+            }
+            .onv-step-btn {
+                flex: 0 0 auto;
+                padding-inline: 10px;
+            }
         }
 
         .onenote-nav,
@@ -1070,7 +1111,7 @@ button.btn-success {
 </style>
 </head>
 <body>
-    <div class="container page-card tm-page">
+    <div class="container page-card tm-page onv-page">
         <div class="header">
             <h1>MS365-Schul-Tools</h1>
             <div class="header-tool-indicator">
@@ -1087,7 +1128,21 @@ button.btn-success {
         </div>
 
         <div class="content">
-            <div data-ms365-empty-state data-ms365-empty-message="Noch keine Stammdaten für die OneNote-Verteilung. Einrichtung oder Demo starten."></div>
+            <div class="onv-shell tool-shell-single">
+              <main class="onv-main">
+                <header class="tool-workspace-head">
+                    <div class="tool-workspace-head__copy">
+                        <p class="tool-workspace-head__eyebrow">OneNote-Verteilung</p>
+                        <h2 class="tool-workspace-head__title">Inhalte verteilen</h2>
+                        <p class="tool-workspace-head__lead">Abschnitte aus zentralen Vorlagen oder OneDrive auswählen und in Kursteam-Notizbücher kopieren.</p>
+                    </div>
+                    <div class="tool-workspace-head__actions">
+                        <a class="fb-btn fb-btn--ghost" href="kursteam-templates.html"><i class="bi bi-layout-text-sidebar-reverse" aria-hidden="true"></i>Kursteam-Vorlagen</a>
+                        <a class="fb-btn fb-btn--ghost" href="kursteams.html"><i class="bi bi-mortarboard" aria-hidden="true"></i>Unterrichtsteams</a>
+                        <a class="fb-btn fb-btn--ghost" href="../hilfe.html#tool-onenote-verteilung"><i class="bi bi-question-circle" aria-hidden="true"></i>Hilfe</a>
+                    </div>
+                </header>
+                <div data-ms365-empty-state data-ms365-empty-message="Noch keine Stammdaten für die OneNote-Verteilung. Einrichtung oder Demo starten."></div>
 
             <section class="tm-panel onv-wizard" aria-label="OneNote-Verteilung">
                 <nav class="onv-steps" aria-label="Assistentenschritte">
@@ -1291,6 +1346,8 @@ button.btn-success {
                     </div>
                 </div>
             </section>
+              </main>
+            </div>
         </div>
     </div>
 
