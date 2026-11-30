@@ -66,6 +66,7 @@ export function isOnboardingOverlayPage(pathname) {
     if (/\/(?:welcome|admin|landing)\.html(?:\?|#|$)/i.test(path) || /\/landing\//i.test(path)) {
         return false;
     }
+    if (/\/tenant\.html(?:\?|#|$)/i.test(path)) return false;
     if (/playbook-daten-import-verknuepfen\.html/i.test(path)) return false;
     return true;
 }
@@ -305,6 +306,8 @@ export function bootOnboardingOverlay() {
 
     function setOpen(open) {
         writeOpenPreference(open);
+        root.hidden = !open;
+        root.inert = !open;
         root.classList.toggle('is-open', open);
         root.setAttribute('aria-hidden', open ? 'false' : 'true');
         toggle.classList.toggle('is-open', open);

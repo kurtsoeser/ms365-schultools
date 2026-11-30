@@ -9,8 +9,8 @@ describe('onboarding overlay', () => {
         expect(isOnboardingOverlayPage('/tools/playbook-daten-import-verknuepfen.html')).toBe(false);
     });
 
-    it('keeps the contextual overlay available on setup and Stammdaten pages', () => {
-        expect(isOnboardingOverlayPage('/tenant.html')).toBe(true);
+    it('keeps the contextual overlay only on guided setup pages', () => {
+        expect(isOnboardingOverlayPage('/tenant.html')).toBe(false);
         expect(isOnboardingOverlayPage('/tools/stammdaten-quelle-waehlen.html')).toBe(true);
     });
 
