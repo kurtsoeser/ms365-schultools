@@ -416,7 +416,7 @@ describe('browser-backup', () => {
         expect(targetSession.getItem('ms365-spo-auto-pull-done-v1:tenant-abc')).toBeNull();
     });
 
-    it('ignoriert SharePoint-Sync-Meta im Inhalts-Fingerprint', () => {
+    it('ignoriert Sync- und Backup-Meta im Inhalts-Fingerprint', () => {
         const base = createMemoryStorage({
             'ms365-schooltool-data-v2': JSON.stringify({ version: 4, core: { domain: 't.at' } })
         });
@@ -426,6 +426,8 @@ describe('browser-backup', () => {
             'ms365-stammdaten-spo-sync-by-tenant-v2',
             JSON.stringify({ 'tid-1': { dirty: true, at: '2099-01-01T00:00:00.000Z' } })
         );
+        base.setItem('ms365-last-backup-export-at', '2099-01-01T00:00:00.000Z');
+        base.setItem('ms365-onboarding-backup-verified-v1', '1');
         expect(apiBase.contentFingerprint(base)).toBe(fp1);
     });
 
