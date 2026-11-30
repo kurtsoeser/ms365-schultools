@@ -1,5 +1,15 @@
 [
   {
+    "id": "rn_git_14368f54daaa",
+    "at": "2026-11-28T13:12:54+01:00",
+    "title": "prevent partial group matches",
+    "kind": "fix",
+    "source": "github",
+    "gitSha": "14368f54daaac687ed7c6688c139c9da4b9109fd",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
     "id": "rn_fluent_portal_it_2026-11-27",
     "at": "2026-11-27T08:00:00.000Z",
     "title": "Portal mit eigenen Kacheln, klarere Schul-IT und Elternsprechtag",
