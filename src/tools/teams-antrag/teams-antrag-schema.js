@@ -107,6 +107,31 @@ export const ANTRAEGE_COLUMNS = [
         text: { allowMultipleLines: true, textType: 'plain' }
     },
     {
+        name: 'CreatedAt',
+        displayName: 'Erstellt am',
+        dateTime: { displayAs: 'default', format: 'dateTime' }
+    },
+    {
+        name: 'UpdatedAt',
+        displayName: 'Aktualisiert am',
+        dateTime: { displayAs: 'default', format: 'dateTime' }
+    },
+    {
+        name: 'GenehmigtAt',
+        displayName: 'Genehmigt am',
+        dateTime: { displayAs: 'default', format: 'dateTime' }
+    },
+    {
+        name: 'AngelegtAt',
+        displayName: 'Angelegt am',
+        dateTime: { displayAs: 'default', format: 'dateTime' }
+    },
+    {
+        name: 'LastError',
+        displayName: 'Letzte Anlagefehler',
+        text: { allowMultipleLines: true, textType: 'plain' }
+    },
+    {
         name: 'Quelle',
         displayName: 'Quelle',
         choice: { allowTextEntry: false, choices: ['ui', 'demo', 'import'] }

@@ -3,7 +3,7 @@
  * Auflösung: Tool-localStorage (Override) → setup.planerSiteUrls[kind] → planerDefaultSiteUrl → Intranet.
  */
 
-/** @typedef {'schularbeiten'|'projektwochen'|'freistellung'|'lehrerFreistellung'|'aktivitaeten'|'wahlfach'|'srdp'|'krankmeldung'|'einsammler'|'elternbrief'|'technik'|'aufgaben'|'ausgaben'|'raumplan'|'kollegium'|'stammdatenPortal'} SchoolToolSiteKind */
+/** @typedef {'schularbeiten'|'projektwochen'|'freistellung'|'lehrerFreistellung'|'aktivitaeten'|'wahlfach'|'srdp'|'krankmeldung'|'einsammler'|'elternbrief'|'technik'|'aufgaben'|'ausgaben'|'raumplan'|'kollegium'|'teamsAntrag'|'stammdatenPortal'} SchoolToolSiteKind */
 
 /** @type {Record<SchoolToolSiteKind, string>} */
 export const SCHOOL_TOOL_SITE_KEYS = {
@@ -22,6 +22,7 @@ export const SCHOOL_TOOL_SITE_KEYS = {
     ausgaben: '', // in ms365-ausgaben-sp-settings-v1.siteUrl
     raumplan: '', // in ms365-raumplan-sp-settings-v1.siteUrl
     kollegium: '', // in ms365-kollegium-umfragen-sp-settings-v1.siteUrl
+    teamsAntrag: '', // in ms365-teams-antrag-sp-settings-v1.siteUrl
     stammdatenPortal: '' // in ms365-schueler-stammdaten-portal-v1.spSiteUrl (Gateway schreibt App-Only)
 };
 
@@ -42,6 +43,7 @@ export const SCHOOL_TOOL_SITE_KINDS = [
     { id: 'ausgaben', label: 'Ausgabenverwaltung' },
     { id: 'raumplan', label: 'Raumplan' },
     { id: 'kollegium', label: 'Kollegiumsumfragen' },
+    { id: 'teamsAntrag', label: 'Teams-Antrag' },
     { id: 'stammdatenPortal', label: 'Schüler-Stammdaten-Portal' }
 ];
 
@@ -54,6 +56,7 @@ const AUFGABEN_SP_SETTINGS_KEY = 'ms365-aufgaben-sp-settings-v1';
 const AUSGABEN_SP_SETTINGS_KEY = 'ms365-ausgaben-sp-settings-v1';
 const RAUMPLAN_SP_SETTINGS_KEY = 'ms365-raumplan-sp-settings-v1';
 const KOLLEGIUM_SP_SETTINGS_KEY = 'ms365-kollegium-umfragen-sp-settings-v1';
+const TEAMS_ANTRAG_SP_SETTINGS_KEY = 'ms365-teams-antrag-sp-settings-v1';
 const ELTERNBRIEF_SETTINGS_KEY = 'ms365-elternbrief-settings-v1';
 const STAMMDATEN_PORTAL_SETTINGS_KEY = 'ms365-schueler-stammdaten-portal-v1';
 
@@ -185,6 +188,17 @@ function readRaumplanSiteFromStorage() {
     }
 }
 
+function readTeamsAntragSiteFromStorage() {
+    try {
+        const raw = localStorage.getItem(TEAMS_ANTRAG_SP_SETTINGS_KEY);
+        if (!raw) return '';
+        const o = JSON.parse(raw);
+        return o && o.siteUrl ? String(o.siteUrl).trim() : '';
+    } catch {
+        return '';
+    }
+}
+
 function readStammdatenPortalSiteFromStorage() {
     try {
         const raw = localStorage.getItem(STAMMDATEN_PORTAL_SETTINGS_KEY);
@@ -291,6 +305,9 @@ export function resolveSchoolToolSiteUrl(kind, setup, opts) {
         } else if (id === 'kollegium') {
             const ko = readKollegiumSiteFromStorage();
             if (ko) return ko;
+        } else if (id === 'teamsAntrag') {
+            const ta = readTeamsAntragSiteFromStorage();
+            if (ta) return ta;
         } else if (id === 'stammdatenPortal') {
             const sp = readStammdatenPortalSiteFromStorage();
             if (sp) return sp;
@@ -469,6 +486,11 @@ export function applyDefaultToEmptyToolStorage(normalized) {
         if (k.id === 'kollegium') {
             if (readKollegiumSiteFromStorage()) return;
             writeSettingsSiteUrl(KOLLEGIUM_SP_SETTINGS_KEY, url);
+            return;
+        }
+        if (k.id === 'teamsAntrag') {
+            if (readTeamsAntragSiteFromStorage()) return;
+            writeSettingsSiteUrl(TEAMS_ANTRAG_SP_SETTINGS_KEY, url);
             return;
         }
         if (k.id === 'stammdatenPortal') {

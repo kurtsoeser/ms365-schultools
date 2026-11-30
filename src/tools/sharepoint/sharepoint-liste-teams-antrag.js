@@ -2,6 +2,7 @@
  * SharePoint: TeamAntraege-Liste anlegen.
  */
 import { ANTRAEGE_COLUMNS, LIST_TITLES, toGraphColumnBody } from '../teams-antrag/teams-antrag-schema.js';
+import { resolveSchoolToolSiteUrl } from '../../shared/school-tool-sites.js';
 
 const SCOPES = [
     'https://graph.microsoft.com/User.Read',
@@ -161,7 +162,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlEl = $('sptaSiteUrl');
     const listEl = $('sptaList');
     const settings = loadSettings();
-    if (urlEl && !String(urlEl.value || '').trim()) urlEl.value = settings.siteUrl || '';
+    if (urlEl && !String(urlEl.value || '').trim()) {
+        urlEl.value = settings.siteUrl || resolveSchoolToolSiteUrl('teamsAntrag') || '';
+    }
     if (listEl && !String(listEl.value || '').trim()) {
         listEl.value = settings.listAntraege || LIST_TITLES.antraege;
     }

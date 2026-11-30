@@ -21,9 +21,9 @@ Nach jedem Tool: Status hier setzen → Prompt-Block unten bleibt als Doku.
 | ⬜ | Offen – Sync fehlt oder unvollständig |
 | ⏸ | Bewusst kein SPO-Listen-SoR |
 
-**Fortschritt:** ✅ 15 · 🔍 2 · ⬜ 0 · ⏸ 4
+**Fortschritt:** ✅ 16 · 🔍 1 · ⬜ 0 · ⏸ 4
 
-**Als Nächstes:** [Teams-Antrag](#18-teams-antrag)
+**Als Nächstes:** [Diplomarbeiten](#19-diplomarbeiten)
 
 ---
 
@@ -48,7 +48,7 @@ Nach jedem Tool: Status hier setzen → Prompt-Block unten bleibt als Doku.
 | 15 | [Freistellung Schüler](#15-freistellung-schüler) | approval | ✅ | 2026-11-18 | Graph+CRUD SoR; Pull/Push im Entry; Demo Confirm; 403 kein Wipe |
 | 16 | [Freistellung Lehrer](#16-freistellung-lehrer) | approval | ✅ | 2026-11-18 | SoR `lfr-graph`; Site-Kind `lehrerFreistellung`; Mapping-Tests; kein Delete (Approval) |
 | 17 | [Schularbeiten](#17-schularbeiten) | register | ✅ | 2026-11-18 | SoR graph+CRUD; Pull/Push; Demo Confirm/local Writes; 403 kein Wipe; Sync-Meta; Mapping-Tests; Schüler-Read |
-| 18 | [Teams-Antrag](#18-teams-antrag) | portal | 🔍 | — | Provisioning ≠ Liste |
+| 18 | [Teams-Antrag](#18-teams-antrag) | portal | ✅ | 2026-11-30 | SharePoint-TeamAntraege; Pull/Push; 403 kein Wipe; Demo-Schutz; Team-ID/Status |
 | 19 | [Diplomarbeiten](#19-diplomarbeiten) | portal | 🔍 | — | |
 | 20 | [Termine-Hub](#20-termine-hub) | kalender | ⏸ | — | Outlook = SoR |
 | 21 | [IT Listen-Assistenten](#21-it-listen-assistenten) | it-setup | ⏸ | — | Setup only |
@@ -313,18 +313,12 @@ Kein Prompt nötig – fertig.
 
 | | |
 |--|--|
-| Status | 🔍 |
+| Status | ✅ 2026-11-30 |
 | Familie | portal |
 | Docs | [teams-antrag.md](./teams-antrag.md) |
-| Hinweis | Graph oft = Team-Provisioning, nicht Listen-CRUD |
+| Notiz | `teams-antrag-graph.js` + `teams-antrag-sync.js`; SharePoint-Liste `TeamAntraege` als SoR; Pull/Push/Create/Update; 403 kein Wipe; Demo-Seeds nicht pushen; Team-ID/URL und Status mitgesync't |
 
-```text
-SPO Live Sync für Teams-Antrag.
-Skill: schulplaner-tool-upgrade
-Docs: docs/spo-live-sync.md + docs/spo-live-sync-tracker.md + docs/rollen-vertrag.md + docs/teams-antrag.md
-Ist-Scan: Anträge in SPO-Liste? Provisioning vs Listen-CRUD trennen.
-Am Ende: Tracker #18 aktualisieren (✅ oder ⏸ mit Begründung).
-```
+Kein Prompt nötig – fertig.
 
 ---
 

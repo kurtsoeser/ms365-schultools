@@ -103,6 +103,7 @@ export function normalizeAntrag(draft) {
         ablehnungsgrund: String(d.ablehnungsgrund || '').trim(),
         notizIt: String(d.notizIt || '').trim(),
         quelle: String(d.quelle || 'ui').trim() || 'ui',
+        spoItemId: String(d.spoItemId || '').trim(),
         createdAt: String(d.createdAt || new Date().toISOString()),
         updatedAt: String(d.updatedAt || new Date().toISOString()),
         genehmigtAt: String(d.genehmigtAt || ''),

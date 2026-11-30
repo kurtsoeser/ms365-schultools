@@ -2,7 +2,11 @@
  * Einstellungen Teams-Antrag (Freigeber-Gruppe + Extra-Mails, Nomenklatur).
  */
 
+import { resolveSchoolToolSiteUrl } from '../../shared/school-tool-sites.js';
+
 const KEY = 'ms365-teams-antrag-settings-v1';
+export const SP_SETTINGS_KEY = 'ms365-teams-antrag-sp-settings-v1';
+export const TEAMS_ANTRAG_LIST_TITLE = 'TeamAntraege';
 
 /**
  * @returns {{
@@ -73,4 +77,43 @@ export function saveTeamsAntragSettings(partial) {
         /* ignore */
     }
     return next;
+}
+
+export function loadTeamsAntragSpSettings() {
+    try {
+        const raw = localStorage.getItem(SP_SETTINGS_KEY);
+        const o = raw ? JSON.parse(raw) : {};
+        return {
+            siteUrl: String((o && o.siteUrl) || '').trim(),
+            listAntraege:
+                String((o && o.listAntraege) || TEAMS_ANTRAG_LIST_TITLE).trim() ||
+                TEAMS_ANTRAG_LIST_TITLE
+        };
+    } catch {
+        return { siteUrl: '', listAntraege: TEAMS_ANTRAG_LIST_TITLE };
+    }
+}
+
+export function saveTeamsAntragSpSettings(partial) {
+    const cur = loadTeamsAntragSpSettings();
+    const next = {
+        siteUrl:
+            partial && partial.siteUrl != null
+                ? String(partial.siteUrl).trim()
+                : cur.siteUrl,
+        listAntraege:
+            partial && partial.listAntraege != null
+                ? String(partial.listAntraege).trim() || cur.listAntraege
+                : cur.listAntraege
+    };
+    try {
+        localStorage.setItem(SP_SETTINGS_KEY, JSON.stringify(next));
+    } catch {
+        /* ignore */
+    }
+    return next;
+}
+
+export function resolveTeamsAntragSiteUrl() {
+    return resolveSchoolToolSiteUrl('teamsAntrag') || '';
 }

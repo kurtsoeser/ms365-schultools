@@ -1,7 +1,7 @@
 # Teams-Antrag
 
-**Stand:** 2026-11-07  
-**Status:** Spezifikation + MVP (local-first)  
+**Stand:** 2026-11-30
+**Status:** SharePoint Live Sync (SoR)
 **Lizenz:** `teams-antrag` in Paketen **`core`** und **`ablauf`** (Union – wer eines der beiden hat, sieht die Kachel)  
 **Verwandt:** [`gruppenerstellung`](../tools/gruppenerstellung.html) (Einschränkung), [`weitere-teams-gruppen`](../tools/weitere-teams-gruppen.html) (IT-Wizard), [`diplomarbeiten`](./diplomarbeiten.md)
 
@@ -87,12 +87,13 @@ Bei Art `diplom_vwa`: UI-Hinweis + Link zum Diplom-/VWA-Tool – **kein** generi
 
 ```text
 MSAL (Schüler/Lehrkraft/IT)
-    → Tool-UI (localStorage MVP)
-    → optional SharePoint-Liste TeamAntraege (SoR später)
+    → Tool-UI
+    → lokale Cache-State ms365-teams-antrag-v1
+    → SharePoint-Liste TeamAntraege (System of Record)
     → Graph (nur Freigeber) Unified Group + Team
 ```
 
-MVP speichert in `localStorage` (`ms365-teams-antrag-v1`), analog Einsammler/Ausgaben. SharePoint-Schema ist vorbereitet.
+Neue und geänderte Anträge werden lokal sofort gespeichert und danach nach SharePoint gepusht. Beim Öffnen oder über „Von SharePoint laden“ wird der Produktivstand gepullt. 403 und sonstige Verbindungsfehler behalten den lokalen Stand. Demo-Seeds werden nicht gepusht.
 
 ## Tool-IDs
 

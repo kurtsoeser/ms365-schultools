@@ -32,6 +32,11 @@ import {
 } from './teams-antrag-store.js';
 import { getDashboardPersonas } from '../../shared/dashboard-persona-session.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
+import {
+    getTeamsAntragSyncMeta,
+    pullTeamsAntraegeFromSharePoint,
+    pushTeamsAntrag
+} from './teams-antrag-sync.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -107,6 +112,19 @@ export function mountApp(root) {
 
     function setMessage(type, text) {
         ui.message = text ? { type, text } : null;
+    }
+
+    async function afterLocalWrite(item, okText) {
+        if (!item) return;
+        const push = await pushTeamsAntrag(item);
+        if (push.skipped) {
+            setMessage('ok', okText + ' (Demo lokal).');
+        } else if (push.ok) {
+            setMessage('ok', okText + ' · SharePoint ok.');
+        } else {
+            setMessage('warn', okText + ' · Nur lokal gespeichert.');
+        }
+        render();
     }
 
     function settings() {
@@ -581,6 +599,18 @@ export function mountApp(root) {
     function renderEinstellungenBody() {
         const s = settings();
         const fb = ui.freigeber;
+        const syncMeta = getTeamsAntragSyncMeta();
+        const syncState = syncMeta.connected
+            ? 'SharePoint verbunden'
+            : syncMeta.source === 'demo'
+              ? 'Demo-Daten lokal'
+              : syncMeta.siteUrl
+                ? 'Verbindung nicht erreichbar'
+                : 'Keine SharePoint-Site';
+        const syncDetail =
+            syncMeta.listTitle
+                ? syncMeta.listTitle
+                : syncMeta.error || 'Liste wird beim nächsten Laden geprüft.';
         const groupLabel =
             s.freigeberGroupName ||
             (fb && fb.groupName) ||
@@ -659,12 +689,17 @@ export function mountApp(root) {
             '<div class="ta-actions">' +
             '<button type="button" class="btn btn-success" id="taSaveSettings">Speichern</button>' +
             '<a class="btn" href="weitere-teams-gruppen.html"><i class="bi bi-magic"></i>Weitere Teams (Bulk)</a>' +
+            '<button type="button" class="btn" id="taPullSharePoint">Von SharePoint laden</button>' +
             (demoUi
                 ? '<button type="button" class="btn" id="taDemo">Demo laden</button>' +
                   '<button type="button" class="btn" id="taClear">Lokal leeren</button>'
                 : '') +
             '</div>' +
-            '<p class="ta-hint">Schul-IT laut Lizenzkontakt sieht die Inbox zusätzlich. Speicherung lokal im Browser; SharePoint-Liste optional.' +
+            '<div class="tm-panel tm-tech" style="margin-top:12px">' +
+            '<strong>Datenquelle:</strong> ' + esc(syncState) +
+            '<br><span class="muted">' + esc(syncDetail) + '</span>' +
+            '</div>' +
+            '<p class="ta-hint">Schul-IT laut Lizenzkontakt sieht die Inbox zusätzlich. Produktive Anträge werden über SharePoint synchronisiert.' +
             (demoUi ? ' Demo-Aktionen aktiv (?demoRole=1).' : '') +
             '</p>'
         );
@@ -747,6 +782,9 @@ export function mountApp(root) {
                 ui.view = 'meine';
                 ui.detailId = res.item.id;
                 render();
+                void afterLocalWrite(res.item, mode === 'entwurf'
+                    ? 'Entwurf gespeichert.'
+                    : 'Antrag eingereicht.');
             });
         }
 
@@ -949,6 +987,22 @@ export function mountApp(root) {
                 render();
             });
         }
+        const pull = root.querySelector('#taPullSharePoint');
+        if (pull) {
+            pull.addEventListener('click', () => {
+                setMessage('ok', 'Lade von SharePoint …');
+                render();
+                void pullTeamsAntraegeFromSharePoint().then((result) => {
+                    setMessage(
+                        result.ok ? 'ok' : 'warn',
+                        result.ok
+                            ? 'Mit SharePoint verbunden.'
+                            : result.softError || 'Lokaler Stand bleibt erhalten.'
+                    );
+                    render();
+                });
+            });
+        }
     }
 
     async function handleIt(action) {
@@ -963,21 +1017,22 @@ export function mountApp(root) {
         const nickEl = root.querySelector('#taFinalNick');
         const notizEl = root.querySelector('#taItNotiz');
         const ablEl = root.querySelector('#taAblehnung');
-        patchItFields(id, {
+        const patched = patchItFields(id, {
             finalDisplayName: nameEl ? nameEl.value : '',
             finalMailNickname: nickEl ? nickEl.value : '',
             notizIt: notizEl ? notizEl.value : '',
             ablehnungsgrund: ablEl ? ablEl.value : ''
         });
-
         if (action === 'pruefung') {
-            setAntragStatus(id, STATUS.IN_PRUEFUNG);
+            const result = setAntragStatus(id, STATUS.IN_PRUEFUNG);
+            if (result.item) void pushTeamsAntrag(result.item);
             setMessage('ok', 'Status: In Prüfung.');
             render();
             return;
         }
         if (action === 'zurueck') {
-            setAntragStatus(id, STATUS.ZURUECKGESTELLT);
+            const result = setAntragStatus(id, STATUS.ZURUECKGESTELLT);
+            if (result.item) void pushTeamsAntrag(result.item);
             setMessage('warn', 'Zurückgestellt.');
             render();
             return;
@@ -989,7 +1044,8 @@ export function mountApp(root) {
                 render();
                 return;
             }
-            setAntragStatus(id, STATUS.ABGELEHNT, { ablehnungsgrund: reason });
+            const result = setAntragStatus(id, STATUS.ABGELEHNT, { ablehnungsgrund: reason });
+            if (result.item) void pushTeamsAntrag(result.item);
             setMessage('ok', 'Abgelehnt.');
             render();
             return;
@@ -1002,6 +1058,9 @@ export function mountApp(root) {
                 await approveAndCreateTeam(id, {
                     onLog: (m) => {
                         ui.log += (ui.log ? '\n' : '') + m;
+                    },
+                    onStatus: async (item) => {
+                        await pushTeamsAntrag(item);
                     }
                 });
                 setMessage('ok', 'Team angelegt.');
@@ -1022,6 +1081,11 @@ export function mountApp(root) {
             personas = null;
         });
     void refreshFreigeber({ silent: true });
+    void pullTeamsAntraegeFromSharePoint().then((result) => {
+        if (result.softError) setMessage('warn', result.softError);
+        else if (result.ok) setMessage('ok', 'Mit SharePoint verbunden.');
+        render();
+    });
 }
 
 export default { mountApp };
