@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
     WORKSPACE_DRAWER_BREAKPOINT,
     createWorkspaceNavigationRail,
@@ -72,5 +73,16 @@ describe('workspace-navigation-shell', () => {
         expect(view.nav.id).toBe('portalWorkspaceNav');
         expect(view.nav.attributes['aria-label']).toBe('Portal-Bereiche');
         expect(view.rail.children).toEqual([view.brand, view.nav]);
+    });
+
+    it('provides focus and system-color fallbacks for the drawer', () => {
+        const css = readFileSync(
+            new URL('../src/shared/workspace-navigation-shell.css', import.meta.url),
+            'utf8'
+        );
+        expect(css).toContain(':focus-visible');
+        expect(css).toContain('prefers-reduced-motion: reduce');
+        expect(css).toContain('forced-colors: active');
+        expect(css).toContain('100dvh');
     });
 });

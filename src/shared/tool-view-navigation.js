@@ -113,7 +113,7 @@ export function renderToolViewNavigation(opts) {
                 <button type="button" class="tool-view-nav__more${overflowActive ? ' is-active' : ''}" data-tool-view-more aria-expanded="false" aria-controls="${escapeHtml(menuId)}">
                   <i class="bi bi-three-dots" aria-hidden="true"></i><span>Weitere</span>
                 </button>
-                <div class="tool-view-nav__overflow" id="${escapeHtml(menuId)}" hidden>${overflow}</div>
+                <div class="tool-view-nav__overflow" id="${escapeHtml(menuId)}" role="group" aria-label="Weitere Ansichten: ${escapeHtml(opts.label)}" hidden>${overflow}</div>
               </div>`
                   : ''
           }
@@ -156,7 +156,10 @@ export function bindToolViewNavigation(root) {
         if (!target.closest('.tool-view-nav__overflow-wrap')) closeAll();
     };
     const onKeydown = (event) => {
-        if (event.key === 'Escape') closeAll();
+        if (event.key !== 'Escape') return;
+        const trigger = root.querySelector('[data-tool-view-more][aria-expanded="true"]');
+        closeAll();
+        if (trigger && typeof trigger.focus === 'function') trigger.focus();
     };
     root.addEventListener('click', onRootClick);
     document.addEventListener('click', onDocumentClick);

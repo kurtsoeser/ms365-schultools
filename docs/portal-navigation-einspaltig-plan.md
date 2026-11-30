@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 5 abgeschlossen – Phase 6 noch nicht begonnen
+**Status:** Phase 6 abgeschlossen – Phase 7 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -853,7 +853,9 @@ Die schulalltagsbezogenen Werkzeugseiten aus dem Portal verfügen nicht mehr üb
 
 ---
 
-### Phase 6 – Mobile und Accessibility verifizieren
+### Phase 6 – Mobile und Accessibility verifizieren ✅
+
+**Stand:** 2026-11-30 umgesetzt
 
 **Prüfungen**
 
@@ -871,6 +873,47 @@ Die schulalltagsbezogenen Werkzeugseiten aus dem Portal verfügen nicht mehr üb
 **Abnahmekriterium**
 
 Portal und Pilotwerkzeug sind mit Tastatur allein vollständig bedienbar.
+
+#### Phase-6-Ergebnis
+
+Gemeinsame Härtung in:
+
+- `src/shared/workspace-navigation-shell.css`
+- `src/shared/tool-view-navigation.js`
+- `src/shared/tool-view-navigation.css`
+- `tests/workspace-navigation-shell.test.mjs`
+- `tests/tool-view-navigation.test.mjs`
+
+Ergänzt wurden:
+
+- sichtbare `:focus-visible`-Ränder für Drawer, View-Buttons und Primäraktionen
+- Fokus-Rückgabe vom geöffneten „Weitere“-Menü auf den Trigger bei Escape
+- gruppierte, benannte Overflow-Ansichten
+- Forced-Colors-Regeln für aktive Views, Buttons, Badge und Drawer
+- Reduced-Motion-kompatibler Drawer
+- `dvh`-basierte Drawer-Höhe
+- gleiche aktive Zustände über Form und nicht ausschließlich über Farbe
+
+Mobile-Audit bei 390 Pixel:
+
+- Schularbeiten, Schulaktivitäten, Projektwochen, sRDP, Einsammler, Elternbrief, Krankmeldung, Kollegium, Termine, Aufgaben, Technik, Raumplan, Ausgaben und Teams-Antrag rendern mit genau einer lokalen View-Navigation
+- keine dieser Seiten erzeugt horizontalen Überlauf
+- Wahlfach bleibt im geprüften anonymen Zustand korrekt in seinem Konto-Ladezustand; der gemeinsame Single-Shell- und View-Navigations-Code ist durch Tests und Build abgesichert
+
+Tastaturprüfung:
+
+- Drawer: Enter öffnet, Fokus startet auf Schließen, Escape schließt und setzt den Fokus auf den Menü-Button zurück
+- „Weitere“: Fokus kann in das Menü wechseln, Escape schließt und setzt den Fokus auf „Weitere“ zurück
+- aktive View bleibt mit `aria-current="page"` und sichtbarer Border erkennbar
+
+Systemmodus-Prüfung:
+
+- `forced-colors: active`: sichtbare Border und Fokus
+- `prefers-reduced-motion: reduce`: Drawer-Transition deaktiviert
+
+**Abnahmekriterium erfüllt**
+
+Globale Navigation und lokale View-Navigation sind mobil, per Tastatur und in den Systemmodi vollständig bedienbar.
 
 ---
 

@@ -39,6 +39,16 @@
     background: color-mix(in srgb, var(--heading) 7%, transparent);
 }
 
+.workspace-navigation :is(a, button):focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--brand1) 78%, #fff);
+    outline-offset: 2px;
+}
+
+.workspace-navigation__toggle:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--brand1) 78%, #fff);
+    outline-offset: 3px;
+}
+
 @media (max-width: 900px) {
     .workspace-navigation__toggle {
         position: fixed;
@@ -107,5 +117,25 @@
 @media (prefers-reduced-motion: reduce) {
     .workspace-navigation.is-drawer {
         transition: none !important;
+    }
+}
+
+@media (forced-colors: active) {
+    .workspace-navigation__toggle,
+    .workspace-navigation__close {
+        border: 1px solid ButtonText;
+        color: ButtonText;
+        background: Canvas;
+        box-shadow: none;
+    }
+
+    .workspace-navigation.is-drawer {
+        border-right: 2px solid CanvasText;
+        box-shadow: none;
+    }
+
+    .workspace-navigation__backdrop:not([hidden]) {
+        background: CanvasText;
+        opacity: 0.35;
     }
 }

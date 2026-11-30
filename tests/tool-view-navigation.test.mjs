@@ -61,7 +61,11 @@ describe('tool-view-navigation', () => {
         expect(html).toContain('data-fr-view="einrichtung"');
         expect(html).toContain('class="tool-view-nav__button is-active"');
         expect(html).toContain('class="tool-view-nav__badge">3</span>');
-        expect(html).toContain('id="frViewMore" hidden');
+        expect(html).toContain('id="frViewMore"');
+        expect(html).toContain('hidden><button type="button"');
+        expect(html).toContain(
+            'role="group" aria-label="Weitere Ansichten: Freistellungsansichten"'
+        );
     });
 
     it('beide Freistellungs-Piloten rendern die gemeinsame View-Leiste ohne zweite Sidebar', () => {
@@ -103,5 +107,15 @@ describe('tool-view-navigation', () => {
             expect(source, path).toContain('tool-shell-single');
             expect(source, path).toContain('renderToolViewNavigation');
         }
+    });
+
+    it('enthält fokussierbare und High-Contrast-Navigation', () => {
+        const css = readFileSync(
+            new URL('../src/shared/tool-view-navigation.css', import.meta.url),
+            'utf8'
+        );
+        expect(css).toContain(':focus-visible');
+        expect(css).toContain('forced-colors: active');
+        expect(css).toContain('@media (max-width: 720px)');
     });
 });

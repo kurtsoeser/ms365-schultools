@@ -88,6 +88,14 @@
     background: color-mix(in srgb, var(--heading) 5%, transparent);
 }
 
+.tool-view-nav__button:focus-visible,
+.tool-view-nav__more:focus-visible,
+.tool-workspace-head__actions :is(button, a):focus-visible,
+.tool-workspace-context :is(button, a, input, select):focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--brand1) 78%, #fff);
+    outline-offset: 2px;
+}
+
 .tool-view-nav__button.is-active,
 .tool-view-nav__more.is-active {
     border-bottom-color: var(--brand1);
@@ -222,5 +230,38 @@ body.it-workspace-shell .tool-shell-single {
     .tool-view-nav__button,
     .tool-view-nav__more {
         padding-inline: 9px;
+    }
+}
+
+@media (forced-colors: active) {
+    .tool-view-nav {
+        border-bottom-color: CanvasText;
+    }
+
+    .tool-view-nav__button,
+    .tool-view-nav__more {
+        border: 1px solid ButtonText;
+        border-bottom-width: 3px;
+        color: ButtonText;
+        background: Canvas;
+    }
+
+    .tool-view-nav__button.is-active,
+    .tool-view-nav__more.is-active,
+    .tool-view-nav__overflow .tool-view-nav__button.is-active {
+        border-color: Highlight;
+        color: Highlight;
+        background: Canvas;
+    }
+
+    .tool-view-nav__overflow {
+        border-color: CanvasText;
+        box-shadow: none;
+    }
+
+    .tool-view-nav__badge {
+        border: 1px solid CanvasText;
+        color: CanvasText;
+        background: Canvas;
     }
 }
