@@ -8,7 +8,7 @@ import {
     resolveFreigeberAccess,
     searchSecurityGroups
 } from './teams-antrag-freigeber.js';
-import { approveAndCreateTeam } from './teams-antrag-graph.js';
+import { approveAndCreateTeam, formatTeamsAntragGraphError } from './teams-antrag-graph.js';
 import {
     ART,
     ART_LABEL,
@@ -100,6 +100,7 @@ export function mountApp(root) {
         detailId: '',
         filters: { q: '', status: '' },
         log: '',
+        provisioning: false,
         freigeber: null,
         freigeberLoading: false,
         groupHits: []
@@ -324,17 +325,22 @@ export function mountApp(root) {
             '<p class="ta-hint">' +
             esc(settings().nomenklaturHinweis) +
             '</p>' +
-            '<form id="taNeuForm">' +
+            '<form id="taNeuForm" class="ta-form">' +
+            '<section class="ta-form-section"><h3>Team</h3>' +
             '<div class="ta-field"><label for="taTitle">Titel</label><input id="taTitle" name="title" required maxlength="120" placeholder="z. B. Robotik-AG"></div>' +
+            '<div class="ta-form-grid">' +
             '<div class="ta-field"><label for="taArt">Art</label><select id="taArt" name="art">' +
             artOpts +
             '</select></div>' +
+            '<div class="ta-field"><label for="taJahr">Schuljahr</label><input id="taJahr" name="schuljahr" placeholder="2026/27"></div>' +
+            '</div>' +
             '<div id="taDiplomHint" class="ta-msg ta-msg--warn" hidden>Für Diplomarbeit / VWA bitte das <a href="diplomarbeiten.html">Diplom-/VWA-Tool</a> verwenden – dort gibt es Dach-Teams pro Maturajahrgang.</div>' +
             '<div class="ta-field"><label for="taZweck">Zweck / Begründung</label><textarea id="taZweck" name="zweck" required placeholder="Wozu wird das Team benötigt?"></textarea></div>' +
             '<div class="ta-field"><label for="taName">Namensvorschlag</label><input id="taName" name="namensvorschlag" maxlength="120"></div>' +
-            '<div class="ta-field"><label for="taJahr">Schuljahr</label><input id="taJahr" name="schuljahr" placeholder="2026/27"></div>' +
+            '</section><section class="ta-form-section"><h3>Beteiligte</h3>' +
             '<div class="ta-field"><label for="taOwners">Gewünschte Besitzer (Mails, eine pro Zeile)</label><textarea id="taOwners" name="besitzerMails"></textarea></div>' +
             '<div class="ta-field"><label for="taMembers">Gewünschte Mitglieder (optional)</label><textarea id="taMembers" name="mitgliederMails"></textarea></div>' +
+            '</section>' +
             '<div class="ta-actions">' +
             '<button type="submit" class="btn btn-success" data-submit="beantragen"><i class="bi bi-send"></i>Beantragen</button>' +
             '<button type="submit" class="btn" data-submit="entwurf">Als Entwurf speichern</button>' +
@@ -488,26 +494,26 @@ export function mountApp(root) {
                 .map((a) => {
                     return (
                         '<tr>' +
-                        '<td>' +
+                    '<td data-label="Titel">' +
                         esc(a.title) +
-                        '</td><td>' +
+                    '</td><td data-label="Art">' +
                         esc(ART_LABEL[a.art] || a.art) +
-                        '</td><td>' +
+                    '</td><td data-label="Antragsteller">' +
                         esc(a.antragstellerName || a.antragstellerEmail || '–') +
                         '</td>' +
                         (itMode
-                            ? '<td>' +
+                        ? '<td data-label="Schuljahr">' +
                               esc(a.schuljahr || '–') +
-                              '</td><td>' +
+                          '</td><td data-label="Finaler Name">' +
                               esc(a.finalDisplayName || a.namensvorschlag || '–') +
                               '</td>'
                             : '') +
-                        '<td><span class="' +
+                    '<td data-label="Status"><span class="' +
                         pillClass(a.status) +
                         '">' +
                         esc(STATUS_LABEL[a.status] || a.status) +
-                        '</span></td>' +
-                        '<td><button type="button" class="btn btn-sm" data-detail="' +
+                    '</span></td>' +
+                    '<td data-label=""><button type="button" class="btn btn-sm" data-detail="' +
                         esc(a.id) +
                         '">Öffnen</button></td></tr>'
                     );
@@ -573,7 +579,11 @@ export function mountApp(root) {
                 '"></div>' +
                 '<div class="ta-actions">' +
                 '<button type="button" class="btn" data-it="pruefung">In Prüfung</button>' +
-                '<button type="button" class="btn btn-success" data-it="genehmigen"><i class="bi bi-check2"></i>Genehmigen &amp; anlegen</button>' +
+                '<button type="button" class="btn btn-success" data-it="genehmigen"' +
+                (ui.provisioning ? ' disabled' : '') +
+                '><i class="' + (ui.provisioning ? 'bi bi-arrow-repeat' : 'bi bi-check2') + '"></i>' +
+                (ui.provisioning ? 'Team wird angelegt …' : 'Genehmigen &amp; anlegen') +
+                '</button>' +
                 '<button type="button" class="btn" data-it="zurueck">Zurückstellen</button>' +
                 '<button type="button" class="btn" data-it="ablehnen">Ablehnen</button>' +
                 '</div>';
@@ -936,7 +946,7 @@ export function mountApp(root) {
                             setMessage('ok', ui.groupHits.length + ' Treffer – bitte auswählen.');
                         }
                     } catch (e) {
-                        setMessage('err', e && e.message ? e.message : String(e));
+                        setMessage('err', formatTeamsAntragGraphError(e));
                         ui.groupHits = [];
                     }
                     render();
@@ -1017,7 +1027,7 @@ export function mountApp(root) {
         const nickEl = root.querySelector('#taFinalNick');
         const notizEl = root.querySelector('#taItNotiz');
         const ablEl = root.querySelector('#taAblehnung');
-        const patched = patchItFields(id, {
+        patchItFields(id, {
             finalDisplayName: nameEl ? nameEl.value : '',
             finalMailNickname: nickEl ? nickEl.value : '',
             notizIt: notizEl ? notizEl.value : '',
@@ -1051,6 +1061,7 @@ export function mountApp(root) {
             return;
         }
         if (action === 'genehmigen') {
+            ui.provisioning = true;
             ui.log = '';
             setMessage('warn', 'Lege Team an …');
             render();
@@ -1065,7 +1076,9 @@ export function mountApp(root) {
                 });
                 setMessage('ok', 'Team angelegt.');
             } catch (e) {
-                setMessage('err', e && e.message ? e.message : String(e));
+                setMessage('err', formatTeamsAntragGraphError(e));
+            } finally {
+                ui.provisioning = false;
             }
             render();
         }

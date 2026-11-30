@@ -9,7 +9,8 @@ import {
 import { ART, STATUS } from '../src/tools/teams-antrag/teams-antrag-model.js';
 import {
     mapTeamsAntragFromItem,
-    mapTeamsAntragToFields
+    mapTeamsAntragToFields,
+    formatTeamsAntragGraphError
 } from '../src/tools/teams-antrag/teams-antrag-graph.js';
 import {
     isTeamsAntragAccessDeniedError,
@@ -102,6 +103,15 @@ describe('teams-antrag-logic', () => {
 });
 
 describe('teams-antrag SPO live sync', () => {
+    it('übersetzt Graph-NotFound in eine verständliche Wiederholungsmeldung', () => {
+        expect(formatTeamsAntragGraphError({
+            message: 'PUT /groups/demo/team: NotFound ItemNotFound'
+        })).toMatch(/noch nicht vollständig sichtbar/i);
+        expect(formatTeamsAntragGraphError({
+            message: '403 Forbidden Authorization_RequestDenied'
+        })).toMatch(/Berechtigung/i);
+    });
+
     it('Teams-Antrag hat einen eigenen Schul-Site-Kind', () => {
         expect(SCHOOL_TOOL_SITE_KINDS.some((kind) => kind.id === 'teamsAntrag')).toBe(true);
     });

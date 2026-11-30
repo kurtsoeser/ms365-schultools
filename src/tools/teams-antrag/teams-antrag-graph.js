@@ -318,6 +318,23 @@ async function addMember(token, groupId, userId, role) {
     }
 }
 
+export function formatTeamsAntragGraphError(error) {
+    const msg = String((error && error.message) || error || 'Unbekannter Fehler');
+    if (/403|Forbidden|Authorization_RequestDenied|AccessDenied/i.test(msg)) {
+        return 'Die Microsoft-365-Berechtigung für die Anlage fehlt. Bitte Freigabe/Consent durch die Schul-IT prüfen.';
+    }
+    if (/404|NotFound|ItemNotFound|ResourceNotFound|Failed to execute MS Graph backend request/i.test(msg)) {
+        return 'Die neue Gruppe ist in Microsoft Graph noch nicht vollständig sichtbar. Bitte die Anlage in einigen Minuten erneut versuchen; die Gruppe/Team-IDs können dabei weiter bestehen.';
+    }
+    if (/409|Conflict|already exist|already provisioned/i.test(msg)) {
+        return 'Die Gruppe oder das Team ist bereits angelegt. Bitte den Antrag aktualisieren oder die Anlage über „Alle Anträge“ nachprüfen.';
+    }
+    if (/429|TooManyRequests/i.test(msg)) {
+        return 'Microsoft Graph ist aktuell ausgelastet. Bitte kurz warten und die Anlage erneut versuchen.';
+    }
+    return msg.length > 500 ? msg.slice(0, 500) + ' …' : msg;
+}
+
 /**
  * Genehmigen und Team anlegen.
  * @param {string} antragId
@@ -357,15 +374,27 @@ export async function approveAndCreateTeam(antragId, opts) {
     try {
         log('Token …');
         const token = await getToken(scopes);
-        log('Gruppe anlegen: ' + plan.displayName);
-        const group = await G.createUnifiedGroup(
-            token,
-            plan.displayName,
-            plan.mailNickname,
-            plan.description
-        );
-        const gid = group && group.id ? String(group.id) : '';
-        if (!gid) throw new Error('Gruppe ohne ID.');
+        let gid = String(antrag.teamId || '').trim();
+        if (gid) {
+            log('Bestehende Gruppe verwenden: ' + gid);
+        } else {
+            log('Gruppe anlegen: ' + plan.displayName);
+            const group = await G.createUnifiedGroup(
+                token,
+                plan.displayName,
+                plan.mailNickname,
+                plan.description
+            );
+            gid = group && group.id ? String(group.id) : '';
+            if (!gid) throw new Error('Gruppe ohne ID.');
+            const withGroupId = setAntragStatus(antragId, STATUS.GENEHMIGT, {
+                teamId: gid,
+                finalDisplayName: plan.displayName,
+                finalMailNickname: plan.mailNickname,
+                lastError: ''
+            });
+            if (withGroupId.item) await statusChanged(withGroupId.item);
+        }
         log('Team provisionieren …');
         await G.provisionTeamForGroup(token, gid);
 
@@ -407,9 +436,9 @@ export async function approveAndCreateTeam(antragId, opts) {
         if (provisioned.item) await statusChanged(provisioned.item);
         return provisioned;
     } catch (e) {
-        const msg = e && e.message ? String(e.message) : String(e || 'Unbekannter Fehler');
+        const msg = formatTeamsAntragGraphError(e);
         const failed = setAntragStatus(antragId, STATUS.ANLAGE_FEHLGESCHLAGEN, { lastError: msg });
         if (failed.item) await statusChanged(failed.item);
-        throw e;
+        throw new Error(msg);
     }
 }

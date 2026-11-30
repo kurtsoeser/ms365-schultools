@@ -93,7 +93,30 @@ export async function pullTeamsAntraegeFromSharePoint() {
         const { ctx, items } = await loadAllTeamsAntraege({ webUrl: siteUrl });
         cachedCtx = ctx;
         const live = (items || []).filter((a) => a && (a.title || a.id));
-        const next = saveState({ antraege: live, updatedAt: new Date().toISOString() });
+        const localState = loadState();
+        const unsyncedLocal = (localState.antraege || []).filter((a) =>
+            a &&
+            String(a.quelle || '') !== 'demo' &&
+            !String(a.spoItemId || '').trim()
+        );
+        const remoteIds = new Set(live.map((a) => String(a.id || '').trim()).filter(Boolean));
+        const unsyncedOnly = unsyncedLocal.filter((a) =>
+            !remoteIds.has(String(a.id || '').trim())
+        );
+        const merged = live
+            .map((remote) => {
+                const local = (localState.antraege || []).find((a) =>
+                    String(a.id || '').trim() === String(remote.id || '').trim()
+                );
+                if (!local) return remote;
+                const remoteUpdated = Date.parse(remote.updatedAt || '') || 0;
+                const localUpdated = Date.parse(local.updatedAt || '') || 0;
+                return localUpdated >= remoteUpdated
+                    ? { ...remote, ...local, spoItemId: remote.spoItemId || local.spoItemId }
+                    : remote;
+            })
+            .concat(unsyncedOnly);
+        const next = saveState({ antraege: merged, updatedAt: new Date().toISOString() });
         setMeta({
             ok: true,
             connected: true,

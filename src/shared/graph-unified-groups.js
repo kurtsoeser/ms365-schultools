@@ -1424,21 +1424,53 @@
 
     async function provisionTeamForGroup(token, gid) {
         const teamUri = '/groups/' + encodeURIComponent(gid) + '/team';
-        for (let i = 0; i < 8; i++) {
+        let lastError = null;
+        for (let i = 0; i < 12; i++) {
             try {
+                let group = null;
+                try {
+                    group = await fetchGroup(token, gid);
+                } catch (e) {
+                    lastError = e;
+                    const replicationText = String(e && e.message ? e.message : e);
+                    if (/404|NotFound|ItemNotFound|ResourceNotFound/i.test(replicationText)) {
+                        await sleep(i < 3 ? 3000 : 5000);
+                        token = await getGraphTokenFor('team-write');
+                        continue;
+                    }
+                }
+                if (group && groupHasTeam(group)) return;
                 await graphJson('PUT', teamUri, token, buildPutTeamBody());
                 return;
             } catch (e) {
+                lastError = e;
                 const msg = String(e && e.message ? e.message : e);
-                const looksLikeReplication = msg.indexOf('404') !== -1 || msg.indexOf('Request_ResourceNotFound') !== -1;
+                const looksLikeReplication =
+                    /404|NotFound|ItemNotFound|Request_ResourceNotFound|ResourceNotFound|Failed to execute MS Graph backend request/i.test(msg);
+                const looksLikeConflict =
+                    /\b409\b|Conflict|already exist|already provisioned/i.test(msg);
+                if (looksLikeConflict) {
+                    try {
+                        const group = await fetchGroup(token, gid);
+                        if (group && groupHasTeam(group)) return;
+                    } catch {
+                        /* Keep retrying replication */
+                    }
+                }
                 if (i < 7 && looksLikeReplication) {
-                    await sleep(10000);
+                    await sleep(5000);
+                    token = await getGraphTokenFor('team-write');
+                    continue;
+                }
+                if (i < 11 && (looksLikeReplication || looksLikeConflict)) {
+                    await sleep(i < 6 ? 5000 : 8000);
                     token = await getGraphTokenFor('team-write');
                     continue;
                 }
                 throw e;
             }
         }
+        throw lastError || new Error('Microsoft Team konnte nicht bereitgestellt werden.');
     }
 
     async function graphAddMember(token, groupId, userId) {
