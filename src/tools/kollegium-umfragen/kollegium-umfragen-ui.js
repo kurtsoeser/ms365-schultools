@@ -55,6 +55,10 @@ import {
     resolveKollegiumRoles
 } from './kollegium-umfragen-entra-role.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -132,9 +136,11 @@ export function mountApp(root) {
 
     function render() {
         root.innerHTML =
-            '<div class="ku-shell">' +
-            renderNav() +
+            '<div class="ku-shell tool-shell-single">' +
             '<div class="ku-main">' +
+            renderWorkspaceHead() +
+            renderNav() +
+            renderWorkspaceContext() +
             renderMessage() +
             (admin()
                 ? renderView()
@@ -143,43 +149,64 @@ export function mountApp(root) {
         bind();
     }
 
+    function renderWorkspaceHead() {
+        const titles = {
+            uebersicht: 'Übersicht',
+            vorlagen: 'Neue Umfrage',
+            liste: 'Umfragen',
+            detail: 'Auswertung',
+            einstellungen: 'Systemadministration',
+            neu: 'Umfrage bearbeiten'
+        };
+        return (
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy">' +
+            '<p class="tool-workspace-head__eyebrow">Kollegiumsumfragen</p>' +
+            '<h2 class="tool-workspace-head__title">' +
+            esc(titles[ui.view] || 'Kollegiumsumfragen') +
+            '</h2>' +
+            '<p class="tool-workspace-head__lead">Abstimmungen erstellen, Antworten verfolgen und Ergebnisse auswerten.</p>' +
+            '</div>' +
+            (admin() && ui.view !== 'vorlagen'
+                ? '<div class="tool-workspace-head__actions"><button type="button" class="btn btn-success fb-btn" data-ku-view="vorlagen"><i class="bi bi-plus-circle" aria-hidden="true"></i> Neu</button></div>'
+                : '') +
+            '</header>'
+        );
+    }
+
     function renderNav() {
         const isAdm = admin();
-        const buttons = (isAdm ? VIEWS : [])
-            .map(
-                (v) =>
-                    '<button type="button" class="ku-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-ku-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(v.label) +
-                    '</button>'
-            )
-            .join('');
+        const items = isAdm ? VIEWS : [];
+        return renderToolViewNavigation({
+            sections: [
+                { id: 'main', label: 'Arbeitsbereich', items: items.filter((v) => v.id !== 'einstellungen' && v.id !== 'detail') },
+                { id: 'auswertung', label: 'Auswertung', items: items.filter((v) => v.id === 'detail') },
+                { id: 'system', label: 'Administration', items: items.filter((v) => v.id === 'einstellungen') }
+            ],
+            activeView: ui.view,
+            dataViewAttribute: 'data-ku-view',
+            label: 'Kollegiumsumfragen-Ansichten',
+            prefix: 'ku'
+        });
+    }
+
+    function renderWorkspaceContext() {
+        const isAdm = admin();
         const role = getKollegiumRoleCache();
         return (
-            '<nav class="ku-nav" aria-label="Kollegiumsumfragen">' +
-            '<div class="ku-nav__brand">' +
-            '<i class="bi bi-people" aria-hidden="true"></i>' +
-            '<div><strong>Kollegium</strong><span>Umfragen · SharePoint · P4</span></div>' +
-            '</div>' +
-            '<div class="ku-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="ku-nav__hint">Admin = Schulleitung/Verwaltung (Entra). Lehrkräfte nur Antwort-Seite. Datenbasis SharePoint – nicht Forms.' +
+            '<div class="tool-workspace-context">' +
+            '<div class="fr-nav__session">' +
+            '<p class="fr-nav__hint">Admin = Schulleitung/Verwaltung (Entra). Lehrkräfte nur Antwort-Seite. Datenbasis SharePoint – nicht Forms.' +
             (isAdm && role.sources.length
                 ? ' · ' + esc(role.sources.join(', '))
                 : role.demo
                   ? ' · Demo'
                   : '') +
             '</p>' +
-            '<div class="ku-nav__links">' +
+            '<div class="ms-sys-links">' +
             '<a href="kollegium-umfragen-antwort.html"><i class="bi bi-pencil-square"></i> Antworten (Lehrkräfte)</a>' +
             '<a href="sharepoint-liste-kollegium-umfragen.html"><i class="bi bi-list-ul"></i> SharePoint-Paket</a>' +
-            '</div></nav>'
+            '</div></div></div>'
         );
     }
 
@@ -721,6 +748,7 @@ export function mountApp(root) {
     }
 
     function bind() {
+        bindToolViewNavigation(root);
         bindSystemTabClicks(root, {
             dataAttr: 'data-ku-sys-tab',
             onSelect: (tab) => {

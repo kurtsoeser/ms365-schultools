@@ -74,6 +74,10 @@ import {
     encodePublicToken
 } from './einsammler-token.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -296,55 +300,79 @@ export function mountApp(root) {
             /* Lehrkräfte: persönliche Kurzinfo statt Admin-API */
         }
         root.innerHTML =
-            '<div class="ein-shell">' +
-            renderNav() +
+            '<div class="ein-shell tool-shell-single">' +
             '<div class="ein-main">' +
-            statusCard() +
+            renderWorkspaceHead() +
+            renderNav() +
+            renderWorkspaceContext() +
             renderMessage() +
             renderView(s) +
             '</div></div>';
         bind(s);
     }
 
+    function renderWorkspaceHead() {
+        const titles = {
+            uebersicht: 'Übersicht',
+            liste: 'Einsammler',
+            neu: ui.form.id ? 'Einsammler bearbeiten' : 'Neuer Einsammler',
+            detail: 'Antworten',
+            links: 'Eltern-Links',
+            einstellungen: admin() ? 'Systemadministration' : 'Mein Bereich'
+        };
+        return (
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy">' +
+            '<p class="tool-workspace-head__eyebrow">Einsammler</p>' +
+            '<h2 class="tool-workspace-head__title">' +
+            esc(titles[ui.view] || 'Einsammler') +
+            '</h2>' +
+            '<p class="tool-workspace-head__lead">Persönliche Vorgänge, Eltern-Antworten und Ablauf an einem Ort.</p>' +
+            '</div>' +
+            (ui.view !== 'neu'
+                ? '<div class="tool-workspace-head__actions"><button type="button" class="btn btn-success fb-btn" data-ein-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i> Neu anlegen</button></div>'
+                : '') +
+            '</header>'
+        );
+    }
+
     function renderNav() {
         const isAdm = admin();
-        const buttons = VIEWS.filter((v) => {
+        const items = VIEWS.filter((v) => {
             if (v.id === 'detail' || v.id === 'links') return !!ui.selectedId;
             if (v.id === 'einstellungen') return true;
             return true;
         })
-            .map((v) => {
-                const label =
-                    v.id === 'einstellungen' && !isAdm ? 'Mein Bereich' : v.label;
-                return (
-                    '<button type="button" class="ein-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-ein-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(label) +
-                    '</button>'
-                );
-            })
-            .join('');
+            .map((v) => ({
+                ...v,
+                label: v.id === 'einstellungen' && !isAdm ? 'Mein Bereich' : v.label
+            }));
+        return renderToolViewNavigation({
+            sections: [
+                { id: 'main', label: 'Arbeitsbereich', items: items.filter((v) => v.id !== 'einstellungen') },
+                { id: 'system', label: 'Administration', items: items.filter((v) => v.id === 'einstellungen') }
+            ],
+            activeView: ui.view,
+            dataViewAttribute: 'data-ein-view',
+            label: 'Einsammler-Ansichten',
+            prefix: 'ein',
+            primaryActionIds: ['neu']
+        });
+    }
+
+    function renderWorkspaceContext() {
+        const isAdm = admin();
         return (
-            '<nav class="ein-nav" aria-label="Einsammler">' +
-            '<div class="ein-nav__brand">' +
-            '<i class="bi bi-inbox" aria-hidden="true"></i>' +
-            '<div><strong>Einsammler</strong><span>Persönlich · Eltern &amp; Ablauf</span></div>' +
-            '</div>' +
-            '<div class="ein-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="ein-nav__hint">Jeder Lehrer sieht nur die eigenen Einsammler. Admin kann „Alle“ aktivieren und Einstellungen pflegen.</p>' +
-            '<div class="ein-nav__links">' +
+            '<div class="tool-workspace-context">' +
+            statusCard() +
+            '<div class="fr-nav__session">' +
+            '<p class="fr-nav__hint">Jeder Lehrer sieht nur die eigenen Einsammler. Admin kann „Alle“ aktivieren und Einstellungen pflegen.</p>' +
+            '<div class="ms-sys-links">' +
             '<a href="einsammler-antwort.html" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Öffentliche Seite</a>' +
             (isAdm
                 ? '<a href="sharepoint-liste-einsammler.html"><i class="bi bi-list-ul"></i> SharePoint-Listen</a>'
                 : '') +
-            '</div></nav>'
+            '</div></div></div>'
         );
     }
 
@@ -1113,6 +1141,7 @@ export function mountApp(root) {
     }
 
     function bind(s) {
+        bindToolViewNavigation(root);
         bindSystemTabClicks(root, {
             dataAttr: 'data-ein-sys-tab',
             onSelect: (tab) => {

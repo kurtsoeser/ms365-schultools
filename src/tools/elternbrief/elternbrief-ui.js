@@ -71,6 +71,10 @@ import {
     loadEinsammlerStammdaten,
     parseKlasseCodesField
 } from '../einsammler/einsammler-stammdaten.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -304,53 +308,78 @@ export function mountApp(root) {
             ui.selectedId = '';
         }
         root.innerHTML =
-            '<div class="eb-shell">' +
-            renderNav() +
+            '<div class="eb-shell tool-shell-single">' +
             '<div class="eb-main">' +
-            statusCard() +
+            renderWorkspaceHead() +
+            renderNav() +
+            renderWorkspaceContext() +
             renderMessage() +
             renderView(s) +
             '</div></div>';
         bind(s);
     }
 
+    function renderWorkspaceHead() {
+        const titles = {
+            uebersicht: 'Übersicht',
+            liste: 'Elternbriefe',
+            neu: ui.form.id ? 'Elternbrief bearbeiten' : 'Neuer Elternbrief',
+            detail: 'Empfänger',
+            links: 'Eltern-Links',
+            einstellungen: admin() ? 'Systemadministration' : 'Mein Bereich'
+        };
+        return (
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy">' +
+            '<p class="tool-workspace-head__eyebrow">Elternbrief</p>' +
+            '<h2 class="tool-workspace-head__title">' +
+            esc(titles[ui.view] || 'Elternbrief') +
+            '</h2>' +
+            '<p class="tool-workspace-head__lead">Vorlagen, persönliche Links und Lesebestätigungen im selben Ablauf.</p>' +
+            '</div>' +
+            (ui.view !== 'neu'
+                ? '<div class="tool-workspace-head__actions"><button type="button" class="btn btn-success fb-btn" data-eb-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i> Neu anlegen</button></div>'
+                : '') +
+            '</header>'
+        );
+    }
+
     function renderNav() {
         const isAdm = admin();
-        const buttons = VIEWS.filter((v) => {
+        const items = VIEWS.filter((v) => {
             if (v.id === 'detail' || v.id === 'links') return !!ui.selectedId;
             return true;
         })
-            .map((v) => {
-                const label = v.id === 'einstellungen' && !isAdm ? 'Mein Bereich' : v.label;
-                return (
-                    '<button type="button" class="eb-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-eb-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(label) +
-                    '</button>'
-                );
-            })
-            .join('');
+            .map((v) => ({
+                ...v,
+                label: v.id === 'einstellungen' && !isAdm ? 'Mein Bereich' : v.label
+            }));
+        return renderToolViewNavigation({
+            sections: [
+                { id: 'main', label: 'Arbeitsbereich', items: items.filter((v) => v.id !== 'einstellungen') },
+                { id: 'system', label: 'Administration', items: items.filter((v) => v.id === 'einstellungen') }
+            ],
+            activeView: ui.view,
+            dataViewAttribute: 'data-eb-view',
+            label: 'Elternbrief-Ansichten',
+            prefix: 'eb',
+            primaryActionIds: ['neu']
+        });
+    }
+
+    function renderWorkspaceContext() {
+        const isAdm = admin();
         return (
-            '<nav class="eb-nav" aria-label="Elternbrief">' +
-            '<div class="eb-nav__brand">' +
-            '<i class="bi bi-envelope-paper" aria-hidden="true"></i>' +
-            '<div><strong>Elternbrief</strong><span>Vorlagen · Links · Lesebestätigung</span></div>' +
-            '</div>' +
-            '<div class="eb-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="eb-nav__hint">Briefe gehen als persönliche Links an Eltern – Mail nur als Versandkanal. Lesebestätigung wie beim Einsammler.</p>' +
-            '<div class="eb-nav__links">' +
+            '<div class="tool-workspace-context">' +
+            statusCard() +
+            '<div class="fr-nav__session">' +
+            '<p class="fr-nav__hint">Briefe gehen als persönliche Links an Eltern – Mail nur als Versandkanal. Lesebestätigung wie beim Einsammler.</p>' +
+            '<div class="ms-sys-links">' +
             '<a href="elternbrief-lesen.html" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Öffentliche Leseseite</a>' +
             (isAdm
                 ? '<a href="sharepoint-liste-elternbrief.html"><i class="bi bi-list-ul"></i> SharePoint-Listen</a>'
                 : '') +
-            '</div></nav>'
+            '</div></div></div>'
         );
     }
 
@@ -1096,6 +1125,7 @@ export function mountApp(root) {
     }
 
     function bind(s) {
+        bindToolViewNavigation(root);
         bindSystemTabClicks(root, {
             dataAttr: 'data-eb-sys-tab',
             onSelect: (tab) => {

@@ -52,6 +52,10 @@ import {
     pushTechnikMeldung
 } from './technik-meldungen-sync.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const MELDER_VIEWS = [
     { id: 'uebersicht', label: 'Meine Meldungen', icon: 'bi-inbox' },
@@ -203,34 +207,20 @@ export function mountApp(root) {
             if (ui.view === 'inbox' || ui.view === 'system') ui.view = 'uebersicht';
         }
         root.innerHTML =
-            '<div class="ag-shell">' +
-            renderNav() +
+            '<div class="ag-shell tool-shell-single">' +
             '<div class="ag-main">' +
+            renderNav() +
             renderMessage() +
             renderView() +
             '</div></div>';
         bind();
+        bindToolViewNavigation(root);
     }
 
     function renderNav() {
         const isAdm = admin();
         const role = getTechnikAdminAccessCache();
         const views = navViews();
-        const buttons = views
-            .map(
-                (v) =>
-                    '<button type="button" class="ag-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-ag-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(v.label) +
-                    '</button>'
-            )
-            .join('');
-
         let roleChips = '';
         if (canShowTechnikRoleSwitcher()) {
             const cur = getTechnikDemoRoleOverride() || (isAdm ? 'admin' : 'melder');
@@ -245,16 +235,24 @@ export function mountApp(root) {
                 '</div>';
         }
 
+        const nav = renderToolViewNavigation({
+            sections: [{ id: 'arbeit', items: views }],
+            activeView: ui.view,
+            dataViewAttribute: 'data-ag-view',
+            label: 'Ansichten Technik-Meldungen',
+            prefix: 'tm',
+            primaryActionIds: ['neu'],
+            overflowViewIds: ['system']
+        });
         return (
-            '<nav class="ag-nav" aria-label="Technik-Meldungen">' +
-            '<div class="ag-nav__brand">' +
-            '<i class="bi bi-tools" aria-hidden="true"></i>' +
-            '<div><strong>Technik</strong><span>Melden · Status · IT</span></div>' +
-            '</div>' +
-            '<div class="ag-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="ag-nav__hint">' +
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Betrieb &amp; Technik</p>' +
+            '<h2 class="tool-workspace-head__title">Technik-Meldungen</h2>' +
+            '<p class="tool-workspace-head__lead">Probleme melden, Status verfolgen und Zugänge finden.</p></div>' +
+            '<div class="tool-workspace-head__actions"><button type="button" class="fb-btn" data-ag-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i>Neue Meldung</button></div>' +
+            '</header>' +
+            nav +
+            '<div class="tool-workspace-context"><div class="ag-nav__session"><span class="ag-nav__hint">' +
             (isAdm
                 ? 'Admin-Inbox: Status setzen und auswerten.'
                 : 'Du meldest Probleme; die IT bearbeitet den Status.') +
@@ -266,9 +264,9 @@ export function mountApp(root) {
                         ? ' (' + esc(role.sources.join(', ')) + ')'
                         : '')
                 : '') +
-            '</p>' +
+            '</span>' +
             roleChips +
-            '</nav>'
+            '</div></div>'
         );
     }
 

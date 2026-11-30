@@ -41,6 +41,10 @@ import {
     pullTeamsAntraegeFromSharePoint,
     pushTeamsAntrag
 } from './teams-antrag-sync.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -183,13 +187,14 @@ export function mountApp(root) {
 
     function render() {
         root.innerHTML =
-            '<div class="ta-shell">' +
-            renderNav() +
+            '<div class="ta-shell tool-shell-single">' +
             '<div class="ta-main">' +
+            renderNav() +
             renderMessage() +
             renderView() +
             '</div></div>';
         bind();
+        bindToolViewNavigation(root);
     }
 
     function renderNav() {
@@ -200,39 +205,34 @@ export function mountApp(root) {
             ).length
             : 0;
         const showInbox = showInboxNav();
+        const views = VIEWS.filter((v) => {
+            if (v.id === 'inbox' || v.id === 'alle') return showInbox;
+            if (v.id === 'einstellungen') return canManageSettings();
+            return true;
+        });
+        const nav = renderToolViewNavigation({
+            sections: [{ id: 'arbeit', items: views }],
+            activeView: ui.view,
+            dataViewAttribute: 'data-view',
+            label: 'Ansichten Teams-Antrag',
+            prefix: 'ta',
+            primaryActionIds: ['neu'],
+            overflowViewIds: ['einstellungen'],
+            badgeForView: (view) => {
+                if (view.id === 'inbox' && queue) return queue;
+                if (view.id === 'alle') return loadState().antraege.length;
+                if (view.id === 'meine' && ownCount) return ownCount;
+                return '';
+            }
+        });
         return (
-            '<nav class="ta-nav" aria-label="Teams-Antrag">' +
-            '<div class="ta-nav__brand"><i class="bi bi-people-fill" aria-hidden="true"></i><div><strong>Teams-Antrag</strong><span>kontrolliert anlegen</span></div></div>' +
-            '<div class="ta-nav__list">' +
-            VIEWS.filter((v) => {
-                    if (v.id === 'inbox' || v.id === 'alle') return showInbox;
-                    if (v.id === 'einstellungen') return canManageSettings();
-                    return true;
-                })
-                .map((v) => {
-                    const badge =
-                        v.id === 'inbox' && queue
-                            ? '<span class="ta-nav__badge">' + queue + '</span>'
-                            : v.id === 'alle'
-                              ? '<span class="ta-nav__badge">' + loadState().antraege.length + '</span>'
-                              : v.id === 'meine' && ownCount
-                                ? '<span class="ta-nav__badge">' + ownCount + '</span>'
-                                : '';
-                    return (
-                        '<button type="button" class="ta-nav__btn' +
-                        (ui.view === v.id ? ' is-active' : '') +
-                        '" data-view="' +
-                        v.id +
-                        '"><i class="bi ' +
-                        v.icon +
-                        '" aria-hidden="true"></i>' +
-                        esc(v.label) +
-                        badge +
-                        '</button>'
-                    );
-                })
-                .join('') +
-            '</div></nav>'
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Betrieb &amp; Technik</p>' +
+            '<h2 class="tool-workspace-head__title">Teams-Antrag</h2>' +
+            '<p class="tool-workspace-head__lead">Teams kontrolliert beantragen, freigeben und nachverfolgen.</p></div>' +
+            '<div class="tool-workspace-head__actions"><button type="button" class="fb-btn" data-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i>Neuer Antrag</button></div>' +
+            '</header>' +
+            nav
         );
     }
 

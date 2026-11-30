@@ -55,6 +55,10 @@ import {
     renderMs365CalendarShell,
     startOfWeekMonday
 } from '../../shared/ms365-calendar-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -77,12 +81,12 @@ function renderAktRoleBlock(state) {
     const labels = { lehrer: 'Lehrer', kv: 'KV', admin: 'Admin' };
     const switchable = AKT_ROLE_ORDER;
     return (
-        '<span class="akt-nav__role-label">Ansicht (Vorschau)</span>' +
-        '<div class="akt-nav__role-btns">' +
+        '<span class="akt-nav__role-label fr-nav__role-label">Ansicht (Vorschau)</span>' +
+        '<div class="akt-nav__role-btns fr-nav__role-btns">' +
         switchable
             .map(
                 (r) =>
-                    `<button type="button" class="akt-chip${state.role === r ? ' is-active' : ''}" data-akt-role="${esc(
+                    `<button type="button" class="akt-chip fr-chip${state.role === r ? ' is-active' : ''}" data-akt-role="${esc(
                         r
                     )}">${esc(labels[r] || r)}</button>`
             )
@@ -315,25 +319,21 @@ export function syncAktPageChrome(state) {
 
 function renderTeacherTop(state, opts) {
     const o = opts || {};
-    const selfTitled =
-        state.view === 'dashboard' ||
-        state.view === 'liste' ||
-        state.view === 'meine-klasse' ||
-        state.view === 'freigabe' ||
-        state.view === 'antrag';
-    if (selfTitled) return '';
     const showCta = o.showPrimaryCta !== false && state.view !== 'antrag';
     return `
-    <header class="akt-top akt-top--lehrer">
-      <div class="akt-top__intro">
-        <h2 class="akt-top__title">${esc(o.title || 'Meine Schulaktivitäten')}</h2>
+    <header class="akt-top akt-top--lehrer tool-workspace-head">
+      <div class="akt-top__intro tool-workspace-head__copy">
+        <p class="tool-workspace-head__eyebrow">Schulaktivitäten-Planer</p>
+        <h2 class="akt-top__title tool-workspace-head__title">${esc(o.title || 'Meine Schulaktivitäten')}</h2>
         ${o.lead ? `<p class="akt-top__lead">${esc(o.lead)}</p>` : ''}
       </div>
-      ${
-          showCta
-              ? `<button type="button" class="fb-btn akt-top__cta" data-akt-view-jump="antrag">Neue Aktivität</button>`
-              : ''
-      }
+      <div class="tool-workspace-head__actions">
+        ${
+            showCta
+                ? `<button type="button" class="fb-btn akt-top__cta" data-akt-view-jump="antrag">Neue Aktivität</button>`
+                : ''
+        }
+      </div>
     </header>`;
 }
 
@@ -347,8 +347,11 @@ function renderStaffTop(state) {
         state.view === 'antrag';
     if (selfTitled) {
         if (!(openN > 0 && (state.view === 'dashboard' || state.view === 'liste'))) return '';
-        return `<div class="akt-top-refresh">
+        return `<div class="akt-top-refresh tool-workspace-head">
+          <div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Schulaktivitäten-Planer</p></div>
+          <div class="tool-workspace-head__actions">
           <button type="button" class="fb-btn fb-btn--ghost" data-akt-view-jump="freigabe">${openN} offen</button>
+          </div>
         </div>`;
     }
     const titles = {
@@ -365,8 +368,9 @@ function renderStaffTop(state) {
               ? 'Genehmigte und offene Aktivitäten im Monats- oder Wochenraster.'
               : '';
     return `
-    <header class="akt-top akt-top--staff-calm">
-      <div class="akt-top__copy">
+    <header class="akt-top akt-top--staff-calm tool-workspace-head">
+      <div class="akt-top__copy tool-workspace-head__copy">
+        <p class="tool-workspace-head__eyebrow">Schulaktivitäten-Planer</p>
         <h1>${esc(title)}</h1>
         ${lead ? `<p class="akt-top__lead">${esc(lead)}</p>` : ''}
       </div>
@@ -392,12 +396,12 @@ export function renderApp(state, root) {
     const staff = isAktStaffRole(state.role);
     const teacherLike = !staff;
     const roleBlock = renderAktRoleBlock(state);
-    const personaBanner = state.demoPersonaEmail
-        ? `<div class="akt-alert akt-alert--info" role="status">Demo-Ansicht als <strong>${esc(
+    const personaContext = state.demoPersonaEmail
+        ? `<span class="fr-nav__hint">Demo als ${esc(
               state.demoPersonaName || 'Lehrkraft'
-          )}</strong> (${esc(state.demoPersonaEmail)}). Angemeldet bleibt ${esc(
+          )} (${esc(state.demoPersonaEmail)}) · Konto ${esc(
               state.accountName || state.accountEmail || 'IT'
-          )}.</div>`
+          )}</span>`
         : '';
     const teacherTopOpts =
         state.view === 'dashboard'
@@ -414,48 +418,35 @@ export function renderApp(state, root) {
                           showPrimaryCta: false
                       }
                     : { title: 'Schulaktivitäten', showPrimaryCta: true };
-    const navHtml = sections
-        .map((sec) => {
-            const label = sec.label
-                ? `<span class="akt-nav__section-label">${esc(sec.label)}</span>`
-                : '';
-            const btns = (sec.items || [])
-                .map((v) => {
-                    const badge =
-                        staff && v.id === 'freigabe' && openEntscheidungen
-                            ? `<span class="akt-nav__badge">${openEntscheidungen}</span>`
-                            : '';
-                    return `
-            <button type="button" class="akt-nav__btn${state.view === v.id ? ' is-active' : ''}${
-                v.id === 'antrag' ? ' akt-nav__btn--cta' : ''
-            }" data-akt-view="${esc(v.id)}">
-              <i class="bi ${v.icon}" aria-hidden="true"></i><span class="akt-nav__btn-label">${esc(
-                        v.label
-                    )}</span>${badge}
-            </button>`;
-                })
-                .join('');
-            return `<div class="akt-nav__section">${label}${btns}</div>`;
-        })
-        .join('');
+    const navHtml = renderToolViewNavigation({
+        sections,
+        activeView: state.view,
+        dataViewAttribute: 'data-akt-view',
+        label: 'Schulaktivitäten-Ansichten',
+        prefix: 'akt',
+        primaryActionIds: ['antrag'],
+        badgeForView: (view) =>
+            staff && view.id === 'freigabe' && openEntscheidungen ? openEntscheidungen : ''
+    });
     root.innerHTML = `
-    <div class="akt-shell${teacherLike ? ' akt-shell--lehrer' : ''}${staff ? ' akt-shell--staff' : ''}">
-      <aside class="akt-nav" aria-label="Navigation">
-        <div class="akt-nav__brand">
-          <i class="bi bi-bus-front-fill" aria-hidden="true"></i>
-          <div>
-            <strong>Schulaktivitäten</strong>
-            <span>${staff ? 'Leitung &amp; Betrieb' : 'Planen &amp; begleiten'}</span>
-          </div>
-        </div>
-        <nav class="akt-nav__list">
-          ${navHtml}
-        </nav>
-        ${roleBlock ? `<div class="akt-nav__role">${roleBlock}</div>` : ''}
-      </aside>
+    <div class="akt-shell${teacherLike ? ' akt-shell--lehrer' : ''}${staff ? ' akt-shell--staff' : ''} tool-shell-single">
       <div class="akt-main">
         ${staff ? renderStaffTop(state) : renderTeacherTop(state, teacherTopOpts)}
-        ${personaBanner}
+        ${navHtml}
+        <div class="tool-workspace-context">
+          <div class="fr-nav__session" aria-label="Ansicht und Rolle">
+            <span class="fr-nav__role-label">Ansicht</span>
+            <span class="fr-chip is-active">${esc(roleLabel(state.role))}</span>
+            ${
+                state.accountEmail
+                    ? `<span class="fr-nav__account-name">${esc(state.accountName || state.accountEmail)}</span>`
+                    : ''
+            }
+            ${state.localDemoOnly ? '<span class="fr-nav__hint">Demo lokal</span>' : ''}
+            ${roleBlock || ''}
+            ${personaContext}
+          </div>
+        </div>
         ${
             state.localDemoOnly && !state.demoPersonaEmail && state.view === 'system'
                 ? '<div class="akt-alert akt-alert--info" role="status">Lokaler Demo-Modus – Anzeige ohne SharePoint.</div>'
@@ -476,6 +467,7 @@ export function renderApp(state, root) {
       ${state.detailId ? renderActivityDrawer(state) : ''}
     </div>
   `;
+    bindToolViewNavigation(root);
 }
 
 /**

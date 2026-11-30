@@ -60,6 +60,10 @@ import {
     suggestUpnsFromKalenderPostfaecher,
     toggleVisibleSource
 } from './termine-hub-settings.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const SCHULAKTIVITAETEN_TOOL_ID = 'schulaktivitaeten-planer';
 const SCHULAKTIVITAETEN_HREF = 'schulaktivitaeten-planer.html';
@@ -397,50 +401,56 @@ export function mountApp(root) {
 
     function render() {
         root.innerHTML =
-            '<div class="ag-shell">' +
-            renderNav() +
+            '<div class="ag-shell tool-shell-single">' +
             '<div class="ag-main">' +
+            renderToolHead() +
+            renderNav() +
+            renderToolContext() +
             renderMessage() +
             renderView() +
             '</div></div>' +
             renderDrawer();
         bind();
+        bindToolViewNavigation(root);
+    }
+
+    function renderToolHead() {
+        return (
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Kalender</p>' +
+            '<h2 class="tool-workspace-head__title">Kalender und Termine</h2>' +
+            '<p class="tool-workspace-head__lead">Schul-, Lehrer- und Schülerkalender rollenbasiert lesen und pflegen.</p></div>' +
+            '<div class="tool-workspace-head__actions">' +
+            '<button type="button" class="fb-btn" data-th-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i>Neuer Termin</button>' +
+            '</div></header>'
+        );
     }
 
     function renderNav() {
         const userViews = VIEWS.filter((v) => !v.itOnly);
         const itViews = VIEWS.filter((v) => v.itOnly && canManageQuellen());
-        const mkBtn = (v) =>
-            '<button type="button" class="ag-nav__btn' +
-            (ui.view === v.id ? ' is-active' : '') +
-            '" data-th-view="' +
-            esc(v.id) +
-            '"><i class="bi ' +
-            esc(v.icon) +
-            '" aria-hidden="true"></i>' +
-            esc(v.label) +
-            '</button>';
-        const itExtra = canManageQuellen()
-            ? '<div class="ag-nav__links"><a href="' +
-              KALENDER_POSTFAECHER_HREF +
-              '"><i class="bi bi-mailbox"></i> Kalender-Postfächer</a></div>'
-            : '';
+        return renderToolViewNavigation({
+            sections: [
+                { id: 'arbeit', items: userViews },
+                { id: 'system', items: itViews }
+            ],
+            activeView: ui.view,
+            dataViewAttribute: 'data-th-view',
+            label: 'Kalenderansichten',
+            prefix: 'th',
+            primaryActionIds: ['neu'],
+            overflowViewIds: ['quellen']
+        });
+    }
+
+    function renderToolContext() {
+        if (!canManageQuellen()) return '';
         return (
-            '<nav class="ag-nav" aria-label="Kalender und Termine">' +
-            '<div class="ag-nav__brand">' +
-            '<i class="bi bi-calendar-event" aria-hidden="true"></i>' +
-            '<div><strong>Kalender und Termine</strong></div>' +
-            '</div>' +
-            '<div class="ag-nav__list">' +
-            userViews.map(mkBtn).join('') +
-            '</div>' +
-            (itViews.length
-                ? '<p class="ag-nav__hint th-nav-section">System</p><div class="ag-nav__list">' +
-                  itViews.map(mkBtn).join('') +
-                  '</div>' +
-                  itExtra
-                : '') +
-            '</nav>'
+            '<div class="tool-workspace-context"><div class="ag-nav__session">' +
+            '<span>Kalenderquellen werden im Verwaltungsbereich gepflegt.</span>' +
+            '<a class="btn btn-sm" href="' +
+            KALENDER_POSTFAECHER_HREF +
+            '"><i class="bi bi-mailbox"></i> Kalender-Postfächer</a></div></div>'
         );
     }
 

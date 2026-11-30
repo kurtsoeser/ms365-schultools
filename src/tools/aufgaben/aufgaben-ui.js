@@ -63,6 +63,10 @@ import {
     openMailto
 } from './aufgaben-notify.js';
 import { pickEntraUser } from '../../shared/entra-user-picker.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const MELDER_VIEWS = [
     { id: 'uebersicht', label: 'Meine Aufgaben', icon: 'bi-inbox' },
@@ -233,35 +237,21 @@ export function mountApp(root) {
             if (ui.filters.scope === 'offen' || ui.filters.scope === '') ui.filters.scope = 'mir';
         }
         root.innerHTML =
-            '<div class="ag-shell">' +
-            renderNav() +
+            '<div class="ag-shell tool-shell-single">' +
             '<div class="ag-main">' +
+            renderNav() +
             renderMessage() +
             renderSyncHint() +
             renderView() +
             '</div></div>';
         bind();
+        bindToolViewNavigation(root);
     }
 
     function renderNav() {
         const isAdm = admin();
         const role = getAufgabenAdminAccessCache();
         const views = navViews();
-        const buttons = views
-            .map(
-                (v) =>
-                    '<button type="button" class="ag-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-ag-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(v.label) +
-                    '</button>'
-            )
-            .join('');
-
         let roleChips = '';
         if (canShowAufgabenRoleSwitcher()) {
             const cur = getAufgabenDemoRoleOverride() || (isAdm ? 'admin' : 'melder');
@@ -276,16 +266,24 @@ export function mountApp(root) {
                 '</div>';
         }
 
+        const nav = renderToolViewNavigation({
+            sections: [{ id: 'arbeit', items: views }],
+            activeView: ui.view,
+            dataViewAttribute: 'data-ag-view',
+            label: 'Aufgabenansichten',
+            prefix: 'af',
+            primaryActionIds: ['neu'],
+            overflowViewIds: ['system']
+        });
         return (
-            '<nav class="ag-nav" aria-label="Aufgaben">' +
-            '<div class="ag-nav__brand">' +
-            '<i class="bi bi-clipboard-check" aria-hidden="true"></i>' +
-            '<div><strong>Aufgaben</strong><span>Zuweisen · Abhaken</span></div>' +
-            '</div>' +
-            '<div class="ag-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="ag-nav__hint">' +
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Aufgaben</p>' +
+            '<h2 class="tool-workspace-head__title">Aufgaben und Zuweisungen</h2>' +
+            '<p class="tool-workspace-head__lead">Aufträge sehen, zuweisen und erledigen.</p></div>' +
+            '<div class="tool-workspace-head__actions"><button type="button" class="fb-btn" data-ag-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i>Neue Aufgabe</button></div>' +
+            '</header>' +
+            nav +
+            '<div class="tool-workspace-context"><div class="ag-nav__session"><span class="ag-nav__hint">' +
             (isAdm
                 ? 'Admin: schulweite Übersicht; Scope „alle“ nur mit Recht.'
                 : 'Du legst Aufgaben an und erledigst die dir zugewiesenen.') +
@@ -297,9 +295,9 @@ export function mountApp(root) {
                         ? ' (' + esc(role.sources.join(', ')) + ')'
                         : '')
                 : '') +
-            '</p>' +
+            '</span>' +
             roleChips +
-            '</nav>'
+            '</div></div>'
         );
     }
 

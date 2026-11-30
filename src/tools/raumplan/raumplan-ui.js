@@ -36,6 +36,10 @@ import {
     pushRaumplanRaum
 } from './raumplan-sync.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -110,49 +114,46 @@ export function mountApp(root) {
     function render() {
         if (!admin() && WRITE_VIEWS.has(ui.view)) ui.view = 'uebersicht';
         root.innerHTML =
-            '<div class="ag-shell">' +
-            renderNav() +
+            '<div class="ag-shell tool-shell-single">' +
             '<div class="ag-main">' +
+            renderNav() +
             renderMessage() +
             renderSyncHint() +
             renderView() +
             '</div></div>';
         bind();
+        bindToolViewNavigation(root);
     }
 
     function renderNav() {
         const isAdm = admin();
         const role = getRaumplanAdminAccessCache();
-        const buttons = VIEWS.filter((v) => isAdm || !WRITE_VIEWS.has(v.id))
-            .map(
-                (v) =>
-                    '<button type="button" class="ag-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-rp-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(v.label) +
-                    '</button>'
-            )
-            .join('');
+        const views = VIEWS.filter((v) => isAdm || !WRITE_VIEWS.has(v.id));
+        const nav = renderToolViewNavigation({
+            sections: [{ id: 'arbeit', items: views }],
+            activeView: ui.view,
+            dataViewAttribute: 'data-rp-view',
+            label: 'Raumplanansichten',
+            prefix: 'rp',
+            overflowViewIds: ['import', 'system']
+        });
         return (
-            '<nav class="ag-nav" aria-label="Raumplan">' +
-            '<div class="ag-nav__brand">' +
-            '<i class="bi bi-map" aria-hidden="true"></i>' +
-            '<div><strong>Raumplan</strong><span>Liste &amp; Plan · SPO Live</span></div>' +
-            '</div>' +
-            '<div class="ag-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="ag-nav__hint">Lehrkräfte lesen/suchen; Import &amp; Pflege nur Admin (Schulleitung/IT).' +
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Betrieb &amp; Technik</p>' +
+            '<h2 class="tool-workspace-head__title">Raumplan</h2>' +
+            '<p class="tool-workspace-head__lead">Räume suchen, planen und technische Ausstattung prüfen.</p></div>' +
+            '<div class="tool-workspace-head__actions">' +
+            (isAdm
+                ? '<button type="button" class="fb-btn" data-rp-view="import"><i class="bi bi-upload" aria-hidden="true"></i>Import</button>'
+                : '') +
+            '</div></header>' +
+            nav +
+            '<div class="tool-workspace-context"><div class="ag-nav__session"><span class="ag-nav__hint">Lehrkräfte lesen/suchen; Import &amp; Pflege nur Admin (Schulleitung/IT).' +
             (isAdm
                 ? ' · Admin' +
                   (role.demo ? ' (Demo)' : role.sources.length ? ' (' + esc(role.sources.join(', ')) + ')' : '')
                 : ' · nur Lesen') +
-            '</p>' +
-            '</nav>'
+            '</span></div></div>'
         );
     }
 

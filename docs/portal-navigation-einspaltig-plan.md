@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 4 abgeschlossen – Phase 5 noch nicht begonnen
+**Status:** Phase 5 abgeschlossen – Phase 6 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -776,7 +776,9 @@ Beide Pilotwerkzeuge behalten dieselben fachlichen Views und Events, benötigen 
 
 ---
 
-### Phase 5 – Weitere Werkzeuge migrieren
+### Phase 5 – Weitere Werkzeuge migrieren ✅
+
+**Stand:** 2026-11-30 umgesetzt
 
 Reihenfolge nach Komplexität:
 
@@ -800,6 +802,54 @@ Diese Sonderfälle werden nicht in die globale Leiste zurückgeschoben. Stattdes
 **Abnahmekriterium**
 
 Keine schulalltagsbezogene Werkzeugseite besitzt mehr eine zweite dauerhafte linke Navigation.
+
+#### Phase-5-Ergebnis
+
+Migrationsgruppen:
+
+1. Planer
+   - Schularbeiten-Planer
+   - Schulaktivitäten-Planer
+   - Projektwochen
+   - sRDP-Anmeldung
+   - Wahlfach-Zuteilung
+2. Eltern und Abläufe
+   - Einsammler
+   - Elternbrief
+   - Krankmeldung
+   - Kollegiumsumfragen
+3. Schulalltag und Betrieb
+   - Kalender und Termine
+   - Aufgaben
+   - Technik-Meldungen
+   - Raumplan
+   - Ausgaben
+   - Teams-Antrag
+
+Gemeinsame Umsetzung:
+
+- bestehende `data-*-view`-Attribute bleiben unverändert
+- `tool-shell-single` macht jede migrierte Werkzeug-Shell einspaltig
+- normale Views stehen horizontal im Hauptbereich
+- seltene Export-, System-, Setup- oder Verwaltungsansichten liegen unter „Weitere“
+- vorhandene Badges, Rollenfilter und Detailzustände bleiben erhalten
+- Primäraktionen wie Neu, Import oder Antrag stehen im Werkzeugkopf
+- Rollen-, Konto-, Setup- und öffentliche Links stehen kompakt unter den Views
+- öffentliche Antwort-/Leseseiten und der externe Intranet-Zielort bleiben bewusst außerhalb dieser Migration
+
+Die vorhandene gemeinsame Komponente aus Phase 4 wurde für alle Shell-Präfixe generalisiert und ist nicht auf Freistellungen beschränkt.
+
+**Verifikation**
+
+- 215 fokussierte Tests über Planer, Elternabläufe, Betrieb und Portal-Navigation erfolgreich
+- Architekturtest prüft alle 15 migrierten UI-Dateien auf `tool-shell-single` und `renderToolViewNavigation`
+- Browser-Smoke für Schularbeiten, Schulaktivitäten, Einsammler und Aufgaben: genau eine lokale View-Navigation, keine alte Werkzeug-Sidebar, kein horizontaler Überlauf
+- mobiler Aufgaben-Smoke bei 390 Pixel: globale Navigation als Drawer, lokale Views im Hauptbereich
+- ESLint ohne Fehler; bestehende unbenutzte Warnungen bleiben als Vorbestand sichtbar
+
+**Abnahmekriterium erfüllt**
+
+Die schulalltagsbezogenen Werkzeugseiten aus dem Portal verfügen nicht mehr über eine zweite dauerhafte Werkzeug-Sidebar. IT-Setup-Seiten, öffentliche Formulare und externe Ziele bleiben bewusst außerhalb dieses Musters.
 
 ---
 

@@ -54,6 +54,10 @@ import {
     DEFAULT_FACH_META_PRO_SEMESTER,
     FACH_META_COLOR_PALETTE
 } from './schularbeiten-planer-schema.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -88,12 +92,12 @@ function renderSaRoleBlock(state, demoRoleUi) {
     }
     const switchable = demoRoleUi ? PLANER_ROLE_ORDER : sortPlanerRoles(state.planerRoles || []);
     return (
-        '<span class="sa-nav__role-label">Ansicht (Vorschau)</span>' +
-        '<div class="sa-nav__role-btns" role="group" aria-label="Ansicht wählen">' +
+        '<span class="sa-nav__role-label fr-nav__role-label">Ansicht (Vorschau)</span>' +
+        '<div class="sa-nav__role-btns fr-nav__role-btns" role="group" aria-label="Ansicht wählen">' +
         switchable
             .map(
                 (r) =>
-                    `<button type="button" class="sa-chip${state.role === r ? ' is-active' : ''}" data-sa-role="${esc(
+                    `<button type="button" class="sa-chip fr-chip${state.role === r ? ' is-active' : ''}" data-sa-role="${esc(
                         r
                     )}">${esc(roleLabel(r))}</button>`
             )
@@ -125,12 +129,12 @@ function groupNav(views) {
     const byId = new Map((views || []).map((v) => [v.id, v]));
     const take = (ids) => ids.map((id) => byId.get(id)).filter(Boolean);
     return [
-        { label: 'Planen', ids: ['dashboard', 'liste', 'kalender', 'meine'] },
-        { label: '', ids: ['neu'] },
-        { label: 'Weiteres', ids: ['regeln', 'export'] },
-        { label: 'System', ids: ['admin'] }
+        { id: 'arbeit', label: 'Planen', ids: ['dashboard', 'liste', 'kalender', 'meine'] },
+        { id: 'aktion', label: '', ids: ['neu'] },
+        { id: 'regeln', label: 'Weiteres', ids: ['regeln', 'export'] },
+        { id: 'system', label: 'System', ids: ['admin'] }
     ]
-        .map((g) => ({ label: g.label, items: take(g.ids) }))
+        .map((g) => ({ id: g.id, label: g.label, items: take(g.ids) }))
         .filter((g) => g.items.length);
 }
 
@@ -142,18 +146,11 @@ function renderSaTop(state, klasseLabel) {
     ) {
         return '';
     }
-    const selfTitled =
-        state.view === 'dashboard' ||
-        state.view === 'liste' ||
-        state.view === 'meine' ||
-        state.view === 'neu';
-    if (selfTitled) {
-        const pick = renderStudentKlassePick(state);
-        return pick
-            ? `<div class="sa-top-refresh sa-top-refresh--pick">${pick}</div>`
-            : '';
-    }
     const titles = {
+        dashboard: 'Schularbeiten',
+        liste: 'Alle Schularbeiten',
+        meine: 'Meine Schularbeiten',
+        neu: state.form && state.form.id ? 'Schularbeit bearbeiten' : 'Neue Schularbeit',
         kalender: 'Kalender',
         admin: 'Systemadministration',
         regeln: 'Regelwerk',
@@ -166,14 +163,15 @@ function renderSaTop(state, klasseLabel) {
             ? 'Klasse ' + klasseLabel + ' · nur fixierte Termine'
             : 'Klasse wählen, damit die Termine erscheinen.';
     }
-    const showCta = state.role !== 'schueler' && state.view !== 'admin';
+    const showCta = state.role !== 'schueler' && state.view !== 'neu';
     return `
-    <header class="sa-top">
-      <div class="sa-top__intro">
-        <h2 class="sa-top__title">${esc(title)}</h2>
+    <header class="sa-top tool-workspace-head">
+      <div class="sa-top__intro tool-workspace-head__copy">
+        <p class="tool-workspace-head__eyebrow">Schularbeiten-Planer</p>
+        <h2 class="sa-top__title tool-workspace-head__title">${esc(title)}</h2>
         ${lead ? `<p class="sa-top__lead">${esc(lead)}</p>` : ''}
       </div>
-      <div class="sa-top__actions">
+      <div class="sa-top__actions tool-workspace-head__actions">
         ${renderStudentKlassePick(state)}
         ${
             showCta
@@ -226,40 +224,30 @@ export function renderApp(state, root) {
     const brandSub =
         state.role === 'schueler' ? 'Termine lesen' : state.role === 'admin' ? 'Leitung & Überblick' : 'Planen & eintragen';
     const roleBlock = renderSaRoleBlock(state, demoRoleUi);
-    const navHtml = groupNav(views)
-        .map((sec) => {
-            const label = sec.label ? `<span class="sa-nav__section-label">${esc(sec.label)}</span>` : '';
-            const btns = sec.items
-                .map(
-                    (v) => `
-            <button type="button" class="sa-nav__btn${state.view === v.id ? ' is-active' : ''}${
-                v.id === 'neu' ? ' sa-nav__btn--cta' : ''
-            }" data-sa-view="${esc(v.id)}">
-              <i class="bi ${v.icon}" aria-hidden="true"></i><span class="sa-nav__btn-label">${esc(v.label)}</span>
-            </button>`
-                )
-                .join('');
-            return `<div class="sa-nav__section">${label}${btns}</div>`;
-        })
-        .join('');
+    const sections = groupNav(views);
+    const navHtml = renderToolViewNavigation({
+        sections,
+        activeView: state.view,
+        dataViewAttribute: 'data-sa-view',
+        label: 'Schularbeiten-Ansichten',
+        prefix: 'sa',
+        primaryActionIds: ['neu']
+    });
 
     root.innerHTML = `
-    <div class="sa-shell ${shellMod}">
-      <aside class="sa-nav" aria-label="Planer-Navigation">
-        <div class="sa-nav__brand">
-          <i class="bi bi-journal-check" aria-hidden="true"></i>
-          <div>
-            <strong>Schularbeiten</strong>
-            <span>${esc(brandSub)}</span>
-          </div>
-        </div>
-        <nav class="sa-nav__list">
-          ${navHtml}
-        </nav>
-        ${roleBlock ? `<div class="sa-nav__role">${roleBlock}</div>` : ''}
-      </aside>
+    <div class="sa-shell ${shellMod} tool-shell-single">
       <div class="sa-main">
         ${renderSaTop(state, klasseLabel)}
+        ${navHtml}
+        <div class="tool-workspace-context">
+          <div class="fr-nav__session" aria-label="Ansicht und Rolle">
+            <span class="fr-nav__role-label">Ansicht</span>
+            <span class="fr-chip is-active">${esc(roleLabel(state.role))}</span>
+            <span class="fr-nav__hint">${esc(brandSub)}</span>
+            ${state.localDemoOnly ? '<span class="fr-nav__hint">Demo lokal</span>' : ''}
+            ${roleBlock || ''}
+          </div>
+        </div>
         ${
             !busy &&
             !signedOutAfterBoot &&
@@ -291,6 +279,7 @@ export function renderApp(state, root) {
     </div>
     ${state.detailId ? renderDetailModal(state) : ''}
   `;
+    bindToolViewNavigation(root);
 }
 
 function skeletonBlock() {

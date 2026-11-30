@@ -48,6 +48,10 @@ import {
     loadEffectiveSrdpPermissionsConfig,
     formatSrdpAudienceSummary
 } from '../sharepoint/sharepoint-liste-srdp-permissions-ui.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -74,12 +78,12 @@ function renderRoleBlock(state) {
     if (!show) return '';
     const labels = { schueler: 'Schüler', lehrer: 'Lehrer', admin: 'Admin' };
     return (
-        '<span class="srdp-nav__role-label">Ansicht (Vorschau)</span>' +
-        '<div class="srdp-nav__role-btns">' +
+        '<span class="srdp-nav__role-label fr-nav__role-label">Ansicht (Vorschau)</span>' +
+        '<div class="srdp-nav__role-btns fr-nav__role-btns">' +
         switchable
             .map(
                 (r) =>
-                    `<button type="button" class="srdp-chip${state.role === r ? ' is-active' : ''}" data-srdp-role="${esc(
+                    `<button type="button" class="srdp-chip fr-chip${state.role === r ? ' is-active' : ''}" data-srdp-role="${esc(
                         r
                     )}">${esc(labels[r] || r)}</button>`
             )
@@ -156,28 +160,19 @@ function renderTop(state) {
         state.view === 'meine' ||
         state.view === 'anmelden' ||
         state.view === 'auswertung';
-    if (selfTitled) {
-        return `<div class="srdp-top-refresh">${phaseBadge(state)}${
-            state.localDemoOnly ? '<span class="fb-pill fb-pill--warn">Demo lokal</span>' : ''
-        }</div>`;
-    }
-    return `<header class="srdp-top">
-      <div>
-        <h2>${esc(topTitle(state))}</h2>
-        <p>${esc(topHint(state))}</p>
+    const primaryAction =
+        state.role === 'schueler' && state.view !== 'anmelden'
+            ? '<button type="button" class="fb-btn" data-srdp-view="anmelden"><i class="bi bi-pencil-square"></i>Zur Anmeldung</button>'
+            : '';
+    return `<header class="srdp-top${selfTitled ? ' srdp-top-refresh' : ''} tool-workspace-head">
+      <div class="tool-workspace-head__copy">
+        <p class="tool-workspace-head__eyebrow">sRDP-Anmeldung</p>
+        <h2 class="tool-workspace-head__title">${esc(topTitle(state))}</h2>
+        <p class="tool-workspace-head__lead">${esc(topHint(state))}</p>
       </div>
-      <div class="srdp-top__user">
+      <div class="srdp-top__user tool-workspace-head__actions">
         ${phaseBadge(state)}
-        ${
-            state.localDemoOnly
-                ? '<span class="fb-pill fb-pill--warn">Demo lokal</span>'
-                : ''
-        }
-        ${
-            state.demoPersonaEmail
-                ? `<small>Persona ${esc(state.demoPersonaName || state.demoPersonaEmail)}</small>`
-                : ''
-        }
+        ${primaryAction}
       </div>
     </header>`;
 }
@@ -1151,65 +1146,52 @@ export function renderApp(state, root) {
     const teacherLike = !staff;
     const nacharbeit = countNacharbeitPending(state.items);
     const detail = findItemById(state, state.detailItemId);
-    const navHtml = sections
-        .map((sec) => {
-            const label = sec.label
-                ? `<span class="srdp-nav__section-label">${esc(sec.label)}</span>`
-                : '';
-            const btns = (sec.items || [])
-                .map((v) => {
-                    const badge =
-                        staff && v.id === 'liste' && nacharbeit
-                            ? `<span class="srdp-nav__badge">${nacharbeit}</span>`
-                            : '';
-                    return `
-            <button type="button" class="srdp-nav__btn${state.view === v.id ? ' is-active' : ''}${
-                v.id === 'anmelden' ? ' srdp-nav__btn--cta' : ''
-            }" data-srdp-view="${esc(v.id)}">
-              <i class="bi ${v.icon}" aria-hidden="true"></i><span class="srdp-nav__btn-label">${esc(
-                        v.label
-                    )}</span>${badge}
-            </button>`;
-                })
-                .join('');
-            return `<div class="srdp-nav__section">${label}${btns}</div>`;
-        })
-        .join('');
+    const navHtml = renderToolViewNavigation({
+        sections,
+        activeView: state.view,
+        dataViewAttribute: 'data-srdp-view',
+        label: 'sRDP-Anmeldungsansichten',
+        prefix: 'srdp',
+        primaryActionIds: ['anmelden'],
+        badgeForView: (view) =>
+            staff && view.id === 'liste' && nacharbeit ? nacharbeit : ''
+    });
 
     const showHardError =
         state.error &&
         !(state.localDemoOnly && /403|Zugriff verweigert|Forbidden/i.test(String(state.error)));
 
     root.innerHTML = `
-    <div class="srdp-shell${teacherLike ? ' srdp-shell--lehrer' : ''}${staff ? ' srdp-shell--staff' : ''}">
-      <aside class="srdp-nav" aria-label="Navigation">
-        <div class="srdp-nav__brand">
-          <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
-          <div>
-            <strong>sRDP-Anmeldung</strong>
-            <span>${
-                state.role === 'schueler'
-                    ? 'Matura anmelden'
-                    : state.role === 'lehrer'
-                      ? 'Prüfungen'
-                      : 'Verwaltung'
-            }</span>
-          </div>
-        </div>
-        <nav class="srdp-nav__list">${navHtml}</nav>
-        ${roleBlock ? `<div class="srdp-nav__role">${roleBlock}</div>` : ''}
-      </aside>
+    <div class="srdp-shell${teacherLike ? ' srdp-shell--lehrer' : ''}${staff ? ' srdp-shell--staff' : ''} tool-shell-single">
       <div class="srdp-main">
         ${renderTop(state)}
-        ${
-            state.demoPersonaEmail
-                ? `<div class="srdp-alert srdp-alert--info" role="status">IT-Vorschau als <strong>${esc(
-                      state.demoPersonaName || 'Lehrkraft'
-                  )}</strong> (${esc(state.demoPersonaEmail)}). Angemeldet bleibt ${esc(
-                      state.accountEmail || 'IT'
-                  )}.</div>`
-                : ''
-        }
+        ${navHtml}
+        <div class="tool-workspace-context">
+          <div class="fr-nav__session" aria-label="Ansicht und Rolle">
+            <span class="fr-nav__role-label">Ansicht</span>
+            <span class="fr-chip is-active">${esc(
+                state.role === 'schueler'
+                    ? 'Schüler'
+                    : state.role === 'lehrer'
+                      ? 'Lehrkraft'
+                      : 'Admin'
+            )}</span>
+            ${
+                state.accountEmail
+                    ? `<span class="fr-nav__account-name">${esc(state.accountName || state.accountEmail)}</span>`
+                    : ''
+            }
+            ${state.localDemoOnly ? '<span class="fr-nav__hint">Demo lokal</span>' : ''}
+            ${roleBlock || ''}
+            ${
+                state.demoPersonaEmail
+                    ? `<span class="fr-nav__hint">IT-Vorschau als ${esc(
+                          state.demoPersonaName || 'Lehrkraft'
+                      )} (${esc(state.demoPersonaEmail)}) · Konto ${esc(state.accountEmail || 'IT')}</span>`
+                    : ''
+            }
+          </div>
+        </div>
         ${
             state.localDemoOnly && state.view === 'system'
                 ? '<div class="srdp-alert srdp-alert--info" role="status">Lokaler Demo-Modus – Anzeige ohne SharePoint (Freitag-Workshop).</div>'
@@ -1223,6 +1205,7 @@ export function renderApp(state, root) {
         </div>
       </div>
     </div>`;
+    bindToolViewNavigation(root);
 
     let host = document.getElementById('srdpDrawerHost');
     if (!host) {

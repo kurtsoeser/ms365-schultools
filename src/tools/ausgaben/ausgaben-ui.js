@@ -48,6 +48,10 @@ import {
     resolveAusgabenAdmin
 } from './ausgaben-entra-role.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'uebersicht', label: 'Übersicht', icon: 'bi-speedometer2' },
@@ -120,54 +124,55 @@ export function mountApp(root) {
             if (ADMIN_ONLY_VIEWS.has(ui.view)) ui.view = 'offen';
         }
         root.innerHTML =
-            '<div class="ag-shell">' +
-            renderNav() +
+            '<div class="ag-shell tool-shell-single">' +
             '<div class="ag-main">' +
+            renderNav() +
             renderMessage() +
             renderView() +
             '</div></div>';
         bind();
+        bindToolViewNavigation(root);
     }
 
     function renderNav() {
         const isAdm = admin();
         const role = getAusgabenAdminAccessCache();
-        const buttons = VIEWS.filter((v) => isAdm || !ADMIN_ONLY_VIEWS.has(v.id))
+        const views = VIEWS.filter((v) => isAdm || !ADMIN_ONLY_VIEWS.has(v.id))
             .map((v) => {
                 const label =
                     !isAdm && v.id === 'offen' ? 'Meine Ausgaben' : v.id === 'uebersicht' && !isAdm ? 'Hinweis' : v.label;
-                return (
-                    '<button type="button" class="ag-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-ag-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(label) +
-                    '</button>'
-                );
-            })
-            .join('');
+                return { ...v, label };
+            });
+        const nav = renderToolViewNavigation({
+            sections: [{ id: 'arbeit', items: views }],
+            activeView: ui.view,
+            dataViewAttribute: 'data-ag-view',
+            label: 'Ausgabenansichten',
+            prefix: 'aus',
+            primaryActionIds: isAdm ? ['ausgeben'] : [],
+            overflowViewIds: ['typen', 'einstellungen']
+        });
         return (
-            '<nav class="ag-nav" aria-label="Ausgaben">' +
-            '<div class="ag-nav__brand">' +
-            '<i class="bi bi-key" aria-hidden="true"></i>' +
-            '<div><strong>Ausgaben</strong><span>Zugang &amp; Inventar · P5</span></div>' +
-            '</div>' +
-            '<div class="ag-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="ag-nav__hint">Admin: Inventar/Ausgeben. Lehrkraft: eigene Empfänger-Vorgänge.' +
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy"><p class="tool-workspace-head__eyebrow">Betrieb &amp; Technik</p>' +
+            '<h2 class="tool-workspace-head__title">Ausgaben</h2>' +
+            '<p class="tool-workspace-head__lead">Inventar, Ausgaben und Retouren nachhalten.</p></div>' +
+            '<div class="tool-workspace-head__actions">' +
+            (isAdm
+                ? '<button type="button" class="fb-btn" data-ag-view="ausgeben"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Ausgeben</button>'
+                : '') +
+            '</div></header>' +
+            nav +
+            '<div class="tool-workspace-context"><div class="ag-nav__session"><span class="ag-nav__hint">Admin: Inventar/Ausgeben. Lehrkraft: eigene Empfänger-Vorgänge.' +
             (isAdm
                 ? ' · Admin' +
                   (role.demo ? ' (Demo)' : role.sources.length ? ' (' + esc(role.sources.join(', ')) + ')' : '')
                 : '') +
-            '</p>' +
+            '</span>' +
             (isAdm
-                ? '<div class="ag-nav__links"><a href="sharepoint-liste-ausgaben.html"><i class="bi bi-list-ul"></i> SharePoint-Paket</a></div>'
+                ? '<a class="btn btn-sm" href="sharepoint-liste-ausgaben.html"><i class="bi bi-list-ul"></i> SharePoint-Paket</a>'
                 : '') +
-            '</nav>'
+            '</div></div>'
         );
     }
 

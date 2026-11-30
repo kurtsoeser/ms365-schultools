@@ -54,6 +54,10 @@ import {
     showWzSystemChrome,
     wantsWzDemoFromUrl
 } from './wahlfach-zuteilung-state.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -217,7 +221,9 @@ export function mountApp(root) {
 
     function renderRolePage(inner) {
         root.innerHTML =
-            '<div class="wz-shell wz-shell--form"><div class="wz-main">' + inner + '</div></div>';
+            '<div class="wz-shell wz-shell--form tool-shell-single"><div class="wz-main">' +
+            inner +
+            '</div></div>';
     }
 
     function renderLehrerQuiet() {
@@ -331,42 +337,33 @@ export function mountApp(root) {
         }
         ui.view = ensureWzView(ui.view, { showSystem: showSystem() });
         const s = state();
+        const sections = navSectionsForWz({ showSystem: showSystem() });
         root.innerHTML =
-            '<div class="wz-shell">' +
-            renderNav(s) +
+            '<div class="wz-shell tool-shell-single">' +
             '<div class="wz-main">' +
+            renderWorkspaceHead(s) +
+            renderNav(sections) +
+            renderRoleContext(s) +
             renderSoftBars() +
             renderMessage() +
             (ui.loading ? '<p class="fb-sub">Lade …</p>' : '') +
             renderView(s) +
             '</div></div>';
         bind(s);
+        bindToolViewNavigation(root);
     }
 
-    function renderNav(s) {
-        const sections = navSectionsForWz({ showSystem: showSystem() });
-        const buttons = sections
-            .map((sec) => {
-                const head = sec.label
-                    ? '<span class="wz-nav__section-label">' + esc(sec.label) + '</span>'
-                    : '';
-                const items = (sec.items || [])
-                    .map(
-                        (v) =>
-                            '<button type="button" class="wz-nav__btn' +
-                            (ui.view === v.id ? ' is-active' : '') +
-                            '" data-wz-view="' +
-                            esc(v.id) +
-                            '"><i class="bi ' +
-                            esc(v.icon) +
-                            '" aria-hidden="true"></i><span class="wz-nav__btn-label">' +
-                            esc(v.label) +
-                            '</span></button>'
-                    )
-                    .join('');
-                return '<div class="wz-nav__section">' + head + items + '</div>';
-            })
-            .join('');
+    function renderNav(sections) {
+        return renderToolViewNavigation({
+            sections,
+            activeView: ui.view,
+            dataViewAttribute: 'data-wz-view',
+            label: 'Wahlfach-Zuteilungsansichten',
+            prefix: 'wz'
+        });
+    }
+
+    function renderRoleContext(s) {
         const accessHint =
             ui.access && ui.access.demo
                 ? 'IT-Vorschau (?demoRole=1).'
@@ -375,27 +372,18 @@ export function mountApp(root) {
                   : 'Schulleitung teilt manuell zu.';
         const phase = resolveWzPhase(s.runde);
         return (
-            '<aside class="wz-nav" aria-label="Wahlfach-Zuteilung">' +
-            '<div class="wz-nav__brand">' +
-            '<i class="bi bi-diagram-3" aria-hidden="true"></i>' +
-            '<div><strong>Wahlfach-Zuteilung</strong><span>' +
-            esc(phase.label) +
-            '</span></div>' +
-            '</div>' +
-            '<nav class="wz-nav__list">' +
-            buttons +
-            '</nav>' +
-            '<div class="wz-nav__role">' +
-            '<span class="wz-nav__role-label">Zugang</span>' +
-            '<p class="wz-nav__hint">' +
+            '<div class="tool-workspace-context"><div class="fr-nav__session" aria-label="Zugang">' +
+            '<span class="wz-nav__role-label fr-nav__role-label">Zugang</span>' +
+            '<span class="wz-nav__hint fr-nav__hint">' +
             esc(accessHint) +
-            '</p>' +
-            '<div class="wz-nav__links">' +
+            '</span><span class="fr-chip is-active">' +
+            esc(phase.label) +
+            '</span><div class="wz-nav__links">' +
             '<a href="wahlfach-anmeldung.html"><i class="bi bi-pencil-square"></i> Schüler-Formular</a>' +
             (showSystem()
                 ? '<a href="sharepoint-liste-wahlfach.html"><i class="bi bi-list-ul"></i> Listen (IT)</a>'
                 : '') +
-            '</div></div></aside>'
+            '</div></div></div>'
         );
     }
 
@@ -423,16 +411,26 @@ export function mountApp(root) {
         return '<p class="wz-msg ' + cls + '" role="status">' + esc(ui.message.text) + '</p>';
     }
 
-    function renderNextAction(s) {
+    function renderWorkspaceHead(s) {
         const hint = resolveWzActionHint(s);
-        if (!hint || hint.ctaView === ui.view) return '';
+        const phase = resolveWzPhase(s.runde);
         return (
-            '<div class="fb-actions-row">' +
-            '<button type="button" class="fb-btn" data-wz-view="' +
-            esc(hint.ctaView) +
-            '">' +
-            esc(hint.ctaLabel) +
-            '</button></div>'
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy">' +
+            '<p class="tool-workspace-head__eyebrow">Wahlfach-Zuteilung</p>' +
+            '<h2 class="tool-workspace-head__title">' +
+            esc(ui.view === 'system' ? 'Systemadministration' : 'Wahlfach-Zuteilung') +
+            '</h2><p class="tool-workspace-head__lead">' +
+            esc(hint ? hint.text : phase.label) +
+            '</p></div><div class="tool-workspace-head__actions">' +
+            (hint && hint.ctaView !== ui.view
+                ? '<button type="button" class="fb-btn" data-wz-view="' +
+                  esc(hint.ctaView) +
+                  '">' +
+                  esc(hint.ctaLabel) +
+                  '</button>'
+                : '') +
+            '</div></header>'
         );
     }
 
@@ -487,7 +485,6 @@ export function mountApp(root) {
             kpi(zugeteilt, 'Zugeteilt') +
             kpi(ueber, 'Überbuchungen') +
             '</div>' +
-            renderNextAction(s) +
             (r
                 ? '<p class="wz-round-line"><strong>' +
                   esc(r.titel) +
@@ -1245,7 +1242,7 @@ export function mountApp(root) {
     }
 
     root.innerHTML =
-        '<div class="wz-shell wz-shell--form"><div class="wz-main"><p class="wz-nav__hint">Prüfe Zugang …</p></div></div>';
+        '<div class="wz-shell wz-shell--form tool-shell-single"><div class="wz-main"><p class="wz-nav__hint">Prüfe Zugang …</p></div></div>';
 
     /** @type {{ ok: boolean, reason: string, source: string }|null} */
     let direktionKnown = null;

@@ -63,6 +63,10 @@ import {
     resolveKrankmeldungRoles
 } from './krankmeldung-entra-role.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 const VIEWS = [
     { id: 'inbox', label: 'Inbox', icon: 'bi-inbox' },
@@ -248,50 +252,70 @@ export function mountApp(root) {
     function render() {
         if (ui.view === 'einstellungen' && !admin()) ui.view = 'inbox';
         root.innerHTML =
-            '<div class="km-shell">' +
-            renderNav() +
+            '<div class="km-shell tool-shell-single">' +
             '<div class="km-main">' +
+            renderWorkspaceHead() +
+            renderNav() +
+            renderWorkspaceContext() +
             renderMessage() +
-            (ui.view === 'inbox' ? statusCard() : '') +
             renderView() +
             '</div></div>';
         bind();
     }
 
+    function renderWorkspaceHead() {
+        const titles = {
+            inbox: 'Inbox',
+            neu: 'Krankmeldung erfassen',
+            einstellungen: 'Systemadministration'
+        };
+        return (
+            '<header class="tool-workspace-head">' +
+            '<div class="tool-workspace-head__copy">' +
+            '<p class="tool-workspace-head__eyebrow">Krankmeldung</p>' +
+            '<h2 class="tool-workspace-head__title">' +
+            esc(titles[ui.view] || 'Krankmeldungen') +
+            '</h2>' +
+            '<p class="tool-workspace-head__lead">Elternmeldungen nach Tag, Woche und Klasse bearbeiten.</p>' +
+            '</div>' +
+            (ui.view !== 'neu'
+                ? '<div class="tool-workspace-head__actions"><button type="button" class="btn btn-success fb-btn" data-km-view="neu"><i class="bi bi-plus-circle" aria-hidden="true"></i> Manuell melden</button></div>'
+                : '') +
+            '</header>'
+        );
+    }
+
     function renderNav() {
         const isAdm = admin();
-        const buttons = VIEWS.filter((v) => isAdm || v.id !== 'einstellungen')
-            .map(
-                (v) =>
-                    '<button type="button" class="km-nav__btn' +
-                    (ui.view === v.id ? ' is-active' : '') +
-                    '" data-km-view="' +
-                    esc(v.id) +
-                    '"><i class="bi ' +
-                    esc(v.icon) +
-                    '" aria-hidden="true"></i>' +
-                    esc(v.label) +
-                    '</button>'
-            )
-            .join('');
+        const items = VIEWS.filter((v) => isAdm || v.id !== 'einstellungen');
+        return renderToolViewNavigation({
+            sections: [
+                { id: 'main', label: 'Arbeitsbereich', items: items.filter((v) => v.id !== 'einstellungen') },
+                { id: 'system', label: 'Administration', items: items.filter((v) => v.id === 'einstellungen') }
+            ],
+            activeView: ui.view,
+            dataViewAttribute: 'data-km-view',
+            label: 'Krankmeldungsansichten',
+            prefix: 'km',
+            primaryActionIds: ['neu']
+        });
+    }
+
+    function renderWorkspaceContext() {
+        const isAdm = admin();
         return (
-            '<nav class="km-nav" aria-label="Krankmeldung">' +
-            '<div class="km-nav__brand">' +
-            '<i class="bi bi-thermometer-half" aria-hidden="true"></i>' +
-            '<div><strong>Krankmeldung</strong><span>Eltern &amp; Ablauf · P3</span></div>' +
-            '</div>' +
-            '<div class="km-nav__list">' +
-            buttons +
-            '</div>' +
-            '<p class="km-nav__hint">Eltern wählen die Klasse im öffentlichen Formular. Inbox nach Tag, Woche und Klasse. Admin = Sekretariat/Schulleitung (Entra).</p>' +
-            '<div class="km-nav__links">' +
+            '<div class="tool-workspace-context">' +
+            (ui.view === 'inbox' ? statusCard() : '') +
+            '<div class="fr-nav__session">' +
+            '<p class="fr-nav__hint">Eltern wählen die Klasse im öffentlichen Formular. Inbox nach Tag, Woche und Klasse. Admin = Sekretariat/Schulleitung (Entra).</p>' +
+            '<div class="ms-sys-links">' +
             '<a href="' +
             esc(buildPublicFormUrl()) +
             '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Öffentliches Formular</a>' +
             (isAdm
                 ? '<a href="sharepoint-liste-krankmeldung.html" data-ms365-frontend-it-only><i class="bi bi-list-ul"></i> SharePoint-Liste</a>'
                 : '') +
-            '</div></nav>'
+            '</div></div></div>'
         );
     }
 
@@ -802,6 +826,7 @@ export function mountApp(root) {
     }
 
     function bind() {
+        bindToolViewNavigation(root);
         bindSystemTabClicks(root, {
             dataAttr: 'data-km-sys-tab',
             onSelect: (tab) => {

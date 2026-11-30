@@ -79,4 +79,29 @@ describe('tool-view-navigation', () => {
             expect(source).not.toContain('<aside class="fr-nav"');
         }
     });
+
+    it('alle Phase-5-Werkzeuge verwenden das gemeinsame Single-Shell-Muster', () => {
+        const paths = [
+            '../src/tools/schularbeiten-planer/schularbeiten-planer-ui.js',
+            '../src/tools/schulaktivitaeten-planer/schulaktivitaeten-planer-ui.js',
+            '../src/tools/projektwochen/projektwochen-ui.js',
+            '../src/tools/srdp-anmeldung/srdp-anmeldung-ui.js',
+            '../src/tools/wahlfach-zuteilung/wahlfach-zuteilung-ui.js',
+            '../src/tools/einsammler/einsammler-ui.js',
+            '../src/tools/elternbrief/elternbrief-ui.js',
+            '../src/tools/krankmeldung/krankmeldung-ui.js',
+            '../src/tools/kollegium-umfragen/kollegium-umfragen-ui.js',
+            '../src/tools/termine-hub/termine-hub-ui.js',
+            '../src/tools/aufgaben/aufgaben-ui.js',
+            '../src/tools/technik-meldungen/technik-meldungen-ui.js',
+            '../src/tools/raumplan/raumplan-ui.js',
+            '../src/tools/ausgaben/ausgaben-ui.js',
+            '../src/tools/teams-antrag/teams-antrag-ui.js'
+        ];
+        for (const path of paths) {
+            const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+            expect(source, path).toContain('tool-shell-single');
+            expect(source, path).toContain('renderToolViewNavigation');
+        }
+    });
 });

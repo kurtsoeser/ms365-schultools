@@ -147,7 +147,9 @@
 }
 
 .tool-workspace-context .fr-nav__session,
-.tool-workspace-context .fr-nav__role {
+.tool-workspace-context .fr-nav__role,
+.tool-workspace-context .ag-nav__session,
+.tool-workspace-context .ta-nav__session {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -164,6 +166,11 @@
 .tool-workspace-context .fr-nav__session-role-label {
     margin: 0;
     opacity: 0.75;
+}
+
+.tool-workspace-context .ag-nav__hint,
+.tool-workspace-context .ag-nav__links {
+    margin: 0;
 }
 
 .tool-workspace-context .fr-nav__role-btns {
@@ -186,14 +193,14 @@
     border-color: color-mix(in srgb, var(--brand1) 35%, var(--border));
 }
 
-.fr-shell.tool-shell-single,
-body.app-shell-chrome .fr-shell.tool-shell-single,
-body.portal-workspace-shell .fr-shell.tool-shell-single,
-body.it-workspace-shell .fr-shell.tool-shell-single {
+.tool-shell-single,
+body.app-shell-chrome .tool-shell-single,
+body.portal-workspace-shell .tool-shell-single,
+body.it-workspace-shell .tool-shell-single {
     grid-template-columns: minmax(0, 1fr) !important;
 }
 
-.tool-shell-single > .fr-main {
+.tool-shell-single > [class$='-main'] {
     width: 100%;
     min-width: 0;
 }

@@ -41,6 +41,10 @@ import {
 import { attendeesForEmail, countPendingBookingsSync } from './projektwochen-bookings-logic.js';
 import { formatPwSpoSyncLine } from './projektwochen-sync.js';
 import { renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function occupancyLabel(state, angebot) {
     const sid = String((angebot && angebot.bookingsServiceId) || '').trim();
@@ -290,62 +294,54 @@ function renderNav(state) {
         state.role === 'admin'
             ? (state.items || []).filter((a) => a && a.status === 'beantragt').length
             : 0;
-    const navHtml = sections
-        .map((sec) => {
-            const label = sec.label
-                ? '<span class="pw-nav__section-label">' + esc(sec.label) + '</span>'
-                : '';
-            const btns = (sec.items || [])
-                .map((v) => {
-                    let badge = '';
-                    if (v.id === 'admin' && openQueue) {
-                        badge = '<span class="pw-nav__badge">' + openQueue + '</span>';
-                    } else if (v.id === 'bookings' && pendingSync) {
-                        badge = '<span class="pw-nav__badge">' + pendingSync + '</span>';
-                    }
-                    const onCatalog =
-                        v.id === 'plan' &&
-                        (state.view === 'plan' ||
-                            state.view === 'kalender' ||
-                            state.view === 'liste' ||
-                            state.view === 'neu');
-                    return (
-                        '<button type="button" class="pw-nav__btn' +
-                        (state.view === v.id || onCatalog ? ' is-active' : '') +
-                        (v.id === 'neu' ? ' pw-nav__btn--cta' : '') +
-                        '" data-pw-view="' +
-                        esc(v.id) +
-                        '"><i class="bi ' +
-                        esc(v.icon) +
-                        '" aria-hidden="true"></i><span class="pw-nav__btn-label">' +
-                        esc(v.label) +
-                        '</span>' +
-                        badge +
-                        '</button>'
-                    );
-                })
-                .join('');
-            return '<div class="pw-nav__section">' + label + btns + '</div>';
-        })
-        .join('');
+    const activeView =
+        state.view === 'kalender' || state.view === 'liste' || state.view === 'neu'
+            ? 'plan'
+            : state.view;
+    return renderToolViewNavigation({
+        sections,
+        activeView,
+        dataViewAttribute: 'data-pw-view',
+        label: 'Projektwochen-Ansichten',
+        prefix: 'pw',
+        primaryActionIds: ['neu'],
+        overflowSectionIds: ['bookings'],
+        badgeForView: (view) => {
+            if (view.id === 'admin' && openQueue) return openQueue;
+            if (view.id === 'bookings' && pendingSync) return pendingSync;
+            return '';
+        }
+    });
+}
+
+function renderRoleContext(state) {
     const demoRoleUi = isPwDemoRoleUiEnabled(state.entraGroupsConfigured, state.demoRoleOverride);
     const switchable = demoRoleUi ? PW_ROLE_ORDER : sortPwRoles(state.planerRoles || []);
     const showRoleSwitcher = canUsePwRoleSwitcher(state.planerRoles || [], demoRoleUi);
     const roleLabels = { lehrer: 'Lehrer', admin: 'Admin', schueler: 'Schüler' };
-    const brandSub =
-        state.role === 'admin'
-            ? 'Freigabe &amp; Bookings'
-            : state.role === 'schueler'
-              ? 'Plan lesen'
-              : 'Angebote planen';
-    const rolesHtml = showRoleSwitcher
+    const syncSrc = state.spoSync && state.spoSync.source;
+    const connection =
+        state.localDemoOnly || syncSrc === 'demo'
+            ? 'Demo lokal'
+            : state.ctx || syncSrc === 'live'
+              ? 'SPO live'
+              : state.siteUrl
+                ? 'Site hinterlegt'
+                : 'Nicht verbunden';
+    const sessionInfo =
+        '<span class="fr-nav__account-name">' +
+        esc(state.accountName || state.accountEmail || connection) +
+        '</span><span class="fr-nav__hint">' +
+        esc(connection) +
+        '</span>';
+    return showRoleSwitcher
         ? '<span class="pw-nav__roles-label">Rolle' +
           (demoRoleUi ? ' (Vorschau)' : '') +
           '</span><div class="pw-chips">' +
           switchable
               .map((r) => {
                   return (
-                      '<button type="button" class="pw-chip' +
+                      '<button type="button" class="pw-chip fr-chip' +
                       (state.role === r ? ' is-active' : '') +
                       '" data-pw-role="' +
                       r +
@@ -355,26 +351,15 @@ function renderNav(state) {
                   );
               })
               .join('') +
-          '</div>'
+          '</div>' +
+          sessionInfo
         : '<span class="pw-nav__roles-label">Rolle</span><p class="pw-nav__hint"><span class="pw-chip is-active">' +
           (roleLabels[state.role] || state.role) +
           '</span></p>' +
+          sessionInfo +
           (state.planerAccessDenied
               ? '<p class="pw-nav__hint">' + esc(String(state.roleHint || 'Kein Zugang.')) + '</p>'
               : '');
-    return (
-        '<aside class="pw-nav" aria-label="Navigation">' +
-        '<div class="pw-nav__brand"><i class="bi bi-calendar2-week" aria-hidden="true"></i><div><strong>Projektwochen</strong><span>' +
-        brandSub +
-        '</span></div></div>' +
-        '<nav class="pw-nav__list">' +
-        navHtml +
-        '</nav>' +
-        '<div class="pw-nav__roles">' +
-        rolesHtml +
-        '</div>' +
-        '</aside>'
-    );
 }
 
 function deDate(iso) {
@@ -418,29 +403,30 @@ function renderTop(state) {
         (range && aktionen.length < 2 ? '<span class="pw-weekline__range">' + esc(range) + '</span>' : '') +
         (aktion ? statusBadge(aktion.status) : '') +
         '</div>';
-    const syncSrc = state.spoSync && state.spoSync.source;
-    const conn =
-        state.localDemoOnly || syncSrc === 'demo'
-            ? '<span class="fb-pill">Demo lokal</span>'
-            : state.ctx || syncSrc === 'live'
-              ? '<span class="fb-pill fb-pill--ok">SPO live</span>'
-              : state.siteUrl
-                ? '<span class="fb-pill fb-pill--warn">Site hinterlegt</span>'
-                : '<span class="fb-pill">Nicht verbunden</span>';
     const adminHint =
         state.role === 'admin' && !state.bootstrapped
             ? '<button type="button" class="fb-btn fb-btn--ghost" data-pw-view="einstellungen"><i class="bi bi-gear" aria-hidden="true"></i>Systemadministration</button>'
             : state.role === 'admin'
               ? '<button type="button" class="fb-btn fb-btn--ghost" id="pwBtnReload" title="Daten neu laden"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>Aktualisieren</button>'
               : '';
+    const home = state.view === 'dashboard' ? dashboardHomeModel(state) : null;
+    const primaryAction =
+        home && home.primary
+            ? '<button type="button" class="fb-btn" data-pw-view="' +
+              esc(home.primary.view) +
+              '">' +
+              esc(home.primary.label) +
+              '</button>'
+            : '';
     return (
-        '<div class="pw-top">' +
-        '<div class="pw-top__aktion">' +
+        '<div class="pw-top tool-workspace-head">' +
+        '<div class="pw-top__aktion tool-workspace-head__copy">' +
+        '<p class="tool-workspace-head__eyebrow">Projektwochen</p>' +
         '<div class="pw-top__aktion-row">' +
         aktionLabel +
-        '<div class="pw-top__actions">' +
-        conn +
+        '<div class="pw-top__actions tool-workspace-head__actions">' +
         adminHint +
+        primaryAction +
         '</div></div>' +
         (state.roleHint && state.view === 'einstellungen'
             ? '<div class="pw-alert pw-alert--warn">' + esc(state.roleHint) + '</div>'
@@ -537,7 +523,7 @@ function renderDashboard(state) {
         '<p class="fb-sub pw-view__sub">' +
         esc(home.sub) +
         '</p>' +
-        homeAction(home) +
+        homeAction(home.primary ? { ghost: null } : home) +
         '</div></header>' +
         renderDashboardAttention(state) +
         '</section>'
@@ -1993,7 +1979,7 @@ function renderView(state) {
 export function renderApp(state, root) {
     if (state.loading) {
         root.innerHTML =
-            '<div class="pw-shell"><div class="pw-loading">Lade Daten …</div></div>';
+            '<div class="pw-shell tool-shell-single"><div class="pw-loading">Lade Daten …</div></div>';
         return;
     }
     const roleMod =
@@ -2005,13 +1991,17 @@ export function renderApp(state, root) {
     root.innerHTML =
         '<div class="pw-shell' +
         roleMod +
-        '">' +
-        renderNav(state) +
+        ' tool-shell-single">' +
         '<div class="pw-main">' +
         renderTop(state) +
+        renderNav(state) +
+        '<div class="tool-workspace-context"><div class="fr-nav__role" aria-label="Ansicht und Rolle">' +
+        renderRoleContext(state) +
+        '</div></div>' +
         '<div id="pwView">' +
         renderView(state) +
         '</div></div></div>';
+    bindToolViewNavigation(root);
 }
 
 export function readFiltersFromDom(prev) {
