@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +11,32 @@ function read(rel) {
 }
 
 describe('Eine globale Menüleiste', () => {
+    it('bindet die zentrale Shell auf jeder lokalen App-HTML-Seite ein', () => {
+        const roots = [projectRoot, join(projectRoot, 'tools'), join(projectRoot, 'tools', 'archiv')];
+        const exemptions = new Set([
+            'welcome.html',
+            'elternbrief-lesen.html',
+            'einsammler-antwort.html',
+            'kollegium-umfragen-antwort.html',
+            'krankmeldung-formular.html',
+            'schueler-stammdaten-formular.html',
+            'schueler-stammdaten-portal.html',
+            'schulsprecherwahl-stimme.html'
+        ]);
+        const landing = new Set(['landing']);
+
+        roots.forEach((dir) => {
+            readdirSync(dir, { withFileTypes: true })
+                .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
+                .forEach((entry) => {
+                    if (exemptions.has(entry.name) || landing.has(entry.name)) return;
+                    const html = readFileSync(join(dir, entry.name), 'utf8');
+                    if (/http-equiv=["']refresh["']/i.test(html)) return;
+                    expect(html, join(dir, entry.name)).toContain('pin-gate.js');
+                });
+        });
+    });
+
     it('lädt Auth-Konfiguration und Konto-Menü als Shell-Fallback', () => {
         const gate = read('src/shared/pin-gate.js');
         expect(gate).toContain('ensureGlobalAuthShell');
@@ -72,5 +99,16 @@ describe('Eine globale Menüleiste', () => {
         expect(css).toContain('.ms365-auth-menu__ctx');
         expect(css).toContain('.header .toolbar:not(:has(a[href], button, input, select, textarea))');
         expect(css).not.toContain('.ms365-context-bar');
+        const shell = read('src/shared/shell-fluent.css');
+        expect(shell).toContain(
+            'body.app-shell-chrome .dash-compact-header__actions #ms365AuthMenu'
+        );
+        expect(shell).toContain(
+            'body.app-shell-chrome .dash-compact-header__actions #ms365AuthDropdown'
+        );
+        expect(shell).toContain('position: relative !important;');
+        expect(shell).not.toContain(
+            'body.app-shell-chrome #ms365AuthMenu,\nbody.app-shell-chrome .ms365-auth-menu:not([hidden])'
+        );
     });
 });
