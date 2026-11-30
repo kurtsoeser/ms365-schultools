@@ -36,6 +36,12 @@ import {
     unmountItWorkspaceStammdatenEmbed
 } from './it-workspace-stammdaten-embed.js';
 import { parseRegisterHash } from './stammdaten-register-mode.js';
+import {
+    createWorkspaceNavigationRail,
+    ensureWorkspaceNavigationStylesheet,
+    mountWorkspaceNavigationDrawer,
+    unmountWorkspaceNavigationDrawer
+} from './workspace-navigation-shell.js';
 
 /** @type {ReturnType<typeof setTimeout>|0} */
 let mainSkelSafetyTimer = 0;
@@ -797,6 +803,9 @@ export function unmountItWorkspaceShell() {
     if (typeof document === 'undefined' || !document.body) return false;
     const shell = document.getElementById('itWorkspaceShell');
     if (shell) {
+        unmountWorkspaceNavigationDrawer(
+            /** @type {HTMLElement|null} */ (shell.querySelector('.workspace-navigation'))
+        );
         const main = shell.querySelector('#itWorkspaceMain');
         const parent = shell.parentElement;
         if (main && parent) {
@@ -873,6 +882,7 @@ export function mountItWorkspaceShell() {
     ensureShellStylesheet();
 
     const inTools = /\/tools\//i.test(String(location.pathname || ''));
+    ensureWorkspaceNavigationStylesheet(inTools);
     const current = currentPageHref();
     const hashTask = DASHBOARD_HASH_TASK[String(location.hash || '').replace(/^#/, '').trim()] || '';
     const activeTaskId =
@@ -882,20 +892,23 @@ export function mountItWorkspaceShell() {
     const shell = document.createElement('div');
     shell.id = 'itWorkspaceShell';
     shell.className = 'it-workspace-shell';
-    shell.innerHTML =
-        '<aside class="it-workspace-shell__rail" aria-label="IT-Bereiche">' +
-        '<div class="it-workspace-shell__brand">' +
-        '<a class="it-workspace-shell__home" href="' +
-        appRootHref(resolveWorkspaceHrefForPage('index.html', inTools)) +
-        '"><i class="bi bi-grid-1x2" aria-hidden="true"></i><span>IT-Übersicht</span></a>' +
-        '</div>' +
-        '<nav class="it-workspace-shell__nav" id="itWorkspaceNav"></nav>' +
-        '</aside>' +
-        '<div class="it-workspace-shell__main" id="itWorkspaceMain"></div>';
-
-    const nav = shell.querySelector('#itWorkspaceNav');
-    const main = shell.querySelector('#itWorkspaceMain');
-    const homeLink = shell.querySelector('.it-workspace-shell__home');
+    const workspaceNav = createWorkspaceNavigationRail({
+        prefix: 'it-workspace-shell',
+        id: 'itWorkspaceRail',
+        navId: 'itWorkspaceNav',
+        ariaLabel: 'IT-Bereiche',
+        navAriaLabel: 'IT-Arbeitsbereiche',
+        homeHref: appRootHref(resolveWorkspaceHrefForPage('index.html', inTools)),
+        homeLabel: 'IT-Übersicht'
+    });
+    const rail = workspaceNav.rail;
+    const nav = workspaceNav.nav;
+    const homeLink = workspaceNav.home;
+    const main = document.createElement('div');
+    main.id = 'itWorkspaceMain';
+    main.className = 'it-workspace-shell__main';
+    shell.appendChild(rail);
+    shell.appendChild(main);
     if (homeLink) {
         homeLink.addEventListener('click', function (ev) {
             if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
@@ -1072,6 +1085,10 @@ export function mountItWorkspaceShell() {
     main.appendChild(container);
 
     document.body.classList.add('it-workspace-shell', 'app-shell-chrome');
+    mountWorkspaceNavigationDrawer(rail, {
+        label: 'IT-Navigation',
+        closeOnSelector: '.it-workspace-shell__subitem'
+    });
     try {
         if (typeof window.ms365ClearItShellSkeleton === 'function') {
             window.ms365ClearItShellSkeleton();

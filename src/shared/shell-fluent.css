@@ -119,6 +119,11 @@ body.app-shell-chrome [class$='-nav__btn']:hover {
     background: var(--planner-nav-hover);
 }
 
+body.page-dashboard.app-shell-chrome {
+    --workspace-nav-toggle-top: 64px;
+    --workspace-nav-drawer-top: 56px;
+}
+
 body.page-dashboard.app-shell-chrome .dash-portal-shell {
     grid-template-columns: 260px minmax(0, 1fr);
     gap: 0;

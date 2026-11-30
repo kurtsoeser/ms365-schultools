@@ -17,6 +17,12 @@ import {
     portalShellViewOrder,
     resolvePortalWorkspaceView
 } from './portal-workspace-nav.js';
+import {
+    createWorkspaceNavigationRail,
+    ensureWorkspaceNavigationStylesheet,
+    mountWorkspaceNavigationDrawer,
+    unmountWorkspaceNavigationDrawer
+} from './workspace-navigation-shell.js';
 
 const SHELL_CSS_HREF = 'src/shared/portal-workspace-shell.css?v=1';
 const PERSONA_CACHE_KEY = 'ms365-dashboard-persona-cache-v2';
@@ -171,6 +177,7 @@ export function unmountPortalWorkspaceShell() {
     if (typeof document === 'undefined' || !document.body) return false;
     const rail = document.getElementById('portalWorkspaceRail');
     const context = document.getElementById('portalWorkspaceContext');
+    unmountWorkspaceNavigationDrawer(rail);
     if (rail) rail.remove();
     if (context) context.remove();
     document.body.classList.remove('portal-workspace-shell');
@@ -354,6 +361,7 @@ export function mountPortalWorkspaceShell() {
     ensureShellStylesheet();
 
     const inTools = /\/tools\//i.test(String(location.pathname || ''));
+    ensureWorkspaceNavigationStylesheet(inTools);
     const container =
         document.querySelector('body > .container.page-card') ||
         document.querySelector('body > .container') ||
@@ -361,38 +369,26 @@ export function mountPortalWorkspaceShell() {
         document.querySelector('.container');
     if (!container) return false;
 
-    const rail = document.createElement('aside');
-    rail.id = 'portalWorkspaceRail';
-    rail.className = 'portal-workspace-shell__rail';
+    const workspaceNav = createWorkspaceNavigationRail({
+        prefix: 'portal-workspace-shell',
+        id: 'portalWorkspaceRail',
+        navId: 'portalWorkspaceNav',
+        ariaLabel: 'Portal-Menü',
+        navAriaLabel: 'Portal-Bereiche',
+        homeHref: indexHref(inTools),
+        homeLabel: 'Portal'
+    });
+    const rail = workspaceNav.rail;
+    const home = workspaceNav.home;
+    const nav = workspaceNav.nav;
     rail.setAttribute('data-portal-view', picked.view);
-    rail.setAttribute('aria-label', 'Portal-Menü');
-
-    const brand = document.createElement('div');
-    brand.className = 'portal-workspace-shell__brand';
-    const home = document.createElement('a');
-    home.className = 'portal-workspace-shell__home';
-    home.href = indexHref(inTools);
-    const homeIcon = document.createElement('i');
-    homeIcon.className = 'bi bi-grid-1x2';
-    homeIcon.setAttribute('aria-hidden', 'true');
-    const homeLabel = document.createElement('span');
-    homeLabel.textContent = 'Portal';
-    home.appendChild(homeIcon);
-    home.appendChild(homeLabel);
     home.addEventListener('click', function () {
         rememberPortalSection('home');
     });
-    brand.appendChild(home);
-    rail.appendChild(brand);
-
-    const nav = document.createElement('nav');
-    nav.className = 'portal-workspace-shell__nav';
-    nav.setAttribute('aria-label', 'Portal-Bereiche');
     picked.tree.forEach(function (node) {
         const isActive = !!(picked.loc.section && node.id === picked.loc.section.id);
         appendGroup(nav, node, isActive, inTools, picked.loc);
     });
-    rail.appendChild(nav);
 
     const context = buildContextBar(picked.loc, inTools);
     const header = container.querySelector(':scope > .header');
@@ -406,6 +402,10 @@ export function mountPortalWorkspaceShell() {
     }
 
     document.body.classList.add('portal-workspace-shell', 'app-shell-chrome');
+    mountWorkspaceNavigationDrawer(rail, {
+        label: 'Portal-Navigation',
+        closeOnSelector: '.portal-workspace-shell__subitem'
+    });
     hideDashboardBackLinks();
     return true;
 }

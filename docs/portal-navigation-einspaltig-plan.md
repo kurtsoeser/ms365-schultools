@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 2 abgeschlossen – Phase 3 noch nicht begonnen
+**Status:** Phase 3 abgeschlossen – Phase 4 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -655,7 +655,9 @@ Schul-IT kann die eine Portal-Spalte ohne Code vorbereiten. Die Vorschau und die
 
 ---
 
-### Phase 3 – Gemeinsame eine Leiste
+### Phase 3 – Gemeinsame eine Leiste ✅
+
+**Stand:** 2026-11-30 umgesetzt
 
 **Aufgaben**
 
@@ -668,6 +670,44 @@ Schul-IT kann die eine Portal-Spalte ohne Code vorbereiten. Die Vorschau und die
 **Abnahmekriterium**
 
 Eine Werkzeugseite enthält nur noch **eine globale Navigation**. IT- und Portal-Modus verwenden dieselbe Shell-Struktur.
+
+#### Phase-3-Ergebnis
+
+Umgesetzt in:
+
+- `src/shared/workspace-navigation-shell.js`
+- `src/shared/workspace-navigation-shell.css`
+- `src/shared/portal-workspace-shell.js`
+- `src/shared/portal-workspace-shell.css`
+- `src/shared/it-workspace-shell.js`
+- `src/shared/dashboard-audience-ui.js`
+- `src/shared/shell-fluent.css`
+- `tests/workspace-navigation-shell.test.mjs`
+
+Portal-Startseite, Portal-Werkzeugseiten und IT-Arbeitsfläche verwenden jetzt:
+
+- dieselbe gemeinsame Rail-Struktur
+- dieselben Klassen für Brand, Home-Link und Navigation
+- denselben mobilen Drawer ab 900 Pixel
+- gemeinsamen Menü-Button, Schließen-Button und Backdrop
+- Escape-Schließen und Fokusumschaltung innerhalb des offenen Drawers
+- automatisches Zurückschalten auf die dauerhafte Leiste bei breiten Viewports
+- einheitliche `aria-controls`, `aria-expanded`, `aria-modal` und Fokuswiederherstellung
+
+Die bestehenden Portal- und IT-Navigationsbäume, Soft-Navigation und Routing-Regeln blieben fachlich unverändert.
+
+Phase 3 entfernt **nur die globale Shell-Doppelung**. Eine werkzeugspezifische zweite Sidebar wie bei Freistellungen bleibt in dieser Phase noch sichtbar und wird bewusst in Phase 4 migriert.
+
+**Verifikation**
+
+- 37 Shell-/Routingtests in der Kernprüfung grün
+- IT-Drawer bei 390 Pixel: geöffnet als `dialog`, `aria-modal=true`, kein Überlauf
+- Portal-Drawer auf Freistellungsseite bei 390 Pixel: geöffnet und fokussierbar, kein Überlauf
+- ab 1200 Pixel: Drawer deaktiviert, dieselbe Leiste wieder dauerhaft sichtbar
+
+**Abnahmekriterium erfüllt**
+
+Portal- und IT-Modus verwenden dieselbe globale Shell-Komponente. Die werkzeuginterne Navigation ist unverändert und damit eindeutig als Phase-4-Arbeit abgegrenzt.
 
 ---
 

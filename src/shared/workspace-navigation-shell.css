@@ -1,0 +1,111 @@
+/* Gemeinsame Portal-/IT-Navigation; Shell-spezifische CSS bleibt für Größe und Routing zuständig. */
+
+.workspace-navigation__brand {
+    position: relative;
+}
+
+.workspace-navigation__nav {
+    min-width: 0;
+}
+
+.workspace-navigation__toggle,
+.workspace-navigation__close,
+.workspace-navigation__backdrop {
+    font: inherit;
+}
+
+.workspace-navigation__toggle,
+.workspace-navigation__close,
+.workspace-navigation__backdrop {
+    display: none;
+}
+
+.workspace-navigation__close {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--heading);
+    cursor: pointer;
+}
+
+.workspace-navigation__close:hover {
+    background: color-mix(in srgb, var(--heading) 7%, transparent);
+}
+
+@media (max-width: 900px) {
+    .workspace-navigation__toggle {
+        position: fixed;
+        top: var(--workspace-nav-toggle-top, 10px);
+        left: 10px;
+        z-index: 72;
+        min-height: 38px;
+        padding: 8px 11px;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--card);
+        color: var(--heading);
+        box-shadow: 0 6px 18px color-mix(in srgb, #000 16%, transparent);
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .workspace-navigation__toggle:not([hidden]) {
+        display: inline-flex;
+    }
+
+    .workspace-navigation__backdrop:not([hidden]) {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 69;
+        border: 0;
+        background: color-mix(in srgb, #000 42%, transparent);
+    }
+
+    .workspace-navigation.is-drawer {
+        position: fixed !important;
+        inset: var(--workspace-nav-drawer-top, 0) auto 0 0 !important;
+        z-index: 70;
+        width: min(86vw, 19rem) !important;
+        height: calc(100dvh - var(--workspace-nav-drawer-top, 0px)) !important;
+        max-height: none !important;
+        overflow: auto;
+        box-shadow: 14px 0 34px color-mix(in srgb, #000 24%, transparent);
+        transform: translateX(-104%);
+        visibility: hidden;
+        transition:
+            transform 160ms ease,
+            visibility 160ms step-end;
+    }
+
+    .workspace-navigation.is-drawer.is-open {
+        transform: translateX(0);
+        visibility: visible;
+        transition:
+            transform 160ms ease,
+            visibility 0s;
+    }
+
+    .workspace-navigation.is-drawer .workspace-navigation__close:not([hidden]) {
+        display: inline-flex;
+    }
+
+    body.workspace-navigation-drawer-open {
+        overflow: hidden;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-navigation.is-drawer {
+        transition: none !important;
+    }
+}

@@ -52,6 +52,11 @@ import {
     PORTAL_SECTION_NAV_KEY
 } from './portal-workspace-nav.js';
 import { mountPortalBriefing } from './portal-briefing-ui.js';
+import {
+    ensureWorkspaceNavigationStylesheet,
+    mountWorkspaceNavigationDrawer,
+    unmountWorkspaceNavigationDrawer
+} from './workspace-navigation-shell.js';
 
 /** @type {import('./dashboard-layout-mode.js').DashboardLayoutMode} */
 let layoutMode = readItShellChoice() === 'full' ? 'full' : 'preview-lehrer';
@@ -679,6 +684,9 @@ function bindPortalShellEvents(wrap, view) {
 }
 
 function renderQuickstart() {
+    unmountWorkspaceNavigationDrawer(
+        /** @type {HTMLElement|null} */ (document.getElementById('portalDashboardNav'))
+    );
     let wrap = document.getElementById('dashQuickApps');
     const stack = appOnlyStackEl();
     if (!isAppsOnlyLayout(layoutMode)) {
@@ -753,7 +761,7 @@ function renderQuickstart() {
 
     wrap.innerHTML = `
         <div class="dash-portal-shell" role="region" aria-label="Schulportal">
-            <nav class="dash-portal-shell__nav dashboard-tablist" aria-label="Portal-Bereiche">
+            <nav class="workspace-navigation dash-portal-shell__nav dashboard-tablist" id="portalDashboardNav" aria-label="Portal-Bereiche">
                 ${navHtml}
             </nav>
             <div class="dash-portal-shell__main">
@@ -761,6 +769,17 @@ function renderQuickstart() {
             </div>
         </div>`;
 
+    ensureWorkspaceNavigationStylesheet(false);
+    const portalNav = document.getElementById('portalDashboardNav');
+    if (portalNav) {
+        mountWorkspaceNavigationDrawer(
+            /** @type {HTMLElement} */ (portalNav),
+            {
+                label: 'Portal-Navigation',
+                closeOnSelector: '.dash-portal-shell__subitem'
+            }
+        );
+    }
     bindPortalShellEvents(wrap, view);
     schedulePortalGreeting(wrap);
     if (portalNavId === 'home' || !activeSec) {

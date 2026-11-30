@@ -1,5 +1,10 @@
 /* Portal-Leiste auf Werkzeugseiten: Gruppe bleibt sichtbar, Rückweg zur Übersicht. */
 
+body.portal-workspace-shell {
+    --workspace-nav-toggle-top: 64px;
+    --workspace-nav-drawer-top: 56px;
+}
+
 body.portal-workspace-shell > .container.page-card,
 body.portal-workspace-shell > .container {
     display: grid;
