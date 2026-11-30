@@ -1,7 +1,7 @@
 # Lehrer-Portal & Schulalltag – Roadmap
 
-**Stand:** 2026-11-08  
-**Status:** Planung (Referenz-Screenshots Schul-Dashboard + Abgleich mit Bestand)  
+**Stand:** 2026-11-30
+**Status:** P0–P5 umgesetzt; PX Canvas lokal und mit optionalem OneDrive-App-Ordner-Sync umgesetzt
 **Kontext:** Ergänzung zu [`schul-apps-roadmap-prozesse.md`](./schul-apps-roadmap-prozesse.md), [`license-modules.md`](./license-modules.md), [`analyse-04-ausbau-neue-tools.md`](./analyse-04-ausbau-neue-tools.md)  
 **Nicht im Scope:** Zahlungen/Payment, volles Absenzenbuch (bleibt Untis), Noten/LMS, zweites SIS
 
@@ -160,7 +160,7 @@ Optional später: Klassengeld, Unterrichtsmaterial, Öffentlichkeitsarbeit (sieh
 | **P3** | Aufgaben MVP | **umgesetzt** | mittel |
 | **P4** | Technik-Meldungen MVP | **umgesetzt** | mittel |
 | **P5** | Raumplan MVP (Import + Viewer) | **umgesetzt** | mittel |
-| **PX** | Canvas-Dashboard + OneDrive Sync | offen | mittel |
+| **PX** | Canvas-Dashboard + OneDrive Sync | umgesetzt, optional per User aktivierbar | mittel |
 | **P0.1** | Portal-Katalog erweitern (Matura, Kursteams, …) + IT-Matrix greift | **umgesetzt** | niedrig |
 | **P0.2** | IT-Portal-Standard (anheften, Schul-Defaults Lehrkraft/Schüler) | **umgesetzt** (Basis) | mittel |
 | **P6+** | Q-Handbuch, Unterrichtsmaterial, … | offen | variabel |
@@ -467,17 +467,32 @@ End-User können Kacheln auf einem Raster **anordnen, skalieren, favorisieren** 
 
 ### Lieferobjekte
 
-1. Edit-Modus „Dashboard anordnen“
-2. Layout-Schema (x/y/w/h + tileId), tenant-scoped
-3. Persistenz: **localStorage Cache** + Sync nach **OneDrive App-Folder** (`approot`) via Graph
-4. Fallback ohne Graph-Consent: nur localStorage + Hinweis „nur auf diesem Gerät“
-5. Optional später: Schul-Vorlage in SharePoint, die User einmalig übernehmen können
+1. Edit-Modus „Dashboard anordnen“ – umgesetzt
+2. Layout-Schema (x/y/w/h + tileId), getrennt nach Tenant, Konto und Persona – umgesetzt
+3. Persistenz: **localStorage Cache** + optionaler Sync nach **OneDrive App-Folder** (`approot`) via Graph – umgesetzt
+4. Fallback ohne Graph-Consent: nur localStorage + Hinweis „nur auf diesem Gerät“ – umgesetzt
+5. Konflikte mit einer gleichzeitig geänderten OneDrive-Datei werden sichtbar entschieden – umgesetzt
+6. Optional später: Schul-Vorlage in SharePoint, die User einmalig übernehmen können
+
+### Berechtigung und Dateiformat
+
+Der OneDrive-Sync ist bewusst ein Opt-in. Der normale Portal-Login fordert weiter nur `User.Read`.
+Beim Aktivieren wird `Files.ReadWrite.AppFolder` angefordert; dadurch erhält die App Zugriff nur auf
+ihren eigenen Ordner `Apps/<App-Name>` im OneDrive des angemeldeten Users. Pro Tenant und Persona
+liegt dort eine kleine Datei `portal-canvas-<tenant>-<persona>.json`. Sie enthält ausschließlich
+`updatedAt`, Tile-IDs und Positionen/Größen, keine Schuldaten.
+
+Für produktive Nutzung muss `Files.ReadWrite.AppFolder` bei der Portal-App-Registrierung als
+delegierte Microsoft-Graph-Berechtigung hinterlegt sein. Administratorzustimmung ist je
+Schulrichtlinie möglich; ohne Zustimmung bleibt das Canvas vollständig lokal nutzbar.
 
 ### Akzeptanz
 
 - Lehrer A und Lehrer B sehen unterschiedliche Homes im selben Tenant.
-- Gleicher User auf zweitem PC: Layout kommt nach Login/Sync wieder (wenn OneDrive-Pfad aktiv).
+- Gleicher User auf zweitem PC: Layout kommt nach Aktivierung des OneDrive-Syncs wieder.
 - Betreiber-Logs/DB enthalten **keine** Layout-JSONs.
+- Gleichzeitig geänderte Stände werden nicht still überschrieben.
+- Lehrer- und Schüleransicht überschreiben sich nicht.
 
 ### Lizenz
 
@@ -549,8 +564,8 @@ Verkaufssatz (Entwurf):
 4. Raumplan MVP: nur PDF+Liste (Stufe A) oder gleich Hotspots (Stufe B)?
 5. Klassengeld: überhaupt anbieten ohne Payment – oder bewusst streichen?
 6. Q-Handbuch: SharePoint-Seiten-Suche vs. eigene Listen-App?
-7. Canvas-Sync: **OneDrive approot** (User) vs. SharePoint-Liste (Schule) vs. hybrid?
-8. Braucht die Schule Admin-Recht „Layout zurücksetzen“, oder reicht User-only?
+7. Canvas-Sync ist entschieden: **OneDrive approot (User-only)**; schulweite Defaults bleiben separat in SharePoint-Konfiguration.
+8. Admin-Reset bleibt vorerst bewusst außen vor; Nutzer verwalten ihren persönlichen Stand selbst.
 
 ---
 
@@ -562,12 +577,12 @@ Verkaufssatz (Entwurf):
 4. **P3** Aufgaben MVP  
 5. **P4** Technik-Meldungen MVP  
 6. **P5** Raumplan Stufe A (Import + Viewer)  
-7. **PX** Canvas-Dashboard (nach Favoriten-Ausbau; Widgets sobald Termine/Aufgaben da)  
+7. **PX** Canvas-Dashboard inkl. optionalem OneDrive-Sync – umgesetzt
 8. Danach: Graph-Vertiefung Termine, Raumplan Stufe B, P6+-Module nach Nachfrage  
 
 ---
 
 ## 18. Nächster konkreter Schritt
 
-**P0–P5 MVP sind umgesetzt** (localStorage/Demo + Lehrer-Portal-Shell + Lizenzpaket `betrieb` / auch in `schulapps`). Schulportal ist Default; IT-Bereich bewusster Einstieg.  
-Als Nächstes: Canvas (PX), feinere Multi-Kalender-Rechte. Kalender und Termine liest/schreibt Outlook (Schul-/Lehrerkalender); SharePoint-Listen-Setup für Aufgaben/Technik/Raumplan ist vorhanden.
+**P0–P5 MVP und PX Canvas sind umgesetzt** (Portal-Shell, Widgets, lokales personalisiertes Raster und optionaler OneDrive-App-Ordner-Sync). Schulportal ist Default; IT-Bereich bewusster Einstieg.
+Als Nächstes: den Sync produktiv freigeben, feinere Multi-Kalender-Rechte ergänzen und danach P6+-Module nach Nachfrage priorisieren. Persönliche Favoriten/Quick-Links bleiben vorerst getrennte lokale Portal-Einstellungen; eine spätere gemeinsame Sync-Datei soll nicht die Canvas-Lieferung verzögern. Kalender und Termine lesen/schreiben Outlook (Schul-/Lehrerkalender); das SharePoint-Listen-Setup für Aufgaben/Technik/Raumplan ist vorhanden.

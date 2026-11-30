@@ -20,6 +20,12 @@ import {
     writeCanvasLayout
 } from './portal-canvas-layout.js';
 import {
+    PORTAL_CANVAS_SYNC_SCOPE,
+    readCanvasSyncMeta,
+    syncCanvasWithOneDrive,
+    writeCanvasSyncMeta
+} from './portal-canvas-sync.js';
+import {
     PORTAL_WIDGET_DEFAULT_IDS,
     canonicalizeWidgetId,
     portalWidgetById,
@@ -142,15 +148,59 @@ function safeReadLayout(identity) {
  */
 function safeWriteLayout(identity, tiles) {
     try {
-        writeCanvasLayout(localStorage, identity, tiles);
+        return writeCanvasLayout(localStorage, identity, tiles);
     } catch {
-        /* Dieser Browser blockiert den Speicher. Die Anordnung gilt dann nur bis zum Neuladen. */
+        return null;
     }
+}
+
+function syncStatusText(sync) {
+    const state = sync || {};
+    if (state.mode === 'syncing') return 'OneDrive wird synchronisiert …';
+    if (state.mode === 'error') return state.message || 'OneDrive-Sync fehlgeschlagen. Lokal bleibt gespeichert.';
+    if (state.mode === 'conflict') return 'Das Dashboard wurde auch in OneDrive geändert. Bitte einen Stand wählen.';
+    if (!state.enabled) return 'Nur auf diesem Gerät gespeichert.';
+    if (state.lastSyncedAt) {
+        const at = new Date(state.lastSyncedAt);
+        if (!Number.isNaN(at.getTime())) {
+            return 'Mit OneDrive synchronisiert · ' + at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+    }
+    return 'Mit OneDrive verbunden.';
+}
+
+function renderSyncControls(sync) {
+    const state = sync || {};
+    if (!state.available) return '';
+    const syncing = state.mode === 'syncing';
+    let controls = '';
+    if (state.mode === 'conflict') {
+        controls =
+            '<button type="button" class="dash-portal-briefing__action" data-canvas-sync-remote>OneDrive übernehmen</button>' +
+            '<button type="button" class="dash-portal-briefing__action" data-canvas-sync-local>Lokalen Stand senden</button>';
+    } else if (state.enabled) {
+        controls =
+            `<button type="button" class="dash-portal-briefing__action" data-canvas-sync-retry${syncing ? ' disabled' : ''}>` +
+            '<i class="bi bi-cloud-check" aria-hidden="true"></i> ' +
+            (syncing ? 'Synchronisiert …' : 'Jetzt synchronisieren') +
+            '</button>' +
+            `<button type="button" class="dash-portal-briefing__action" data-canvas-sync-off${syncing ? ' disabled' : ''}>Sync beenden</button>`;
+    } else {
+        controls =
+            `<button type="button" class="dash-portal-briefing__action" data-canvas-sync-on${syncing ? ' disabled' : ''}>` +
+            '<i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Mit OneDrive synchronisieren</button>';
+    }
+    return (
+        '<div class="dash-portal-briefing__sync" data-state="' + escapeHtml(state.mode || (state.enabled ? 'synced' : 'local')) + '">' +
+        `<span class="dash-portal-briefing__sync-status" role="status" aria-live="polite">${escapeHtml(syncStatusText(state))}</span>` +
+        `<span class="dash-portal-briefing__sync-actions">${controls}</span>` +
+        '</div>'
+    );
 }
 
 /**
  * @param {object[]} cards
- * @param {{ tiles?: object[], arranging?: boolean, picker?: boolean }} [opts]
+ * @param {{ tiles?: object[], arranging?: boolean, picker?: boolean, sync?: object }} [opts]
  */
 export function renderPortalBriefingHtml(cards, opts) {
     const list = Array.isArray(cards) ? cards.filter(Boolean) : [];
@@ -296,8 +346,9 @@ export function renderPortalBriefingHtml(cards, opts) {
               `</div>`
             : '';
     const hint = arranging
-        ? `<p class="dash-portal-briefing__hint">Ziehen zum Verschieben, Ecke für die Breite und Höhe. Kachel hinzufügen oder entfernen. Fertig speichert die Anordnung für dieses Konto auf diesem Gerät.</p>`
+        ? `<p class="dash-portal-briefing__hint">Ziehen zum Verschieben, Ecke für die Breite und Höhe. Kachel hinzufügen oder entfernen. Fertig speichert die Anordnung für dieses Konto lokal auf diesem Gerät.</p>`
         : '';
+    const sync = renderSyncControls(o.sync);
     const emptyBoard = tiles.length
         ? ''
         : `<p class="dash-portal-briefing__hint">Noch keine Kachel auf dem Raster. Mit „Kachel“ eine hinzufügen.</p>`;
@@ -306,6 +357,7 @@ export function renderPortalBriefingHtml(cards, opts) {
         `<h2 class="dash-portal-section__title">Für dich</h2>` +
         actions +
         `</div>` +
+        sync +
         hint +
         picker +
         emptyBoard +
@@ -335,10 +387,100 @@ function paintBriefing(host, session) {
     const html = renderPortalBriefingHtml(session.cards, {
         tiles,
         arranging: session.arranging,
-        picker: session.picker
+        picker: session.picker,
+        sync: session.sync
     });
     host.innerHTML = html;
     host.hidden = !html;
+}
+
+function initialSyncState(identity) {
+    let meta = { enabled: false, remoteETag: '', lastSyncedAt: '' };
+    try {
+        meta = readCanvasSyncMeta(localStorage, identity);
+    } catch {
+        /* Blockierter Browser-Speicher: nur lokale Sitzungsansicht. */
+    }
+    return {
+        available: !!(identity && identity.email && identity.tenantId),
+        enabled: meta.enabled,
+        mode: meta.enabled ? 'synced' : 'local',
+        lastSyncedAt: meta.lastSyncedAt,
+        message: ''
+    };
+}
+
+async function acquireCanvasSyncToken(interactive) {
+    const scopes = ['https://graph.microsoft.com/User.Read', PORTAL_CANVAS_SYNC_SCOPE];
+    if (interactive && typeof window.ms365AuthAcquireTokenPopup === 'function') {
+        return window.ms365AuthAcquireTokenPopup(scopes);
+    }
+    if (typeof window.ms365AuthAcquireTokenSilent === 'function') {
+        return window.ms365AuthAcquireTokenSilent(scopes);
+    }
+    throw new Error('Die Anmeldung für Microsoft Graph ist nicht verfügbar.');
+}
+
+function syncErrorMessage(error, interactive) {
+    const raw = String((error && error.message) || error || '').trim();
+    if (/popup.*blocked|abgebrochen|interaction|required|consent|required|nicht angemeldet/i.test(raw)) {
+        return interactive
+            ? 'OneDrive-Freigabe wurde nicht abgeschlossen. Die lokale Anordnung bleibt gespeichert.'
+            : 'OneDrive-Zugriff ist nicht mehr freigegeben. „Jetzt synchronisieren“ kann die Zustimmung erneuern.';
+    }
+    return 'OneDrive-Sync fehlgeschlagen: ' + (raw || 'Unbekannter Fehler.');
+}
+
+/**
+ * @param {HTMLElement} host
+ * @param {{ sync: object, view: string }} session
+ * @param {() => void} paint
+ * @param {{ interactive?: boolean, direction?: 'auto'|'local'|'remote', fallbackTiles?: object[] }} [opts]
+ */
+async function runCanvasSync(host, session, paint, opts) {
+    const o = opts || {};
+    const identity = readCanvasIdentity(session.view);
+    if (!identity.email || !identity.tenantId) {
+        session.sync = {
+            ...session.sync,
+            available: false,
+            mode: 'local',
+            message: ''
+        };
+        paint();
+        return;
+    }
+    session.sync = { ...session.sync, available: true, mode: 'syncing', message: '' };
+    paint();
+    try {
+        const token = await acquireCanvasSyncToken(!!o.interactive);
+        const result = await syncCanvasWithOneDrive({
+            storage: localStorage,
+            identity,
+            token,
+            direction: o.direction || 'auto',
+            fallbackTiles: o.fallbackTiles
+        });
+        session.sync = {
+            ...session.sync,
+            available: true,
+            enabled: true,
+            mode: result.action === 'conflict' ? 'conflict' : 'synced',
+            lastSyncedAt: result.meta ? result.meta.lastSyncedAt : '',
+            message: ''
+        };
+        paint();
+    } catch (error) {
+        const concurrentWrite = error && (Number(error.status) === 409 || Number(error.status) === 412);
+        session.sync = {
+            ...session.sync,
+            available: true,
+            enabled: session.sync.enabled || concurrentWrite,
+            mode: concurrentWrite ? 'conflict' : 'error',
+            message: concurrentWrite ? '' : syncErrorMessage(error, !!o.interactive)
+        };
+        paint();
+    }
 }
 
 /**
@@ -362,15 +504,59 @@ function bindCanvas(host, session, paint) {
             const reset = el.closest('[data-canvas-reset]');
             const remove = el.closest('[data-canvas-remove]');
             const pick = el.closest('[data-canvas-pick]');
-            if (!toggle && !add && !reset && !remove && !pick) return;
+            const syncOn = el.closest('[data-canvas-sync-on]');
+            const syncOff = el.closest('[data-canvas-sync-off]');
+            const syncRetry = el.closest('[data-canvas-sync-retry]');
+            const syncLocal = el.closest('[data-canvas-sync-local]');
+            const syncRemote = el.closest('[data-canvas-sync-remote]');
+            if (!toggle && !add && !reset && !remove && !pick && !syncOn && !syncOff && !syncRetry && !syncLocal && !syncRemote) return;
             ev.preventDefault();
             const identity = readCanvasIdentity(session.view);
+            if (syncOn) {
+                void runCanvasSync(host, session, paint, {
+                    interactive: true,
+                    direction: 'auto',
+                    fallbackTiles: placedTiles(session.cards, identity, null)
+                });
+                return;
+            }
+            if (syncOff) {
+                try {
+                    writeCanvasSyncMeta(localStorage, identity, { enabled: false });
+                } catch {
+                    /* UI wechselt trotzdem in den nur-lokalen Modus dieser Sitzung. */
+                }
+                session.sync = { ...session.sync, enabled: false, mode: 'local', message: '' };
+                paint();
+                return;
+            }
+            if (syncRetry) {
+                void runCanvasSync(host, session, paint, { interactive: true, direction: 'auto' });
+                return;
+            }
+            if (syncLocal) {
+                void runCanvasSync(host, session, paint, { interactive: false, direction: 'local' });
+                return;
+            }
+            if (syncRemote) {
+                void runCanvasSync(host, session, paint, { interactive: false, direction: 'remote' });
+                return;
+            }
             if (toggle) {
                 if (session.arranging) {
-                    safeWriteLayout(identity, session.draft || []);
+                    const saved = safeWriteLayout(identity, session.draft || []);
                     session.arranging = false;
                     session.picker = false;
                     session.draft = null;
+                    if (!saved) {
+                        session.sync = {
+                            ...session.sync,
+                            mode: 'error',
+                            message: 'Der Browser konnte die Anordnung nicht lokal speichern.'
+                        };
+                    } else if (session.sync.enabled) {
+                        void runCanvasSync(host, session, paint, { interactive: false, direction: 'auto' });
+                    }
                 } else {
                     session.draft = placedTiles(session.cards, identity, null);
                     session.arranging = true;
@@ -495,7 +681,16 @@ export function mountPortalBriefing(host, ctx) {
     const gen = ++generation;
     const view = ctx && ctx.view === 'schueler' ? 'schueler' : 'lehrer';
     const isVisible = ctx && typeof ctx.isVisible === 'function' ? ctx.isVisible : () => false;
-    const session = { cards: [], arranging: false, draft: null, picker: false, view };
+    const identity = readCanvasIdentity(view);
+    const session = {
+        cards: [],
+        arranging: false,
+        draft: null,
+        picker: false,
+        view,
+        sync: initialSyncState(identity),
+        syncStarted: false
+    };
     const paint = () => {
         if (gen !== generation) return;
         paintBriefing(host, session);
@@ -522,6 +717,12 @@ export function mountPortalBriefing(host, ctx) {
                         );
                     }
                     paint();
+                    if (!session.syncStarted) {
+                        session.syncStarted = true;
+                        if (session.sync.enabled) {
+                            void runCanvasSync(host, session, paint, { interactive: false, direction: 'auto' });
+                        }
+                    }
                 }
             )
         )

@@ -90,6 +90,7 @@ export const GRAPH_SCOPES_TEAM_WRITE = Object.freeze([
 /** Graph-Scope → kurze deutsche Erklärung (Consent / Trust-Seite). */
 export const SCOPE_LABELS_DE = Object.freeze({
     [USER_READ]: 'Profil lesen (Name, E-Mail)',
+    'https://graph.microsoft.com/Files.ReadWrite.AppFolder': 'Portal-Einstellungen im eigenen OneDrive-App-Ordner lesen und speichern',
     'https://graph.microsoft.com/Sites.Read.All': 'SharePoint-Seiten und Listen lesen',
     'https://graph.microsoft.com/Sites.ReadWrite.All': 'SharePoint-Seiten und Listen lesen und schreiben',
     'https://graph.microsoft.com/Calendars.ReadWrite': 'Kalender lesen und schreiben',
@@ -197,6 +198,12 @@ export const PERSONA_SCOPE_SUMMARY = Object.freeze([
             'https://graph.microsoft.com/Group.Read.All'
         ],
         textDe: 'Kalender und freigegebene Kalender; Gruppen nur lesen für ARGE-/Lehrerkalender.'
+    },
+    {
+        persona: 'Lehrkraft / Schüler/in (optionaler Portal-Geräte-Sync)',
+        scopes: [USER_READ, 'https://graph.microsoft.com/Files.ReadWrite.AppFolder'],
+        textDe:
+            'Nur nach ausdrücklicher Aktivierung: persönliche Portal-Anordnung im App-Ordner des eigenen OneDrive synchronisieren.'
     },
     {
         persona: 'Schul-IT',

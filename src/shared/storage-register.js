@@ -89,6 +89,7 @@
                 'ms365-it-embed-v1',
                 'ms365-portal-prep-pane-v1',
                 'ms365-portal-canvas-layout-v2',
+                'ms365-portal-canvas-sync-v1',
                 'ms365-dashboard-setup-dismissed-v1',
                 'ms365-portal-quick-links-v1',
                 'ms365-dash-main-section-v1',
@@ -308,7 +309,7 @@
             label: 'Playbooks & Spielwiesen',
             keys: [
                 'ms365-cleanup-playbook-v1',
-                'ms365-playbook-daten-import-verknuepfen-v2',
+                'ms365-playbook-daten-import-verknuepfen-v3',
                 'ms365-playbook-eltern-v1',
                 'ms365-playbook-elternsprechtag-v1',
                 'ms365-playbook-freistellungen-v1',

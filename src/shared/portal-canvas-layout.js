@@ -217,6 +217,21 @@ export function canvasLayoutUserKey(identity) {
     const email = String(id.email || '')
         .trim()
         .toLowerCase() || 'anon';
+    const persona = String(id.persona || '').trim().toLowerCase() === 'schueler' ? 'schueler' : 'lehrer';
+    return tenant + '|' + email + '|' + persona;
+}
+
+/**
+ * Schlüssel der ersten Canvas-Version. Bestehende Browserdaten werden daraus
+ * nach einem erneuten Speichern in den persona-getrennten Schlüssel übernommen.
+ * @param {{ email?: string, tenantId?: string }} identity
+ */
+export function legacyCanvasLayoutUserKey(identity) {
+    const id = identity || {};
+    const tenant = String(id.tenantId || '').trim() || 'local';
+    const email = String(id.email || '')
+        .trim()
+        .toLowerCase() || 'anon';
     return tenant + '|' + email;
 }
 
@@ -240,10 +255,36 @@ function parseBag(raw) {
  * @param {{ email?: string, tenantId?: string }} identity
  */
 export function readCanvasLayout(storage, identity) {
+    const rec = readCanvasLayoutRecord(storage, identity);
+    return rec ? rec.tiles : [];
+}
+
+/**
+ * @param {{ getItem: (key: string) => string|null }} storage
+ * @param {{ email?: string, tenantId?: string, persona?: string }} identity
+ * @returns {{ v: number, tenantId: string, persona: string, updatedAt: string, tiles: object[] }|null}
+ */
+export function readCanvasLayoutRecord(storage, identity) {
     const bag = parseBag(storage && storage.getItem(PORTAL_CANVAS_LAYOUT_KEY));
-    const rec = bag.users[canvasLayoutUserKey(identity)];
-    if (!rec || !Array.isArray(rec.tiles)) return [];
-    return rec.tiles.map((tile) => clampCanvasTile(tile)).filter((tile) => tile.id);
+    const id = identity || {};
+    const key = canvasLayoutUserKey(id);
+    let rec = bag.users[key];
+    if (!rec) {
+        const legacy = bag.users[legacyCanvasLayoutUserKey(id)];
+        const requestedPersona = String(id.persona || '').trim().toLowerCase();
+        const legacyPersona = String((legacy && legacy.persona) || '').trim().toLowerCase();
+        if (legacy && (!requestedPersona || !legacyPersona || legacyPersona === requestedPersona)) rec = legacy;
+    }
+    if (!rec || !Array.isArray(rec.tiles)) return null;
+    return {
+        v: 1,
+        tenantId: String(rec.tenantId || id.tenantId || '').trim(),
+        persona: String(rec.persona || id.persona || 'lehrer').trim().toLowerCase() === 'schueler'
+            ? 'schueler'
+            : 'lehrer',
+        updatedAt: String(rec.updatedAt || '').trim(),
+        tiles: rec.tiles.map((tile) => clampCanvasTile(tile)).filter((tile) => tile.id)
+    };
 }
 
 /**
@@ -251,9 +292,7 @@ export function readCanvasLayout(storage, identity) {
  * @param {{ email?: string, tenantId?: string }} identity
  */
 export function hasCanvasLayout(storage, identity) {
-    const bag = parseBag(storage && storage.getItem(PORTAL_CANVAS_LAYOUT_KEY));
-    const rec = bag.users[canvasLayoutUserKey(identity)];
-    return !!(rec && Array.isArray(rec.tiles));
+    return !!readCanvasLayoutRecord(storage, identity);
 }
 
 /**
@@ -265,12 +304,14 @@ export function hasCanvasLayout(storage, identity) {
 export function writeCanvasLayout(storage, identity, tiles, updatedAt) {
     const bag = parseBag(storage && storage.getItem(PORTAL_CANVAS_LAYOUT_KEY));
     const id = identity || {};
-    bag.users[canvasLayoutUserKey(id)] = {
+    const record = {
         v: 1,
         tenantId: String(id.tenantId || '').trim(),
-        persona: String(id.persona || '').trim(),
+        persona: String(id.persona || '').trim().toLowerCase() === 'schueler' ? 'schueler' : 'lehrer',
         updatedAt: updatedAt || new Date().toISOString(),
         tiles: (tiles || []).map((tile) => clampCanvasTile(tile)).filter((tile) => tile.id)
     };
+    bag.users[canvasLayoutUserKey(id)] = record;
     storage.setItem(PORTAL_CANVAS_LAYOUT_KEY, JSON.stringify(bag));
+    return record;
 }

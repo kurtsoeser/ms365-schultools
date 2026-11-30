@@ -32,6 +32,7 @@
  *    - Sites.ReadWrite.All (SharePoint-Listen „Lehrerliste“ / „Schultermine“: Site auflösen, Liste anlegen, Zeilen schreiben)
  *    - Sites.Manage.All (Lizenz-Setup / Spalten anlegen per Graph POST …/columns)
  *    - Files.ReadWrite.All (Kursteam-Vorlagen: Material-Test – Dateien aus dem zentralen Katalog in Team-Kanäle kopieren)
+ *    - Files.ReadWrite.AppFolder (optionaler Geräte-Sync des persönlichen Portal-Canvas; nur der App-Ordner im eigenen OneDrive)
  *    - Notes.ReadWrite.All, Sites.Read.All (OneNote-Inhalte verteilen: zentrale Vorlagen, OneDrive, Team-/Kursnotizbücher, SharePoint-Sites als Quelle; Kopieren in Team-Kursnotizbücher)
  *    - Office 365 SharePoint Online → Sites.FullControl.All (delegiert, optional): Hub-Registrierung per SharePoint-REST aus dem Browser; sonst PowerShell-Fallback im Tool
  *    → „Administratorzustimmung für [Organisation] erteilen“ (Global Admin o. ä.)

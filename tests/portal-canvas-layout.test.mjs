@@ -83,6 +83,33 @@ describe('Portal-Canvas', () => {
         expect(canvasLayoutUserKey(kurt)).not.toBe(canvasLayoutUserKey(other));
     });
 
+    it('trennt Persona-Layouts und migriert nur kompatible Altstände', () => {
+        const storage = memoryStorage();
+        const teacher = { email: 'kurt@schule.at', tenantId: 'tenant-a', persona: 'lehrer' };
+        const student = { ...teacher, persona: 'schueler' };
+        storage.setItem(
+            'ms365-portal-canvas-layout-v2',
+            JSON.stringify({
+                v: 1,
+                users: {
+                    'tenant-a|kurt@schule.at': {
+                        v: 1,
+                        tenantId: 'tenant-a',
+                        persona: 'lehrer',
+                        updatedAt: '2026-11-30T10:00:00Z',
+                        tiles: [{ id: 'termine-liste', x: 0, y: 0, w: 4, h: 3 }]
+                    }
+                }
+            })
+        );
+        expect(readCanvasLayout(storage, teacher)).toHaveLength(1);
+        expect(readCanvasLayout(storage, student)).toEqual([]);
+        writeCanvasLayout(storage, teacher, [{ id: 'aufgaben-liste', x: 0, y: 0, w: 4, h: 3 }]);
+        expect(storage.getItem('ms365-portal-canvas-layout-v2')).toContain(
+            'tenant-a|kurt@schule.at|lehrer'
+        );
+    });
+
     it('zeigt Anordnen und im Raster die Fertig-Ansicht', () => {
         const card = {
             toolId: 'termine-hub',
@@ -102,5 +129,17 @@ describe('Portal-Canvas', () => {
         expect(editing).toContain('Größe ändern');
         expect(editing).toContain('auf diesem Gerät');
         expect(editing).not.toContain('href="tools/termine-hub.html"');
+
+        const sync = renderPortalBriefingHtml([card], {
+            tiles: [{ id: 'termine-hub', x: 0, y: 0, w: 6, h: 4 }],
+            sync: {
+                available: true,
+                enabled: false,
+                mode: 'local'
+            }
+        });
+        expect(sync).toContain('Mit OneDrive synchronisieren');
+        expect(sync).toContain('role="status" aria-live="polite"');
+        expect(sync).toContain('Nur auf diesem Gerät gespeichert');
     });
 });
