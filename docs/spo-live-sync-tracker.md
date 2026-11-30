@@ -1,6 +1,6 @@
 # SPO Live Sync – Tracker
 
-**Stand:** 2026-11-18  
+**Stand:** 2026-11-30
 **Vertrag:** [spo-live-sync.md](./spo-live-sync.md) · **Skill:** `schulplaner-tool-upgrade`
 
 Nach jedem Tool: Status hier setzen → Prompt-Block unten bleibt als Doku.
@@ -21,9 +21,9 @@ Nach jedem Tool: Status hier setzen → Prompt-Block unten bleibt als Doku.
 | ⬜ | Offen – Sync fehlt oder unvollständig |
 | ⏸ | Bewusst kein SPO-Listen-SoR |
 
-**Fortschritt:** ✅ 14 · 🔍 3 · ⬜ 0 · ⏸ 4  
+**Fortschritt:** ✅ 15 · 🔍 2 · ⬜ 0 · ⏸ 4
 
-**Als Nächstes:** [Aufgaben](#02-aufgaben) oder [Teams-Antrag](#18-teams-antrag)
+**Als Nächstes:** [Teams-Antrag](#18-teams-antrag)
 
 ---
 
@@ -32,7 +32,7 @@ Nach jedem Tool: Status hier setzen → Prompt-Block unten bleibt als Doku.
 | # | Tool | Familie | Status | Datum | Notiz |
 |---|------|---------|:------:|-------|-------|
 | 01 | [Technik-Meldungen](#01-technik-meldungen) | betrieb | ✅ | 2026-11-18 | Referenz graph+sync |
-| 02 | [Aufgaben](#02-aufgaben) | betrieb | 🔍 | — | graph/sync prüfen |
+| 02 | [Aufgaben](#02-aufgaben) | betrieb | ✅ | 2026-11-30 | Graph+CRUD/Sync live; 403 kein Wipe; Demo-Schutz; Mapping/Smoke-Tests |
 | 03 | [Ausgaben](#03-ausgaben) | betrieb | ✅ | 2026-11-18 | graph+sync Inventar/Vorgänge; Typen lokal |
 | 04 | [Raumplan](#04-raumplan) | betrieb | ✅ | 2026-11-18 | graph+sync; Plan lokal; Technik-`?raum=` |
 | 05 | [Projektwochen](#05-projektwochen) | projekt-buchung | ✅ | 2026-11-18 | Angebote-CRUD SoR; Bookings separat; Aktion via IT/Demo-Seed |
@@ -73,19 +73,12 @@ Kein Prompt nötig – fertig.
 
 | | |
 |--|--|
-| Status | 🔍 |
+| Status | ✅ 2026-11-30 |
 | Familie | `betrieb` |
-| Docs | — |
-| Hinweis | `aufgaben-graph.js` / `aufgaben-sync.js` schon vorhanden → Ist-Scan |
+| Docs | [aufgaben.md](./aufgaben.md) |
+| Notiz | `aufgaben-graph.js` + `aufgaben-sync.js`; Pull/Push/Create/Update/Delete; Site-Kind `aufgaben`; 403 kein Wipe; Demo-Seeds nicht pushen; Mapping-/403-/Scope-Tests |
 
-```text
-SPO Live Sync für Aufgaben.
-Skill: schulplaner-tool-upgrade
-Docs: docs/spo-live-sync.md + docs/spo-live-sync-tracker.md + docs/rollen-vertrag.md
-Referenz: src/tools/technik-meldungen/ und vorhandenes src/tools/aufgaben/ (graph+sync)
-Wellen S0→S3. Ist-Scan zuerst (schon live?). Domäne nicht umbiegen.
-Am Ende: Tracker #02 → ✅ + Datum + Notiz; Smoke Lehrer/Admin; SPO-Item sichtbar.
-```
+Kein Prompt nötig – fertig.
 
 ---
 
