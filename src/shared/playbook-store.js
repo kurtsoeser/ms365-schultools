@@ -18,13 +18,15 @@ export function loadPlaybookState(storageKey, storage) {
     }
 }
 
-export function savePlaybookState(storageKey, state) {
+export function savePlaybookState(storageKey, state, opts) {
     try {
         localStorage.setItem(storageKey, JSON.stringify(state && typeof state === 'object' ? state : {}));
     } catch {
         /* ignore */
     }
-    notifyAppLocalDataChanged('playbook', { key: storageKey });
+    if (!opts || opts.notify !== false) {
+        notifyAppLocalDataChanged('playbook', { key: storageKey });
+    }
 }
 
 /**

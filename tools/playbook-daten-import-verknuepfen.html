@@ -173,7 +173,8 @@
         import { wirePlaybookPage } from '../src/shared/playbook-store.js';
         import {
             blaupauseCountsFromSettings,
-            evaluateBlaupauseReadyChecks
+            evaluateBlaupauseReadyChecks,
+            verifyBlaupauseFromCounts
         } from '../src/shared/playbook-blaupause-ready.js';
 
         function loadTenantSettings() {
@@ -207,51 +208,9 @@
         const verify = document.getElementById('cpVerifyStatus');
         if (verify) {
             verify.addEventListener('click', function () {
-                try {
-                    const counts = blaupauseCountsFromSettings(loadTenantSettings());
-                    const ready = evaluateBlaupauseReadyChecks(counts);
-                    const markerByStep = {
-                        sharepoint: 'ms365-onboarding-sharepoint-verified-v1',
-                        source: 'ms365-onboarding-source-v1',
-                        import: 'ms365-onboarding-import-verified-v1',
-                        check: 'ms365-onboarding-check-verified-v1',
-                        finish: 'ms365-onboarding-lists-verified-v1'
-                    };
-                    if (ready.profile && ready.profile.status === 'ok') {
-                        localStorage.setItem('ms365-onboarding-profile-verified-v1', '1');
-                    } else {
-                        localStorage.removeItem('ms365-onboarding-profile-verified-v1');
-                    }
-                    if (ready.sharepoint && ready.sharepoint.status !== 'missing') {
-                        localStorage.setItem(markerByStep.sharepoint, '1');
-                    } else {
-                        localStorage.removeItem(markerByStep.sharepoint);
-                    }
-                    if (ready.source && ready.source.status === 'ok') {
-                        if (!localStorage.getItem(markerByStep.source)) {
-                            localStorage.setItem(markerByStep.source, 'manual-check');
-                        }
-                    } else {
-                        localStorage.removeItem(markerByStep.source);
-                    }
-                    if (ready.import && ready.import.status === 'ok') {
-                        localStorage.setItem(markerByStep.import, '1');
-                    } else {
-                        localStorage.removeItem(markerByStep.import);
-                    }
-                    if (ready.check && ready.check.status === 'ok') {
-                        localStorage.setItem(markerByStep.check, '1');
-                    } else {
-                        localStorage.removeItem(markerByStep.check);
-                    }
-                    if (ready.finish && ready.finish.status === 'ok') {
-                        localStorage.setItem(markerByStep.finish, '1');
-                    } else {
-                        localStorage.removeItem(markerByStep.finish);
-                    }
-                } catch {
-                    /* ignore */
-                }
+                const ready = verifyBlaupauseFromCounts(
+                    blaupauseCountsFromSettings(loadTenantSettings())
+                );
                 try {
                     window.dispatchEvent(
                         new CustomEvent('ms365-app-local-data-changed', {
@@ -260,6 +219,14 @@
                     );
                 } catch {
                     /* ignore */
+                }
+                const done = Object.values(ready).filter(function (item) {
+                    return item && item.status === 'ok';
+                }).length;
+                if (typeof window.ms365ToastOrAlert === 'function') {
+                    window.ms365ToastOrAlert('Status geprüft: ' + done + ' von 6 Schritten erledigt.', {
+                        kind: done === 6 ? 'success' : 'info'
+                    });
                 }
             });
         }

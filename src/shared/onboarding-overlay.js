@@ -1,7 +1,11 @@
 /**
  * Persistenter, einklappbarer Einrichtungs-Overlay für Schul-IT.
  */
-import { blaupauseCountsFromSettings, evaluateBlaupauseReadyChecks } from './playbook-blaupause-ready.js';
+import {
+    blaupauseCountsFromSettings,
+    evaluateBlaupauseReadyChecks,
+    verifyBlaupauseFromCounts
+} from './playbook-blaupause-ready.js';
 import { loadPlaybookState, savePlaybookState } from './playbook-store.js';
 
 const STORAGE_KEY = 'ms365-onboarding-overlay-open-v2';
@@ -218,10 +222,15 @@ export function bootOnboardingOverlay() {
         }
 
         const state = loadPlaybookState(PLAYBOOK_STORAGE_KEY);
+        let stateChanged = false;
         STEP_IDS.forEach(function (id) {
-            if (ready[id]?.status === 'ok') state[id] = true;
+            const checked = ready[id]?.status === 'ok';
+            if (!!state[id] !== checked) {
+                state[id] = checked;
+                stateChanged = true;
+            }
         });
-        savePlaybookState(PLAYBOOK_STORAGE_KEY, state);
+        if (stateChanged) savePlaybookState(PLAYBOOK_STORAGE_KEY, state, { notify: false });
         const done = STEP_IDS.filter(function (id) {
             return !!state[id];
         }).length;
@@ -291,16 +300,18 @@ export function bootOnboardingOverlay() {
             setOpen(false);
         });
         root.querySelector('[data-onboarding-check]')?.addEventListener('click', function () {
-            try {
-                window.dispatchEvent(
-                    new CustomEvent('ms365-app-local-data-changed', {
-                        detail: { source: 'onboarding-recheck' }
-                    })
-                );
-            } catch {
-                /* ignore */
-            }
             refresh();
+            verifyBlaupauseFromCounts(blaupauseCountsFromSettings(loadSettings()));
+            refresh();
+            const readyState = loadPlaybookState(PLAYBOOK_STORAGE_KEY);
+            const done = STEP_IDS.filter(function (id) {
+                return !!readyState[id];
+            }).length;
+            if (typeof window.ms365ToastOrAlert === 'function') {
+                window.ms365ToastOrAlert('Status geprüft: ' + done + ' von 6 Schritten erledigt.', {
+                    kind: done === STEP_IDS.length ? 'success' : 'info'
+                });
+            }
         });
     }
 

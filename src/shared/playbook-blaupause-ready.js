@@ -3,14 +3,55 @@
  */
 import { tenantCountsFromSettings } from './playbook-schuljahresstart-gates.js';
 
+function readCanonicalSnapshot(storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!store || typeof store.getItem !== 'function') return { settings: {}, container: {} };
+    try {
+        const raw = JSON.parse(store.getItem('ms365-schooltool-data-v2') || '{}') || {};
+        const core = raw.core && typeof raw.core === 'object' ? raw.core : {};
+        const years = raw.years && typeof raw.years === 'object' ? raw.years : {};
+        const current = String(years.current || '').trim();
+        const byLabel = years.byLabel && typeof years.byLabel === 'object' ? years.byLabel : {};
+        const bucket = current && byLabel[current] && typeof byLabel[current] === 'object'
+            ? byLabel[current]
+            : {};
+        return {
+            container: raw,
+            settings: {
+                ...core,
+                schoolYear: current,
+                classes: Array.isArray(bucket.classes) ? bucket.classes : [],
+                students: Array.isArray(bucket.students) ? bucket.students : []
+            }
+        };
+    } catch {
+        return { settings: {}, container: {} };
+    }
+}
+
 /**
  * @param {Record<string, unknown>|null|undefined} settings
  */
 export function blaupauseCountsFromSettings(settings) {
-    const base = tenantCountsFromSettings(settings);
-    const s = settings && typeof settings === 'object' ? settings : {};
+    const stored = readCanonicalSnapshot();
+    const passed = settings && typeof settings === 'object' ? settings : {};
+    const s = {
+        ...stored.settings,
+        ...passed
+    };
+    const base = tenantCountsFromSettings(s);
     let setup = {};
-    let yearBucket = {};
+    const years = stored.container.years && typeof stored.container.years === 'object'
+        ? stored.container.years
+        : {};
+    const current = String(years.current || '').trim();
+    const byLabel = years.byLabel && typeof years.byLabel === 'object' ? years.byLabel : {};
+    let yearBucket = current && byLabel[current] && typeof byLabel[current] === 'object'
+        ? byLabel[current]
+        : {};
+    if (stored.container.setup && typeof stored.container.setup === 'object') {
+        setup = stored.container.setup;
+    }
     try {
         if (
             window.ms365AppDataV2 &&
@@ -35,8 +76,7 @@ export function blaupauseCountsFromSettings(settings) {
                 : {};
         }
     } catch {
-        setup = {};
-        yearBucket = {};
+        /* Kanonischer localStorage-Fallback bleibt erhalten. */
     }
     const planerDefaultSiteUrl = String(
         setup.planerDefaultSiteUrl ||
@@ -268,26 +308,9 @@ export function evaluateBlaupauseReadyChecks(counts) {
         c.backupVerified === '1' ||
         (hasHttpUrl(c.itLibrarySiteUrl) && !!String(c.backupExportAt || '').trim());
 
-    function syncMetaPresent() {
-        try {
-            const meta = JSON.parse(localStorage.getItem('ms365-stammdaten-spo-sync-v1') || '{}') || {};
-            return !!(
-                meta &&
-                (
-                    meta.at ||
-                    meta.uploadedAt ||
-                    meta.remoteExportedAt ||
-                    meta.dirty === false
-                )
-            );
-        } catch {
-            return false;
-        }
-    }
-
     /** @type {Record<string, { status: string, message: string }>} */
     const map = {
-        profile: c.profileVerified === true && hasSchool && hasDomain && hasYear
+        profile: hasSchool && hasDomain && hasYear
             ? { status: 'ok', message: 'Profil, Domain und Schuljahr gesetzt' }
             : {
                   status: 'missing',
@@ -363,9 +386,60 @@ export function evaluateBlaupauseReadyChecks(counts) {
     return map;
 }
 
+/**
+ * Persistiert nur aus vorhandenen Stammdaten ableitbare Bestätigungen.
+ * @param {ReturnType<typeof blaupauseCountsFromSettings>} counts
+ * @param {Storage|null|undefined} [storage]
+ * @returns {Record<string, { status: string, message: string }>}
+ */
+export function verifyBlaupauseFromCounts(counts, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const c = counts || {};
+    const hasSchool =
+        !!String(c.schoolName || '').trim() &&
+        !!String(c.domain || '').trim() &&
+        !!String(c.year || '').trim();
+    const hasPeople = Number(c.students) >= 1 || Number(c.teachers) >= 1;
+    const hasClasses = Number(c.classes) >= 1;
+    const toolSite = hasHttpUrl(c.planerDefaultSiteUrl) || hasHttpUrl(c.intranetSiteUrl);
+    const sourceEvidence =
+        !!String(c.sourceChosen || '').trim() || Number(c.sisImportHistory) >= 1 || hasPeople || hasClasses;
+
+    function set(key, value) {
+        try {
+            if (value) store?.setItem(key, String(value));
+            else store?.removeItem(key);
+        } catch {
+            /* ignore */
+        }
+    }
+
+    set('ms365-onboarding-profile-verified-v1', hasSchool ? '1' : '');
+    set('ms365-onboarding-sharepoint-verified-v1', toolSite ? '1' : '');
+    if (sourceEvidence && !String(c.sourceChosen || '').trim()) {
+        set('ms365-onboarding-source-v1', 'other');
+    }
+    set('ms365-onboarding-import-verified-v1', hasPeople || hasClasses ? '1' : '');
+    set(
+        'ms365-onboarding-check-verified-v1',
+        hasClasses && hasPeople ? '1' : ''
+    );
+    set(
+        'ms365-onboarding-lists-verified-v1',
+        toolSite && (c.listEvidence === true || !!String(c.itLibrarySiteUrl || '').trim()) ? '1' : ''
+    );
+    set(
+        'ms365-onboarding-backup-verified-v1',
+        String(c.itLibrarySiteUrl || '').trim() ? '1' : ''
+    );
+
+    return evaluateBlaupauseReadyChecks(blaupauseCountsFromSettings(null));
+}
+
 if (typeof window !== 'undefined') {
     window.ms365BlaupausePlaybook = {
         blaupauseCountsFromSettings,
-        evaluateBlaupauseReadyChecks
+        evaluateBlaupauseReadyChecks,
+        verifyBlaupauseFromCounts
     };
 }

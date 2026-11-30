@@ -8,7 +8,8 @@ import {
 import { evaluateSchuljahresstartReadyChecks } from '../src/shared/playbook-schuljahresstart-gates.js';
 import {
     blaupauseCountsFromSettings,
-    evaluateBlaupauseReadyChecks
+    evaluateBlaupauseReadyChecks,
+    verifyBlaupauseFromCounts
 } from '../src/shared/playbook-blaupause-ready.js';
 import {
     evaluateAppPlaybookReadyChecks,
@@ -110,6 +111,59 @@ describe('playbook-ready', () => {
         expect(ok.profile.status).toBe('ok');
         expect(ok.sharepoint.status).toBe('ok');
         expect(ok.finish.status).toBe('ok');
+    });
+
+    it('liest vorhandene Blaupause-Daten direkt aus dem kanonischen Stammdaten-Speicher', () => {
+        const memory = new Map();
+        globalThis.localStorage = {
+            getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+            setItem: (key, value) => memory.set(key, String(value)),
+            removeItem: (key) => memory.delete(key)
+        };
+        localStorage.setItem(
+            'ms365-schooltool-data-v2',
+            JSON.stringify({
+                version: 4,
+                core: {
+                    schoolName: 'MS Muster',
+                    domain: 'muster.schule.at',
+                    teachers: [{ id: 't1' }],
+                    subjects: [{ code: 'MAT' }]
+                },
+                years: {
+                    current: '2026/27',
+                    byLabel: {
+                        '2026/27': {
+                            classes: [{ code: '1A' }],
+                            students: [{ id: 's1' }]
+                        }
+                    }
+                },
+                setup: {
+                    planerDefaultSiteUrl: 'https://tenant.sharepoint.com/sites/ms365',
+                    stammdatenItLibrary: {
+                        siteUrl: 'https://tenant.sharepoint.com/sites/it'
+                    },
+                    intranetListTitles: {
+                        students: 'Schuelerinnen'
+                    }
+                }
+            })
+        );
+
+        const counts = blaupauseCountsFromSettings(null);
+        expect(counts.schoolName).toBe('MS Muster');
+        expect(counts.students).toBe(1);
+        expect(counts.teachers).toBe(1);
+        expect(counts.planerDefaultSiteUrl).toContain('/sites/ms365');
+
+        const verified = verifyBlaupauseFromCounts(counts);
+        expect(verified.profile.status).toBe('ok');
+        expect(verified.sharepoint.status).toBe('ok');
+        expect(verified.source.status).toBe('ok');
+        expect(verified.import.status).toBe('ok');
+        expect(verified.check.status).toBe('ok');
+        expect(verified.finish.status).toBe('ok');
     });
 
     it('liefert SA- und Freistellung-Ready-Checks', () => {
