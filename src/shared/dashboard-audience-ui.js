@@ -5,7 +5,6 @@
 import {
     isToolVisibleForView,
     DASHBOARD_QUICKSTART_BY_VIEW,
-    DASHBOARD_PORTAL_SECTIONS_BY_VIEW,
     DASHBOARD_TOOL_ICONS,
     DASHBOARD_TOOL_BLURBS,
     toolLabel,
@@ -14,9 +13,9 @@ import {
 import { getEffectiveToolRule, loadDashboardToolAccessConfig } from './dashboard-audience-store.js';
 import { refreshWahlfachMenuRole } from '../tools/wahlfach-zuteilung/wahlfach-portal-menu.js';
 import {
-    applyPortalSectionOrder,
     loadPortalDefaultsConfig,
-    resolvePortalHomeToolIds
+    resolvePortalHomeToolIds,
+    resolvePortalSections
 } from './dashboard-portal-defaults-store.js';
 import { loadDashboardFavorites } from './dashboard-personal-tools.js';
 import {
@@ -374,19 +373,10 @@ function openPortalLinksEditor() {
  * @param {'lehrer'|'schueler'} view
  */
 function visiblePortalSections(view) {
-    const sections = DASHBOARD_PORTAL_SECTIONS_BY_VIEW[view] || [];
-    const filtered = sections
-        .map((sec) => {
-            const toolIds = (sec.toolIds || []).filter(
-                (id) => isToolVisible(id) && isToolLicenseAllowed(id)
-            );
-            return { ...sec, toolIds };
-        })
-        .filter((sec) => sec.toolIds.length > 0);
-    const defaults = loadPortalDefaultsConfig();
-    const order =
-        view === 'lehrer' || view === 'schueler' ? defaults[view].sectionOrder : [];
-    return applyPortalSectionOrder(filtered, order);
+    return resolvePortalSections(view, {
+        config: loadPortalDefaultsConfig(),
+        isToolVisible: (id) => isToolVisible(id) && isToolLicenseAllowed(id)
+    });
 }
 
 function setPortalNavId(id) {

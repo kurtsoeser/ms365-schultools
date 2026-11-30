@@ -63,12 +63,37 @@ describe('playbook-ready', () => {
     });
 
     it('liefert Blaupause-Ready-Checks für Profil und Primär-Site', () => {
+        const memory = new Map();
+        globalThis.localStorage = {
+            getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+            setItem: (key, value) => memory.set(key, String(value)),
+            removeItem: (key) => memory.delete(key)
+        };
+        localStorage.removeItem('ms365-onboarding-profile-verified-v1');
+        localStorage.removeItem('ms365-onboarding-sharepoint-verified-v1');
+        localStorage.removeItem('ms365-onboarding-source-v1');
+        localStorage.removeItem('ms365-onboarding-import-verified-v1');
+        localStorage.removeItem('ms365-onboarding-check-verified-v1');
+        localStorage.removeItem('ms365-onboarding-lists-verified-v1');
+        localStorage.removeItem('ms365-onboarding-backup-verified-v1');
         const missing = evaluateBlaupauseReadyChecks(
             blaupauseCountsFromSettings({ schoolName: '', domain: '', classes: [] })
         );
         expect(missing.profile.status).toBe('missing');
         expect(missing.sharepoint.status).toBe('missing');
+        expect(missing.source.status).toBe('missing');
+        expect(missing.import.status).toBe('missing');
+        expect(missing.check.status).toBe('missing');
+        expect(missing.finish.status).toBe('missing');
 
+        localStorage.setItem('ms365-onboarding-profile-verified-v1', '1');
+        localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+        localStorage.setItem('ms365-onboarding-source-v1', 'webuntis');
+        localStorage.setItem('ms365-onboarding-import-verified-v1', '1');
+        localStorage.setItem('ms365-onboarding-check-verified-v1', '1');
+        localStorage.setItem('ms365-onboarding-lists-verified-v1', '1');
+        localStorage.setItem('ms365-onboarding-backup-verified-v1', '1');
+        localStorage.setItem('ms365-last-backup-export-at', new Date().toISOString());
         const ok = evaluateBlaupauseReadyChecks(
             blaupauseCountsFromSettings({
                 schoolName: 'Demo',

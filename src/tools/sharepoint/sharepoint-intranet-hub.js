@@ -337,6 +337,11 @@
                         intranetSiteUrl: webUrl
                     });
                     try {
+                        localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+                    } catch {
+                        /* ignore */
+                    }
+                    try {
                         import('../../shared/report-tool-site-url.js')
                             .then(function (m) {
                                 if (m && typeof m.reportSchoolToolSiteUrl === 'function') {

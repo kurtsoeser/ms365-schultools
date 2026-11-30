@@ -3,7 +3,6 @@
  * Dieselbe Gruppenlogik wie auf der Startseite, auch auf der geöffneten Werkzeugseite.
  */
 import {
-    DASHBOARD_PORTAL_SECTIONS_BY_VIEW,
     DASHBOARD_TOOL_ICONS,
     DASHBOARD_TOOL_LINKS,
     isToolVisibleForView,
@@ -11,6 +10,10 @@ import {
 } from './dashboard-audience-catalog.js';
 import { getEffectiveToolRule } from './dashboard-audience-store.js';
 import { readItShellChoice } from './dashboard-layout-mode.js';
+import {
+    loadPortalDefaultsConfig,
+    resolvePortalSections
+} from './dashboard-portal-defaults-store.js';
 import { normalizeWorkspaceHref, workspaceHrefsMatch } from './it-workspace-nav.js';
 import { normalizeHttpsUrl, readSchoolIntranetOpenUrl } from './school-intranet-open.js';
 
@@ -111,10 +114,12 @@ export function portalTreeFromSections(sections, opts) {
  * bleiben ausgeblendet.
  * @param {any[]} tree
  * @param {'lehrer'|'schueler'} view
+ * @param {import('./dashboard-portal-defaults-store.js').DashboardPortalDefaultsConfig} [config]
  */
-export function reconcilePortalTreeWithCatalog(tree, view) {
-    const key = view === 'schueler' ? 'schueler' : 'lehrer';
-    const catalog = DASHBOARD_PORTAL_SECTIONS_BY_VIEW[key] || [];
+export function reconcilePortalTreeWithCatalog(tree, view, config) {
+    const catalog = resolvePortalSections(view, {
+        config: config || loadPortalDefaultsConfig()
+    });
     const byId = new Map();
     (Array.isArray(tree) ? tree : []).forEach(function (sec) {
         ((sec && sec.tools) || []).forEach(function (tool) {
@@ -141,24 +146,28 @@ export function reconcilePortalTreeWithCatalog(tree, view) {
         });
 }
 
-export function buildDefaultPortalTree(view) {
+/**
+ * @param {'lehrer'|'schueler'} view
+ * @param {{
+ *   config?: import('./dashboard-portal-defaults-store.js').DashboardPortalDefaultsConfig,
+ *   isToolVisible?: (toolId: string) => boolean
+ * }} [opts]
+ */
+export function buildDefaultPortalTree(view, opts) {
     const key = view === 'schueler' ? 'schueler' : 'lehrer';
-    const sections = DASHBOARD_PORTAL_SECTIONS_BY_VIEW[key] || [];
-    const visible = sections
-        .map(function (sec) {
-            return {
-                id: sec.id,
-                label: sec.label,
-                icon: sec.icon,
-                toolIds: (sec.toolIds || []).filter(function (id) {
-                    return isToolVisibleForView(id, {}, key);
-                })
-            };
+    const config = (opts && opts.config) || loadPortalDefaultsConfig();
+    const isVisible =
+        opts && typeof opts.isToolVisible === 'function'
+            ? opts.isToolVisible
+            : function (id) {
+                  return isToolVisibleForView(id, {}, key, getEffectiveToolRule(id));
+              };
+    return portalTreeFromSections(
+        resolvePortalSections(view, {
+            config,
+            isToolVisible: isVisible
         })
-        .filter(function (sec) {
-            return sec.toolIds.length;
-        });
-    return portalTreeFromSections(visible);
+    );
 }
 
 /**

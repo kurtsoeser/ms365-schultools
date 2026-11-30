@@ -136,6 +136,20 @@ export function mountTenantImportPanel(ctx) {
             const payload = pendingWebuntisPayload;
             hideWebuntisImportReview();
             clearWebuntisImportPayload();
+            try {
+                localStorage.setItem('ms365-onboarding-source-v1', 'webuntis');
+                localStorage.setItem('ms365-onboarding-import-verified-v1', '1');
+                if (window.ms365ActionLog && typeof window.ms365ActionLog.append === 'function') {
+                    window.ms365ActionLog.append({
+                        tool: 'stammdaten',
+                        action: 'apply-webuntis-import',
+                        summary: 'WebUntis-/Stammdatenimport bestätigt',
+                        result: 'ok'
+                    });
+                }
+            } catch {
+                /* ignore */
+            }
             void Promise.resolve(ctx.onApplyMerged(mergePayload(payload), payload));
         });
     }
@@ -157,6 +171,12 @@ export function mountTenantImportPanel(ctx) {
     if (pendingWebuntis) {
         if (pendingWebuntis.skipTenantReview) {
             clearWebuntisImportPayload();
+            try {
+                localStorage.setItem('ms365-onboarding-source-v1', 'webuntis');
+                localStorage.setItem('ms365-onboarding-import-verified-v1', '1');
+            } catch {
+                /* ignore */
+            }
             void Promise.resolve(ctx.onApplyMerged(mergePayload(pendingWebuntis), pendingWebuntis));
         } else {
             showWebuntisImportReview(pendingWebuntis);

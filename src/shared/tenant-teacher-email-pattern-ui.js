@@ -110,6 +110,16 @@ export function mountTenantSchoolEmailPatternUi(opts) {
 
     function persistPatternState() {
         writeStoredEmailPattern(patternInput.value, firstNameMode());
+        try {
+            localStorage.setItem('ms365-onboarding-source-v1', 'email-pattern');
+            window.dispatchEvent(
+                new CustomEvent('ms365-app-local-data-changed', {
+                    detail: { source: 'onboarding-email-pattern' }
+                })
+            );
+        } catch {
+            /* ignore */
+        }
     }
 
     function setPatternId(id) {

@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 0 abgeschlossen – Phase 1 noch nicht begonnen
+**Status:** Phase 1 abgeschlossen – Phase 2 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -548,7 +548,9 @@ Für beide Pilotwerkzeuge ist eindeutig, welche Einträge global, lokale Ansicht
 
 ---
 
-### Phase 1 – Datenmodell und Auflösung vereinheitlichen
+### Phase 1 – Datenmodell und Auflösung vereinheitlichen ✅
+
+**Stand:** 2026-11-30 umgesetzt
 
 **Aufgaben**
 
@@ -568,6 +570,34 @@ Für beide Pilotwerkzeuge ist eindeutig, welche Einträge global, lokale Ansicht
 **Abnahmekriterium**
 
 Portal-Startseite und Werkzeugseite erzeugen aus derselben Datenquelle exakt denselben sichtbaren Baum.
+
+#### Phase-1-Ergebnis
+
+Umgesetzt in:
+
+- `src/shared/dashboard-portal-defaults-store.js`
+- `src/shared/dashboard-audience-ui.js`
+- `src/shared/dashboard-portal-defaults-admin-ui.js`
+- `src/shared/portal-workspace-nav.js`
+- `tests/dashboard-portal-defaults.test.mjs`
+- `tests/portal-workspace-nav.test.mjs`
+
+Technischer Stand:
+
+- Konfigurationsversion 2 mit vollständigen Sektionsdefinitionen
+- v1-Daten werden bei jedem Lesen verlustarm nach v2 normalisiert
+- `sectionOrder` bleibt als abgeleiteter Kompatibilitätswert erhalten
+- nur bekannte Portal-Sektionen, Portal-Werkzeuge und Bootstrap-Icons werden akzeptiert
+- ein Werkzeug kann pro Persona nur einer Sektion zugeordnet werden
+- leere, ausgeblendete oder durch aktuelle Rolle/Lizenz gefilterte Sektionen verschwinden im finalen Baum
+- v2-Konfiguration kann Werkzeuge zwischen bekannten Sektionen verschieben
+- `resolvePortalSections` ist die gemeinsame Auflösung für Portal-Dashboard und Werkzeugseiten
+- gespeicherte Sitzungsbäume werden an die aktuelle Schulkonfiguration und neue Werkzeugzuordnung angeglichen
+- die bestehende Admin-Vorschau liest dieselbe v2-Sektionsreihenfolge und dieselben Bezeichnungen
+
+**Abnahmekriterium erfüllt**
+
+Portal-Startseite und Werkzeug-Shell nutzen dieselbe Resolver-Funktion. Migration, Sichtbarkeitsfilter, Sortierung, Umordnung und Sitzungsabgleich sind durch fokussierte Tests abgedeckt.
 
 ---
 

@@ -106,6 +106,12 @@ async function runUpload(btns) {
             force: true,
             checkConflict: false
         });
+        try {
+            localStorage.setItem('ms365-onboarding-backup-verified-v1', '1');
+            localStorage.setItem('ms365-last-backup-export-at', new Date().toISOString());
+        } catch {
+            /* ignore */
+        }
         refreshStatus();
         const orgN =
             uploaded &&

@@ -87,6 +87,20 @@ export function installTenantImportFlows(ctx) {
                 'ok'
             );
             ctx.rememberSisHistory(merged.studentDiff || pending.diff, pending.source, mode);
+            try {
+                localStorage.setItem(
+                    'ms365-onboarding-source-v1',
+                    pending.source === 'sokrates' ? 'sokrates' : 'excel-sis'
+                );
+                localStorage.setItem('ms365-onboarding-import-verified-v1', '1');
+                window.dispatchEvent(
+                    new CustomEvent('ms365-app-local-data-changed', {
+                        detail: { source: 'onboarding-sis-import' }
+                    })
+                );
+            } catch {
+                /* ignore */
+            }
             ctx.renderStudentLifecyclePanel(pending.existing, ctx.getStudentsFromTextarea());
             ctx.renderStudentSammelLifecyclePanel(pending.existing, ctx.getStudentsFromTextarea());
             ctx.hideSisDiff();

@@ -41,7 +41,9 @@ export function savePlaybookState(storageKey, state) {
  *   gateMode?: 'warn'|'block',
  *   evaluateGates?: () => Record<string, { ok: boolean, message: string }>,
  *   evaluateStepUnlock?: (stepId: string, index: number, state: Record<string, boolean>, gates: Record<string, { ok: boolean, message: string }>) => { unlocked: boolean, message?: string },
- *   evaluateReadyChecks?: () => Record<string, { status?: string, ok?: boolean, message?: string }>
+ *   evaluateReadyChecks?: () => Record<string, { status?: string, ok?: boolean, message?: string }>,
+ *   autoCheckReady?: boolean,
+ *   disableManualReady?: boolean
  * }} opts
  */
 export function wirePlaybookPage(opts) {
@@ -53,6 +55,8 @@ export function wirePlaybookPage(opts) {
         typeof opts.evaluateStepUnlock === 'function' ? opts.evaluateStepUnlock : null;
     const evaluateReadyChecks =
         typeof opts.evaluateReadyChecks === 'function' ? opts.evaluateReadyChecks : null;
+    const autoCheckReady = opts.autoCheckReady === true;
+    const disableManualReady = opts.disableManualReady === true;
 
     function stepArticle(id) {
         return (
@@ -159,11 +163,43 @@ export function wirePlaybookPage(opts) {
 
     function refresh() {
         const state = loadPlaybookState(key);
+        let readyMap = {};
+        if (autoCheckReady && evaluateReadyChecks) {
+            try {
+                readyMap = evaluateReadyChecks() || {};
+            } catch {
+                readyMap = {};
+            }
+            let changed = false;
+            ids.forEach(function (id) {
+                const result = readyForStep(readyMap, id);
+                if (result.status === 'ok' && !state[id]) {
+                    state[id] = true;
+                    changed = true;
+                } else if (
+                    disableManualReady &&
+                    (result.status === 'missing' || result.status === 'warn') &&
+                    state[id]
+                ) {
+                    state[id] = false;
+                    changed = true;
+                }
+            });
+            if (changed) savePlaybookState(key, state);
+        }
         let done = 0;
         ids.forEach(function (id) {
             const el = document.querySelector('[data-cp-check="' + id + '"]');
             if (!el) return;
             el.checked = !!state[id];
+            if (disableManualReady) {
+                const result = readyForStep(readyMap, id);
+                el.disabled = result.status === 'missing' || result.status === 'warn';
+                if (result.status === 'ok') {
+                    el.checked = true;
+                    state[id] = true;
+                }
+            }
             if (el.checked) done++;
         });
         const p = document.getElementById('cpProgress');

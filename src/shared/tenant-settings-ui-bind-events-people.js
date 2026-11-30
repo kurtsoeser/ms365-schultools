@@ -205,6 +205,11 @@ export function installTenantBindEventsPeople(ctx) {
                     ctx.renderStudentsTableFromTextarea();
                 }
             );
+            try {
+                localStorage.setItem('ms365-onboarding-check-verified-v1', '1');
+            } catch {
+                /* ignore */
+            }
         });
     }
     if (ctx.taStudentCouncil) {

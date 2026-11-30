@@ -212,6 +212,11 @@ export function installTenantBindEventsCatalog(ctx) {
                     ctx.renderTeachersTableFromTextarea();
                 }
             );
+            try {
+                localStorage.setItem('ms365-onboarding-check-verified-v1', '1');
+            } catch {
+                /* ignore */
+            }
         });
     }
 }

@@ -819,6 +819,16 @@ function applyImport() {
     });
     const returnUrl = resolveReturnUrl(fromParam());
     stashWebuntisImportPayload(payload, returnUrl);
+    try {
+        localStorage.setItem('ms365-onboarding-source-v1', 'webuntis');
+        window.dispatchEvent(
+            new CustomEvent('ms365-app-local-data-changed', {
+                detail: { source: 'onboarding-import', sourceType: 'webuntis' }
+            })
+        );
+    } catch {
+        /* ignore */
+    }
     const reviewHint = payload.skipTenantReview
         ? 'Direktübernahme in den Stammdaten – bitte „Speichern“ nicht vergessen.'
         : 'Bitte in den Stammdaten prüfen und „Übernehmen“ klicken.';

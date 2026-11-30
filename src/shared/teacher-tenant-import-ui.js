@@ -654,6 +654,34 @@ function bindLicenseTenantImport(cfg) {
         const merge = mergeOptsFromUi();
         const result = spec.apply(spec.getExisting(cfg) || [], state.preview, merge);
         if (typeof cfg.onApply === 'function') cfg.onApply(result);
+        try {
+            const source =
+                cfg.btnId === 'tenantBtnImportTeachersFromTenant'
+                    ? 'm365-teachers'
+                    : cfg.btnId === 'tenantBtnImportStudentsFromTenant'
+                      ? 'm365-students'
+                      : 'microsoft365';
+            localStorage.setItem('ms365-onboarding-source-v1', source);
+            localStorage.setItem('ms365-onboarding-import-verified-v1', '1');
+            if (window.ms365ActionLog && typeof window.ms365ActionLog.append === 'function') {
+                window.ms365ActionLog.append({
+                    tool: 'stammdaten',
+                    action: 'm365-import',
+                    summary:
+                        source === 'm365-teachers'
+                            ? 'Lehrkräfte aus Microsoft 365 übernommen'
+                            : 'Schüler:innen aus Microsoft 365 übernommen',
+                    result: 'ok'
+                });
+            }
+            window.dispatchEvent(
+                new CustomEvent('ms365-app-local-data-changed', {
+                    detail: { source: 'onboarding-m365-import', sourceType: source }
+                })
+            );
+        } catch {
+            /* ignore */
+        }
         const bits = [];
         if (result.added.length) bits.push(result.added.length + ' neu');
         if (result.updated.length) bits.push(result.updated.length + ' zusammengeführt/aktualisiert');

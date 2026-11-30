@@ -48,6 +48,13 @@
                     Geführter Einstieg: <strong>Schulprofil → SharePoint-Seite → Datenquelle → Import prüfen → Daten &amp; Gruppen prüfen → Listen &amp; Sicherung</strong>.
                     Die empfohlene Reihenfolge hält die wichtigsten Schritte zuerst zusammen und verzichtet auf technische Nebenkategorien.
                 </p>
+                <div class="pb-verification-bar">
+                    <button type="button" class="pb-verification-bar__button" id="cpVerifyStatus">
+                        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                        Status erneut prüfen
+                    </button>
+                    <span class="pb-verification-bar__text">Erledigte Schritte werden aus den Stammdaten, der SharePoint-Seite und der Sicherung erkannt.</span>
+                </div>
                 <div class="pb-phases">
                     <div>
                         <p class="pb-phase__head">Phase 1 · Fundament</p>
@@ -182,6 +189,8 @@
 
         wirePlaybookPage({
             storageKey: 'ms365-playbook-daten-import-verknuepfen-v3',
+            autoCheckReady: true,
+            disableManualReady: true,
             stepIds: [
                 'profile',
                 'sharepoint',
@@ -194,6 +203,66 @@
                 return evaluateBlaupauseReadyChecks(blaupauseCountsFromSettings(loadTenantSettings()));
             }
         });
+
+        const verify = document.getElementById('cpVerifyStatus');
+        if (verify) {
+            verify.addEventListener('click', function () {
+                try {
+                    const counts = blaupauseCountsFromSettings(loadTenantSettings());
+                    const ready = evaluateBlaupauseReadyChecks(counts);
+                    const markerByStep = {
+                        sharepoint: 'ms365-onboarding-sharepoint-verified-v1',
+                        source: 'ms365-onboarding-source-v1',
+                        import: 'ms365-onboarding-import-verified-v1',
+                        check: 'ms365-onboarding-check-verified-v1',
+                        finish: 'ms365-onboarding-lists-verified-v1'
+                    };
+                    if (ready.profile && ready.profile.status === 'ok') {
+                        localStorage.setItem('ms365-onboarding-profile-verified-v1', '1');
+                    } else {
+                        localStorage.removeItem('ms365-onboarding-profile-verified-v1');
+                    }
+                    if (ready.sharepoint && ready.sharepoint.status !== 'missing') {
+                        localStorage.setItem(markerByStep.sharepoint, '1');
+                    } else {
+                        localStorage.removeItem(markerByStep.sharepoint);
+                    }
+                    if (ready.source && ready.source.status === 'ok') {
+                        if (!localStorage.getItem(markerByStep.source)) {
+                            localStorage.setItem(markerByStep.source, 'manual-check');
+                        }
+                    } else {
+                        localStorage.removeItem(markerByStep.source);
+                    }
+                    if (ready.import && ready.import.status === 'ok') {
+                        localStorage.setItem(markerByStep.import, '1');
+                    } else {
+                        localStorage.removeItem(markerByStep.import);
+                    }
+                    if (ready.check && ready.check.status === 'ok') {
+                        localStorage.setItem(markerByStep.check, '1');
+                    } else {
+                        localStorage.removeItem(markerByStep.check);
+                    }
+                    if (ready.finish && ready.finish.status === 'ok') {
+                        localStorage.setItem(markerByStep.finish, '1');
+                    } else {
+                        localStorage.removeItem(markerByStep.finish);
+                    }
+                } catch {
+                    /* ignore */
+                }
+                try {
+                    window.dispatchEvent(
+                        new CustomEvent('ms365-app-local-data-changed', {
+                            detail: { source: 'onboarding-verify' }
+                        })
+                    );
+                } catch {
+                    /* ignore */
+                }
+            });
+        }
     </script>
 </body>
 </html>

@@ -1,14 +1,19 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
     applyPortalSectionOrder,
+    DASHBOARD_PORTAL_DEFAULTS_VERSION,
+    defaultPortalSections,
     emptyPortalDefaultsConfig,
     loadPortalDefaultsConfig,
     normalizePortalDefaultsConfig,
+    normalizePortalSections,
     normalizeToolIdList,
     resolvePortalHomeToolIds,
+    resolvePortalSections,
     savePortalDefaultsConfig,
     setPortalHomePinned,
     setPortalSectionOrder,
+    setPortalSections,
     DASHBOARD_PORTAL_DEFAULTS_STORAGE_KEY
 } from '../src/shared/dashboard-portal-defaults-store.js';
 
@@ -79,18 +84,21 @@ describe('dashboard-portal-defaults-store', () => {
         const loaded = loadPortalDefaultsConfig(storage);
         expect(loaded.schueler.sectionOrder).toEqual(['meine']);
         expect(loaded.lehrer.homePinned).toEqual(['termine-hub', 'srdp-anmeldung']);
+        expect(loaded.version).toBe(DASHBOARD_PORTAL_DEFAULTS_VERSION);
     });
 
-    it('normalizePortalDefaultsConfig verwirft Müll', () => {
+    it('normalizePortalDefaultsConfig migriert v1 und verwirft Müll', () => {
         const n = normalizePortalDefaultsConfig({
-            version: 9,
+            version: 1,
             lehrer: { homePinned: ['kursteams', 12, null], sectionOrder: ['unterricht', 'x'] },
             schueler: null
         });
-        expect(n.version).toBe(1);
+        expect(n.version).toBe(2);
         expect(n.lehrer.homePinned).toEqual([]);
-        expect(n.lehrer.sectionOrder).toEqual(['unterricht']);
+        expect(n.lehrer.sectionOrder[0]).toBe('unterricht');
+        expect(n.lehrer.sections).toHaveLength(defaultPortalSections('lehrer').length);
         expect(n.schueler.homePinned).toEqual([]);
+        expect(n.schueler.sections).toEqual(defaultPortalSections('schueler'));
     });
 
     it('savePortalDefaultsConfig schreibt JSON', () => {
@@ -105,5 +113,125 @@ describe('dashboard-portal-defaults-store', () => {
         );
         const again = loadPortalDefaultsConfig(storage);
         expect(again.lehrer.homePinned).toEqual(['elternbrief']);
+        expect(again.version).toBe(2);
+    });
+
+    it('normalisiert v2-Sektionen mit sicheren Labels, Icons und eindeutigen Tools', () => {
+        const sections = normalizePortalSections('lehrer', [
+            {
+                id: 'unterricht',
+                label: '  Unterricht   und Klassen ',
+                icon: 'javascript:alert(1)',
+                visible: true,
+                toolIds: ['schularbeiten-planer', 'lehrer-freistellung-planer', 'jahrgang']
+            },
+            {
+                id: 'antraege',
+                label: 'Formulare',
+                icon: 'bi-clipboard-check',
+                visible: false,
+                toolIds: ['lehrer-freistellung-planer', 'freistellung-planer']
+            },
+            { id: 'unbekannt', label: 'Nicht erlaubt', toolIds: ['elternbrief'] },
+            { id: 'unterricht', label: 'Duplikat', toolIds: ['elternbrief'] }
+        ]);
+
+        expect(sections[0]).toMatchObject({
+            id: 'unterricht',
+            label: 'Unterricht und Klassen',
+            icon: 'bi bi-mortarboard',
+            visible: true,
+            toolIds: ['schularbeiten-planer', 'lehrer-freistellung-planer']
+        });
+        expect(sections[1]).toMatchObject({
+            id: 'antraege',
+            label: 'Formulare',
+            icon: 'bi bi-clipboard-check',
+            visible: false,
+            toolIds: ['freistellung-planer']
+        });
+        expect(sections.some((section) => section.id === 'unbekannt')).toBe(false);
+        const ids = sections.flatMap((section) => section.toolIds);
+        expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('resolvePortalSections verbindet Konfiguration, Sichtbarkeit und Reihenfolge', () => {
+        const config = setPortalSections(
+            'lehrer',
+            [
+                {
+                    id: 'antraege',
+                    label: 'Formulare',
+                    icon: 'bi-clipboard-check',
+                    visible: true,
+                    toolIds: ['termine-hub', 'lehrer-freistellung-planer']
+                },
+                {
+                    id: 'unterricht',
+                    label: 'Unterricht',
+                    icon: 'bi-mortarboard',
+                    visible: true,
+                    toolIds: ['schularbeiten-planer']
+                },
+                {
+                    id: 'kollegium',
+                    label: 'Kollegium',
+                    icon: 'bi-people',
+                    visible: false,
+                    toolIds: ['kollegium-umfragen']
+                }
+            ],
+            emptyPortalDefaultsConfig(),
+            memoryStorage()
+        );
+
+        const resolved = resolvePortalSections('lehrer', {
+            config,
+            isToolVisible: (id) => id !== 'termine-hub'
+        });
+        expect(resolved.map((section) => section.id)).toEqual([
+            'antraege',
+            'unterricht',
+            'schulalltag',
+            'betrieb',
+            'eltern',
+            'intranet'
+        ]);
+        expect(resolved[0]).toMatchObject({
+            label: 'Formulare',
+            icon: 'bi bi-clipboard-check',
+            toolIds: ['lehrer-freistellung-planer']
+        });
+        expect(
+            resolved.flatMap((section) => section.toolIds).includes('kollegium-umfragen')
+        ).toBe(false);
+    });
+
+    it('setPortalSectionOrder erhält v2-Definitionen und aktualisiert den Kompatibilitäts-Alias', () => {
+        const storage = memoryStorage();
+        const base = setPortalSections(
+            'lehrer',
+            [
+                {
+                    id: 'unterricht',
+                    label: 'Lernen',
+                    icon: 'bi-mortarboard',
+                    visible: true,
+                    toolIds: ['schularbeiten-planer']
+                }
+            ],
+            emptyPortalDefaultsConfig(),
+            storage
+        );
+        const next = setPortalSectionOrder(
+            'lehrer',
+            ['kollegium', 'unterricht'],
+            base,
+            storage
+        );
+        expect(next.lehrer.sectionOrder.slice(0, 2)).toEqual(['kollegium', 'unterricht']);
+        expect(next.lehrer.sections.find((section) => section.id === 'unterricht').label).toBe(
+            'Lernen'
+        );
     });
 });

@@ -685,6 +685,7 @@ export async function uploadCurrentBackup(opts) {
     saveLocalSyncMeta(meta);
     try {
         localStorage.setItem('ms365-last-backup-export-at', new Date().toISOString());
+        localStorage.setItem('ms365-onboarding-backup-verified-v1', '1');
     } catch {
         /* ignore */
     }

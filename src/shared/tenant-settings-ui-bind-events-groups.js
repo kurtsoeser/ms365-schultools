@@ -11,6 +11,11 @@ export function installTenantBindEventsGroups(ctx) {
                 ctx.btnVerifyLehrerGroup.disabled = true;
                 ctx.btnVerifyLehrerGroup.setAttribute('aria-busy', 'true');
                 await ctx.verifyLehrerSammelGroupExistence();
+                try {
+                    localStorage.setItem('ms365-onboarding-check-verified-v1', '1');
+                } catch {
+                    /* ignore */
+                }
             } catch (e) {
                 ctx.setSummary('Lehrer:innen-Gruppe: ' + (e && e.message ? e.message : String(e)), 'warn');
             } finally {
@@ -96,6 +101,11 @@ export function installTenantBindEventsGroups(ctx) {
                 ctx.btnVerifySchuelerGroup.disabled = true;
                 ctx.btnVerifySchuelerGroup.setAttribute('aria-busy', 'true');
                 await ctx.verifySchuelerSammelGroupExistence();
+                try {
+                    localStorage.setItem('ms365-onboarding-check-verified-v1', '1');
+                } catch {
+                    /* ignore */
+                }
             } catch (e) {
                 ctx.setSummary('Schüler:innen-Gruppe: ' + (e && e.message ? e.message : String(e)), 'warn');
             } finally {
@@ -302,6 +312,12 @@ export function installTenantBindEventsGroups(ctx) {
                     'Klassen: ' + found + ' gefunden, ' + missed + ' nicht gefunden, ' + skipped + ' ohne Abgleichsschlüssel',
                     missed ? 'warn' : 'ok'
                 );
+                try {
+                    if (!missed) localStorage.setItem('ms365-onboarding-check-verified-v1', '1');
+                    else localStorage.removeItem('ms365-onboarding-check-verified-v1');
+                } catch {
+                    /* ignore */
+                }
             } catch (e) {
                 ctx.setSummary('Klassengruppen-Abgleich: ' + (e && e.message ? e.message : String(e)), 'warn');
             } finally {

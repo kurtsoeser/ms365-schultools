@@ -266,6 +266,16 @@ async function verifyDefaultSite() {
         if (!id) throw new Error('Site konnte nicht aufgelöst werden.');
         if (input) input.value = webUrl;
         persistForm();
+        try {
+            localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+        } catch {
+            /* ignore */
+        }
+        try {
+            localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+        } catch {
+            /* ignore */
+        }
         const found =
             (name ? 'Website gefunden: „' + name + '“' : 'Website erkannt.') +
             (site.webUrl ? ' · ' + site.webUrl : '');
@@ -370,6 +380,11 @@ function bindActions() {
             }
             if (input) input.value = u;
             persistForm();
+            try {
+                localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+            } catch {
+                /* ignore */
+            }
             toast('Primär-Site von Intranet-Listen übernommen.');
         });
     }
@@ -386,6 +401,11 @@ function bindActions() {
             }
             if (input) input.value = u;
             persistForm();
+            try {
+                localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+            } catch {
+                /* ignore */
+            }
             toast('Primär-Site vom Schul-Intranet übernommen.');
         });
     }

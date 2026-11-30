@@ -11,6 +11,7 @@ import {
     resolvePortalWorkspaceView,
     sanitizePortalNavHref
 } from '../src/shared/portal-workspace-nav.js';
+import { normalizePortalDefaultsConfig } from '../src/shared/dashboard-portal-defaults-store.js';
 
 describe('portal-workspace-nav', () => {
     it('normalisiert Bootstrap-Icons für die Leiste', () => {
@@ -180,6 +181,67 @@ describe('portal-workspace-nav', () => {
         expect(moved.find((sec) => sec.id === 'unterricht').tools.map((t) => t.id)).toEqual([
             'schularbeiten-planer'
         ]);
+    });
+
+    it('verwendet v2-Sektionskonfiguration für Default-Baum und Sitzungsabgleich', () => {
+        const config = normalizePortalDefaultsConfig({
+            version: 2,
+            lehrer: {
+                homePinned: [],
+                sections: [
+                    {
+                        id: 'unterricht',
+                        label: 'Lernen',
+                        icon: 'bi-mortarboard',
+                        visible: true,
+                        toolIds: ['schularbeiten-planer', 'lehrer-freistellung-planer']
+                    },
+                    {
+                        id: 'antraege',
+                        label: 'Formulare',
+                        icon: 'bi-file-earmark-text',
+                        visible: true,
+                        toolIds: ['freistellung-planer']
+                    }
+                ]
+            }
+        });
+        const tree = buildDefaultPortalTree('lehrer', {
+            config,
+            isToolVisible: () => true
+        });
+        const lernen = tree.find((section) => section.id === 'unterricht');
+        expect(lernen.label).toBe('Lernen');
+        expect(lernen.tools.map((tool) => tool.id)).toEqual([
+            'schularbeiten-planer',
+            'lehrer-freistellung-planer'
+        ]);
+        expect(
+            tree
+                .find((section) => section.id === 'antraege')
+                .tools.map((tool) => tool.id)
+        ).toEqual(['freistellung-planer']);
+
+        const reconciled = reconcilePortalTreeWithCatalog(
+            [
+                {
+                    id: 'antraege',
+                    label: 'Alt',
+                    tools: [
+                        {
+                            id: 'lehrer-freistellung-planer',
+                            href: 'tools/lehrer-freistellung-planer.html',
+                            label: 'Freistellungen'
+                        }
+                    ]
+                }
+            ],
+            'lehrer',
+            config
+        );
+        expect(reconciled).toHaveLength(1);
+        expect(reconciled[0].id).toBe('unterricht');
+        expect(reconciled[0].label).toBe('Lernen');
     });
 
     it('entscheidet die Portal-Ansicht nach Rolle und IT-Bereich', () => {

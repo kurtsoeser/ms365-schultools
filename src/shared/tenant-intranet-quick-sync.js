@@ -218,6 +218,12 @@ function bindCreateIntranetListsButton() {
             });
             refreshIntranetListOpenLinks();
             writeIntranetSiteUrl(webUrl);
+            try {
+                localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
+                localStorage.setItem('ms365-onboarding-lists-verified-v1', '1');
+            } catch {
+                /* ignore */
+            }
             const existingCount = outcome.results.length - createdCount;
             setIntranetSiteStatus(
                 createdCount

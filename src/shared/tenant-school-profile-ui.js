@@ -55,6 +55,23 @@ function patchSchoolProfile(partial) {
         /* ignore */
     }
     schedulePushSchoolProfileToLicense({ toast: false });
+    try {
+        const identity = readCoreSchoolIdentity();
+        if (
+            identity.schoolName &&
+            identity.domain &&
+            window.ms365AppDataV2 &&
+            typeof window.ms365AppDataV2.getContainer === 'function'
+        ) {
+            const container = window.ms365AppDataV2.getContainer() || {};
+            const year = String(container.years && container.years.current || '').trim();
+            if (year) {
+                localStorage.setItem('ms365-onboarding-profile-verified-v1', '1');
+            }
+        }
+    } catch {
+        /* ignore */
+    }
     return true;
 }
 
@@ -286,6 +303,43 @@ export function mountTenantSchoolProfileUi() {
     bindTextField('tenantSchoolItAdminEmail', 'itM365AdminEmail');
     bindTextField('tenantSchoolWeitereKontakte', 'weitereKontakte');
     const nameEl = document.getElementById('schoolName');
+    const domainEl = document.getElementById('schoolEmailDomain');
+    function markProfileVerifiedFromFields() {
+        const name = nameEl ? String(nameEl.value || '').trim() : '';
+        const domain = domainEl ? String(domainEl.value || '').trim() : '';
+        let year = '';
+        try {
+            if (
+                window.ms365AppDataV2 &&
+                typeof window.ms365AppDataV2.getContainer === 'function'
+            ) {
+                const container = window.ms365AppDataV2.getContainer() || {};
+                year = String(container.years && container.years.current || '').trim();
+            }
+        } catch {
+            year = '';
+        }
+        if (name && domain && year) {
+            localStorage.setItem('ms365-onboarding-profile-verified-v1', '1');
+        } else {
+            localStorage.removeItem('ms365-onboarding-profile-verified-v1');
+        }
+        try {
+            window.dispatchEvent(
+                new CustomEvent('ms365-app-local-data-changed', {
+                    detail: { source: 'onboarding-profile-check' }
+                })
+            );
+        } catch {
+            /* ignore */
+        }
+    }
+    [nameEl, domainEl].forEach(function (field) {
+        if (!field || field.dataset.onboardingProfileCheckBound === '1') return;
+        field.dataset.onboardingProfileCheckBound = '1';
+        field.addEventListener('change', markProfileVerifiedFromFields);
+        field.addEventListener('blur', markProfileVerifiedFromFields);
+    });
     if (nameEl && nameEl.dataset.licenseSyncBound !== '1') {
         nameEl.dataset.licenseSyncBound = '1';
         nameEl.addEventListener('change', function () {

@@ -3,7 +3,6 @@
  */
 import {
     DASHBOARD_LEHRER_SCHUELER_APPS,
-    DASHBOARD_PORTAL_SECTIONS_BY_VIEW,
     DASHBOARD_TOOL_BLURBS,
     DASHBOARD_TOOL_ICONS,
     isToolVisibleForView,
@@ -96,14 +95,8 @@ function renderPersonaEditor(root, view) {
     const eligible = portalEligibleIdsForView(view);
     const pinned = orderedPinned(cfg[view].homePinned, eligible);
     const pinnedSet = new Set(pinned);
-    const sectionDefs = DASHBOARD_PORTAL_SECTIONS_BY_VIEW[view] || [];
-    const sectionOrder =
-        cfg[view].sectionOrder && cfg[view].sectionOrder.length
-            ? [
-                  ...cfg[view].sectionOrder.filter((id) => sectionDefs.some((s) => s.id === id)),
-                  ...sectionDefs.map((s) => s.id).filter((id) => !cfg[view].sectionOrder.includes(id))
-              ]
-            : sectionDefs.map((s) => s.id);
+    const sectionDefs = cfg[view].sections;
+    const sectionOrder = sectionDefs.map((section) => section.id);
 
     const previewIds = resolvePortalHomeToolIds({
         visibleIds: eligible,
