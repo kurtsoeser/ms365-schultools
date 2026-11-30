@@ -209,7 +209,7 @@ Ausgabe: `{ errors: string[], warnings: string[] }`. Speichern nur wenn `errors.
 | Terminfenster / Regelwerk | nein | ja | nein |
 | Export | ja (gefiltert) | ja | ja (Klasse, nur fixiert) |
 
-**Schüler-Zuordnung:** Anmeldung (E-Mail) → Eintrag in Stammdaten `students[]` (`klasse`, `name`, `email`). Ohne Treffer (Demo): Klassen-Auswahl in der Sidebar bzw. `?role=schueler&klasse=3AK`.
+**Schüler-Zuordnung:** Anmeldung (E-Mail) → Eintrag in Stammdaten `students[]` (`klasse`, `name`, `email`). Ohne Treffer (Demo): Klassen-Auswahl im kompakten Konto-/Kontextbereich bzw. `?role=schueler&klasse=3AK`.
 
 Rollenauflösung MVP:
 
@@ -244,7 +244,7 @@ tools/sharepoint-liste-schularbeiten.html ← Setup: Listen anlegen (optional ei
 
 src/tools/schularbeiten-planer/
   schularbeiten-planer.js                ← Entry / Wiring
-  schularbeiten-planer-ui.js             ← Render (Sidebar-Views, Formulare, Kalender)
+  schularbeiten-planer-ui.js             ← Render (View-Leiste im Hauptbereich, Formulare, Kalender)
   schularbeiten-planer-state.js          ← Filter, Rolle, aktuelle Ansicht
   schularbeiten-planer-graph.js          ← CRUD Listen via ms365SpoGraph
   schularbeiten-planer-logic.js          ← Regel-Engine + Hilfen (testbar)
@@ -275,7 +275,7 @@ Wie Schultermine: `User.Read`, `Sites.ReadWrite.All`. Für Rollengruppen optiona
 
 ## 9. UI-Struktur (Vanilla, ein HTML)
 
-Eine Seite mit **interner Navigation** (Sidebar wie Prototyp, Styles aus `app.css`):
+Eine Seite mit **interner View-Leiste im Hauptbereich**. Die linke Spalte gehört ausschließlich der globalen Portal-Navigation; Admin-/Exportansichten liegen unter „Weitere“.
 
 | View-ID | Inhalt | Priorität |
 |---------|--------|-----------|

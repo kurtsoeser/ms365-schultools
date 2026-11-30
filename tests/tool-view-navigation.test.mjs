@@ -118,4 +118,16 @@ describe('tool-view-navigation', () => {
         expect(css).toContain('forced-colors: active');
         expect(css).toContain('@media (max-width: 720px)');
     });
+
+    it('schließt globale Single-Shells aus allen Legacy-Zweispaltenregeln aus', () => {
+        const cssFiles = [
+            '../src/shared/shell-fluent.css',
+            '../src/shared/portal-workspace-shell.css',
+            '../src/shared/planner-apps-theme.css'
+        ];
+        for (const path of cssFiles) {
+            const css = readFileSync(new URL(path, import.meta.url), 'utf8');
+            expect(css, path).toContain(':not(.tool-shell-single)');
+        }
+    });
 });

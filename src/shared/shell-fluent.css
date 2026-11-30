@@ -73,18 +73,18 @@ body.app-shell-chrome .it-workspace-shell__main > .container:has(.wz-shell) > .c
     padding: 0 !important;
 }
 
-body.app-shell-chrome .sa-shell,
-body.app-shell-chrome .pw-shell,
-body.app-shell-chrome .akt-shell,
-body.app-shell-chrome .fr-shell,
-body.app-shell-chrome .lfr-shell,
-body.app-shell-chrome .ku-shell,
-body.app-shell-chrome .eb-shell,
-body.app-shell-chrome .km-shell,
-body.app-shell-chrome .ein-shell,
-body.app-shell-chrome .ag-shell,
-body.app-shell-chrome .srdp-shell,
-body.app-shell-chrome .wz-shell {
+body.app-shell-chrome .sa-shell:not(.tool-shell-single),
+body.app-shell-chrome .pw-shell:not(.tool-shell-single),
+body.app-shell-chrome .akt-shell:not(.tool-shell-single),
+body.app-shell-chrome .fr-shell:not(.tool-shell-single),
+body.app-shell-chrome .lfr-shell:not(.tool-shell-single),
+body.app-shell-chrome .ku-shell:not(.tool-shell-single),
+body.app-shell-chrome .eb-shell:not(.tool-shell-single),
+body.app-shell-chrome .km-shell:not(.tool-shell-single),
+body.app-shell-chrome .ein-shell:not(.tool-shell-single),
+body.app-shell-chrome .ag-shell:not(.tool-shell-single),
+body.app-shell-chrome .srdp-shell:not(.tool-shell-single),
+body.app-shell-chrome .wz-shell:not(.tool-shell-single) {
     grid-template-columns: 256px minmax(0, 1fr) !important;
     border: 0;
     border-radius: 0;

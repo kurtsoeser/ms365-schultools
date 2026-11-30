@@ -274,10 +274,10 @@ function portalSpotlightSteps() {
         {
             id: 'nav',
             selector: '.dash-portal-shell__nav, [data-portal-nav]',
-            title: 'Bereiche links',
+            title: 'Portal-Navigation',
             bodyHtml:
-                '<p><strong>Dashboard</strong> ist diese Startseite. Die übrigen Einträge sind Bereiche: Unterricht, Anträge und Formulare, Schulalltag, Betrieb &amp; Technik, Eltern &amp; Ablauf, Kollegium, Intranet.</p>' +
-                '<p>Ein Klick öffnet den Bereich und klappt die Werkzeuge darunter auf. Ein zweiter Klick klappt sie wieder zu. Sichtbar ist nur, was die Schule freigegeben hat. Das Intranet öffnet die Schulwebsite.</p>',
+                '<p><strong>Dashboard</strong> ist diese Startseite. Die übrigen Einträge sind die von der Schul-IT vorbereiteten Bereiche: Unterricht, Anträge und Formulare, Schulalltag, Betrieb &amp; Technik, Eltern &amp; Ablauf, Kollegium und Intranet.</p>' +
+                '<p>Am Computer steht diese Navigation links. Auf kleinen Bildschirmen öffnet sie sich über die Menü-Taste. In Werkzeugen wechseln Sie nur noch im Hauptbereich zwischen Ansichten; die Portal-Navigation bleibt dieselbe. Sichtbar ist ausschließlich, was die Schule freigegeben hat.</p>',
             placement: 'right',
             padding: 6,
             before: async () => {

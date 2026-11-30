@@ -324,7 +324,7 @@ html[data-theme='dark'] .fr-page .tm-panel {
  * Planer-Standard (eine Quelle, wie der Kalender).
  * Lädt nach dem Werkzeug-CSS. Neue Planer: Shell *-shell / *-nav / *-main,
  * Kopf *-top, Liste *-listbar bzw. *-filters, Tabelle *-table--rows.
- * Nav-Breite ist fest – längere Beschriftungen verbreitern die Spalte nicht.
+ * Nav-Breite gilt nur für nicht migrierte Legacy-/IT-Shells.
  */
 .akt-page,
 .fr-page,
@@ -335,12 +335,12 @@ html[data-theme='dark'] .fr-page .tm-panel {
     --planner-shell-nav: 240px;
 }
 
-.akt-shell,
-.akt-shell--staff,
-.fr-shell,
-.srdp-shell,
-.sa-shell,
-.pw-shell {
+.akt-shell:not(.tool-shell-single),
+.akt-shell--staff:not(.tool-shell-single),
+.fr-shell:not(.tool-shell-single),
+.srdp-shell:not(.tool-shell-single),
+.sa-shell:not(.tool-shell-single),
+.pw-shell:not(.tool-shell-single) {
     grid-template-columns: var(--planner-shell-nav) minmax(0, 1fr);
 }
 

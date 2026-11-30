@@ -208,18 +208,18 @@ body.portal-workspace-shell a[data-portal-workspace-hidden-back='1'] {
     display: none !important;
 }
 
-/* Werkzeug-eigene Leiste etwas schmaler, damit Portal-Menü und Inhalt zusammenpassen. */
-body.portal-workspace-shell .sa-shell,
-body.portal-workspace-shell .pw-shell,
-body.portal-workspace-shell .akt-shell,
-body.portal-workspace-shell .fr-shell,
-body.portal-workspace-shell .lfr-shell,
-body.portal-workspace-shell .ku-shell,
-body.portal-workspace-shell .eb-shell,
-body.portal-workspace-shell .km-shell,
-body.portal-workspace-shell .ein-shell,
-body.portal-workspace-shell .ag-shell,
-body.portal-workspace-shell .srdp-shell {
+/* Nur Legacy- oder IT-only-Shells behalten noch eine interne Leiste. */
+body.portal-workspace-shell .sa-shell:not(.tool-shell-single),
+body.portal-workspace-shell .pw-shell:not(.tool-shell-single),
+body.portal-workspace-shell .akt-shell:not(.tool-shell-single),
+body.portal-workspace-shell .fr-shell:not(.tool-shell-single),
+body.portal-workspace-shell .lfr-shell:not(.tool-shell-single),
+body.portal-workspace-shell .ku-shell:not(.tool-shell-single),
+body.portal-workspace-shell .eb-shell:not(.tool-shell-single),
+body.portal-workspace-shell .km-shell:not(.tool-shell-single),
+body.portal-workspace-shell .ein-shell:not(.tool-shell-single),
+body.portal-workspace-shell .ag-shell:not(.tool-shell-single),
+body.portal-workspace-shell .srdp-shell:not(.tool-shell-single) {
     grid-template-columns: 220px minmax(0, 1fr) !important;
 }
 

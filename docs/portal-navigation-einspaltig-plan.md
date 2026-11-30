@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 6 abgeschlossen – Phase 7 noch nicht begonnen
+**Status:** Alle Phasen abgeschlossen – global für alle Schulen und Nutzer ausgerollt
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -917,22 +917,48 @@ Globale Navigation und lokale View-Navigation sind mobil, per Tastatur und in de
 
 ---
 
-### Phase 7 – Bereinigung und Rollout
+### Phase 7 – Bereinigung und Rollout ✅
+
+**Stand:** 2026-11-30 global ausgerollt
 
 **Aufgaben**
 
-- alte Werkzeug-Sidebar-CSS nach Abschluss aus den migrierten Tools entfernen
+- alte zweispaltige Layout-Selektoren von migrierten Tools ausschließen
 - gemeinsame Shell-Dokumentation ergänzen
-- Bildschirmaufnahmen und Hilfe aktualisieren
-- First-Run-Tour an die neue Struktur anpassen
-- Feature-Flag pro Werkzeug vorsehen, bis die Migration freigegeben ist
+- Hilfe und First-Run-Tour an die neue Struktur anpassen
+- keine Werkzeug-Feature-Flags oder Demo-/Tenant-Abstufung vorsehen
+- für **alle Schulen und alle Nutzerrollen** denselben produktiven Code ausrollen
 
 Rollout-Variante:
 
-1. Pilot nur für Demo/Vorschau
-2. ausgewählte Schule
-3. alle Schulen
-4. Legacy-Sidebar entfernen
+**Direkter Gesamtrollout:** Das neue Navigationsmodell ist produktiver Standard für alle Schulen und alle Benutzer. Es gibt keinen separaten Legacy-Modus und keinen manuellen Aktivierungsflag pro Schule oder Tool.
+
+#### Phase-7-Ergebnis
+
+Bereinigt:
+
+- `shell-fluent.css`
+- `portal-workspace-shell.css`
+- `planner-apps-theme.css`
+
+Diese CSS-Dateien erzwingen die alte interne Zweispalten-Shell nur noch für nicht migrierte Legacy-/IT-Seiten. Bei `.tool-shell-single` greifen die ehemaligen `256px`- beziehungsweise `220px`-Gridspalten nicht mehr.
+
+Aktualisiert:
+
+- First-Run-Tour beschreibt Desktop-Leiste und mobilen Menü-Drawer
+- Schularbeiten-Dokumentation nennt View-Leiste und Hauptbereich statt interner Sidebar
+- dieser Rollout-Plan markiert Phase 7 als global aktiv
+
+Bewusst unverändert:
+
+- IT-only-Setupseiten mit eigener interner Navigation, z. B. das Schüler-Stammdaten-Portal
+- öffentliche Antwort-/Leseseiten ohne Portal-Kontext
+- Berechtigungen, Lizenz und Sichtbarkeitsmatrix
+- persönliche Favoriten und Canvas
+
+**Abnahmekriterium erfüllt**
+
+Für alle Schulen und alle Portalnutzer gilt derselbe produktive Navigationscode: eine globale Leiste beziehungsweise ein Drawer plus lokale Views im Hauptbereich. Ein separater Pilot-, Tenant- oder Feature-Flag-Pfad existiert nicht.
 
 ---
 
