@@ -31,6 +31,10 @@ import {
     resolveLfrApproverEmail,
     lfrPermsStepConfigured
 } from './lfr-permissions.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function esc(s) {
     return String(s == null ? '' : s)
@@ -86,35 +90,30 @@ function renderLfrRoleBlock(state) {
     );
 }
 
-function renderMainTop(state) {
+function renderMainTop(state, sections) {
     const onSystem = state.view === 'einrichtung';
-    const selfTitled =
-        state.view === 'dashboard' ||
-        state.view === 'freigabe' ||
-        state.view === 'liste' ||
-        state.view === 'meine' ||
-        state.view === 'export' ||
-        state.view === 'antrag' ||
-        !state.view;
-    if (selfTitled) {
-        if (!state.accountEmail) return '';
-        return `<div class="fr-top-refresh">
-            <button type="button" class="fb-btn fb-btn--ghost" id="lfrBtnRefresh" title="Aktualisieren"><i class="bi bi-arrow-repeat"></i>Aktualisieren</button>
-        </div>`;
-    }
     const lead = onSystem
         ? 'Site, Berechtigungen, Kalender und Wartung in Tabs – Danger Zone bewusst getrennt.'
         : 'Genehmigte und offene Freistellungen im Monats- oder Wochenraster.';
+    const canCreate = (sections || []).some((section) =>
+        (section.items || []).some((view) => view.id === 'antrag')
+    );
     return `
-        <header class="fr-top fr-top--student">
-          <div class="fr-top__copy">
-            <h2 class="fr-top__student-title">${esc(topTitle(state))}</h2>
-            <p class="fr-top__lead">${esc(lead)}</p>
+        <header class="tool-workspace-head">
+          <div class="tool-workspace-head__copy">
+            <p class="tool-workspace-head__eyebrow">Freistellungen Lehrkräfte</p>
+            <h2 class="tool-workspace-head__title">${esc(topTitle(state))}</h2>
+            <p class="tool-workspace-head__lead">${esc(lead)}</p>
           </div>
-          <div class="fr-top__user">
+          <div class="tool-workspace-head__actions">
             ${
-                state.accountEmail && !onSystem
+                state.accountEmail
                     ? `<button type="button" class="fb-btn fb-btn--ghost" id="lfrBtnRefresh" title="Aktualisieren"><i class="bi bi-arrow-repeat"></i>Aktualisieren</button>`
+                    : ''
+            }
+            ${
+                canCreate && state.view !== 'antrag'
+                    ? '<button type="button" class="fb-btn" data-lfr-view="antrag"><i class="bi bi-plus-circle" aria-hidden="true"></i>Neuer Antrag</button>'
                     : ''
             }
           </div>
@@ -136,48 +135,32 @@ export function renderApp(state, root) {
     const sections = navSectionsForRole(state.role);
     const openCount = countOpenAusstehend(state.items);
     const roleBlock = renderLfrRoleBlock(state);
-    const navHtml = sections
-        .map((sec) => {
-            const label = sec.label
-                ? `<span class="fr-nav__section-label">${esc(sec.label)}</span>`
-                : '';
-            const btns = (sec.items || [])
-                .map((v) => {
-                    const badge =
-                        v.id === 'freigabe' && openCount > 0
-                            ? `<span class="fr-nav__badge">${openCount}</span>`
-                            : '';
-                    return `
-            <button type="button" class="fr-nav__btn${state.view === v.id ? ' is-active' : ''}${
-                v.id === 'antrag' ? ' fr-nav__btn--cta' : ''
-            }" data-lfr-view="${esc(v.id)}">
-              <i class="bi ${esc(v.icon)}" aria-hidden="true"></i><span class="fr-nav__btn-label">${esc(
-                        v.label
-                    )}</span>${badge}
-            </button>`;
-                })
-                .join('');
-            return `<div class="fr-nav__section">${label}${btns}</div>`;
-        })
-        .join('');
+    const navHtml = renderToolViewNavigation({
+        sections,
+        activeView: state.view,
+        dataViewAttribute: 'data-lfr-view',
+        label: 'Freistellungsansichten Lehrkräfte',
+        prefix: 'lfr',
+        primaryActionIds: ['antrag'],
+        badgeForView: (view) => (view.id === 'freigabe' && openCount > 0 ? openCount : '')
+    });
+    const accountContext =
+        roleBlock ||
+        state.accountEmail ||
+        state.accountName
+            ? `<div class="tool-workspace-context"><div class="fr-nav__session">
+                <span class="fr-nav__role-label">Ansicht</span>
+                <span class="fr-nav__account-name">${esc(state.accountName || state.accountEmail || roleSubtitle(state.role))}</span>
+                ${roleBlock || ''}
+              </div></div>`
+            : '';
 
     root.innerHTML = `
-    <div class="fr-shell fr-shell--student">
-      <aside class="fr-nav" aria-label="Navigation">
-        <div class="fr-nav__brand">
-          <i class="bi bi-briefcase" aria-hidden="true"></i>
-          <div>
-            <strong>Freistellungen</strong>
-            <span>${esc(roleSubtitle(state.role))}</span>
-          </div>
-        </div>
-        <nav class="fr-nav__list">
-          ${navHtml}
-        </nav>
-        ${roleBlock ? `<div class="fr-nav__role">${roleBlock}</div>` : ''}
-      </aside>
+    <div class="fr-shell fr-shell--student tool-shell-single">
       <div class="fr-main">
-        ${renderMainTop(state)}
+        ${renderMainTop(state, sections)}
+        ${navHtml}
+        ${accountContext}
         ${
             state.localDemoOnly && state.view === 'einrichtung'
                 ? '<div class="fr-alert fr-alert--info" role="status">Lokaler Demo-Modus – SharePoint unter Systemadministration verbinden oder IT-Setup öffnen.</div>'
@@ -191,6 +174,7 @@ export function renderApp(state, root) {
       </div>
     </div>
     ${state.detailId ? renderLfrDrawer(state) : ''}`;
+    bindToolViewNavigation(root);
 }
 
 function renderView(state) {

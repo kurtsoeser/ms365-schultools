@@ -47,6 +47,10 @@ import {
     PLANER_ROLE_ORDER
 } from './freistellung-planer-entra-role.js';
 import { mergeKategorieChoices, loadExtraKategorien } from './freistellung-planer-kategorien.js';
+import {
+    bindToolViewNavigation,
+    renderToolViewNavigation
+} from '../../shared/tool-view-navigation.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -347,7 +351,7 @@ function renderAccessDeniedPanel(state) {
     </section>`;
 }
 
-function renderWorkTop(state) {
+function renderWorkTop(state, sections) {
     if (
         isFreistellungAccountBusy(state) ||
         isFreistellungSignedOutAfterBoot(state) ||
@@ -355,7 +359,6 @@ function renderWorkTop(state) {
     ) {
         return '';
     }
-    const onAdmin = state.view === 'administration';
     const kv = useKvPlanerChrome(state);
     const kvClasses = kv
         ? (state.stammdaten.classes || []).filter((c) => {
@@ -366,46 +369,32 @@ function renderWorkTop(state) {
           })
         : [];
     const classLabels = kvClasses.map((c) => c.name || c.code).filter(Boolean);
-    const selfTitled =
-        state.view === 'dashboard' ||
-        state.view === 'freigabe' ||
-        state.view === 'liste' ||
-        state.view === 'meine' ||
-        state.view === 'bericht' ||
-        state.view === 'antrag' ||
-        !state.view;
-    if (selfTitled) {
-        if (!state.accountEmail && !classLabels.length) return '';
-        return `<div class="fr-top-refresh">
-            ${
-                classLabels.length
-                    ? `<span class="fb-pill">Klasse ${esc(classLabels.join(', '))}</span>`
-                    : ''
-            }
-            ${
-                state.accountEmail
-                    ? `<button type="button" class="fb-btn fb-btn--ghost" id="frBtnLoad" title="Aktualisieren"><i class="bi bi-arrow-repeat"></i>Aktualisieren</button>`
-                    : ''
-            }
-        </div>`;
-    }
+    const canCreate = (sections || []).some((section) =>
+        (section.items || []).some((view) => view.id === 'antrag')
+    );
     return `
-        <header class="fr-top fr-top--student">
-          <div class="fr-top__copy">
-            <h2 class="fr-top__student-title">${esc(viewTitle(state))}</h2>
-            <p class="fr-top__lead">${esc(viewLead(state))}</p>
+        <header class="tool-workspace-head">
+          <div class="tool-workspace-head__copy">
+            <p class="tool-workspace-head__eyebrow">Freistellungen</p>
+            <h2 class="tool-workspace-head__title">${esc(viewTitle(state))}</h2>
+            <p class="tool-workspace-head__lead">${esc(viewLead(state))}</p>
             ${
                 classLabels.length
-                    ? `<p class="fr-top__lead">Klassen: <span class="fb-pill">${esc(
+                    ? `<p class="tool-workspace-head__lead">Klasse ${esc(
                           classLabels.join(', ')
-                      )}</span></p>`
+                      )}</p>`
                     : ''
             }
           </div>
-          <div class="fr-top__user">
+          <div class="tool-workspace-head__actions">
             ${
-                state.accountEmail && !onAdmin
-                    ? `<button type="button" class="fb-btn fb-btn--ghost" id="frBtnLoad" title="Aktualisieren"><i class="bi bi-arrow-repeat"></i>Aktualisieren</button>`
+                state.accountEmail
+                    ? '<button type="button" class="fb-btn fb-btn--ghost" id="frBtnLoad" title="Aktualisieren"><i class="bi bi-arrow-repeat"></i>Aktualisieren</button>'
+                    : ''
+            }
+            ${
+                canCreate && state.view !== 'antrag'
+                    ? '<button type="button" class="fb-btn" data-fr-view="antrag"><i class="bi bi-plus-circle" aria-hidden="true"></i>Neuer Antrag</button>'
                     : ''
             }
           </div>
@@ -551,49 +540,21 @@ export function renderApp(state, root) {
     const openCount = (state.items || []).filter(
         (it) => String((it && it.status) || '').trim().toLowerCase() === 'ausstehend'
     ).length;
-    const navHtml = sections
-        .map((sec) => {
-            const label = sec.label
-                ? `<span class="fr-nav__section-label">${esc(sec.label)}</span>`
-                : '';
-            const btns = (sec.items || [])
-                .map((v) => {
-                    const badge =
-                        v.id === 'freigabe' && openCount > 0
-                            ? `<span class="fr-nav__badge">${openCount}</span>`
-                            : '';
-                    return `
-            <button type="button" class="fr-nav__btn${state.view === v.id ? ' is-active' : ''}${
-                v.id === 'antrag' ? ' fr-nav__btn--cta' : ''
-            }" data-fr-view="${esc(v.id)}">
-              <i class="bi ${v.icon}" aria-hidden="true"></i><span class="fr-nav__btn-label">${esc(
-                  v.label
-              )}</span>${badge}
-            </button>`;
-                })
-                .join('');
-            return `<div class="fr-nav__section">${label}${btns}</div>`;
-        })
-        .join('');
+    const navHtml = renderToolViewNavigation({
+        sections,
+        activeView: state.view,
+        dataViewAttribute: 'data-fr-view',
+        label: 'Freistellungsansichten',
+        prefix: 'fr',
+        primaryActionIds: ['antrag'],
+        badgeForView: (view) => (view.id === 'freigabe' && openCount > 0 ? openCount : '')
+    });
     root.innerHTML = `
-    <div class="fr-shell fr-shell--student">
-      <aside class="fr-nav" aria-label="Navigation">
-        <div class="fr-nav__brand">
-          <i class="bi bi-calendar2-check" aria-hidden="true"></i>
-          <div>
-            <strong>Freistellungen</strong>
-            <span>${
-                studentChrome ? 'Schüler/innen' : kvChrome ? 'Klassenübersicht' : 'Verwaltung'
-            }</span>
-          </div>
-        </div>
-        <nav class="fr-nav__list">
-          ${navHtml}
-        </nav>
-        ${renderNavSession(state)}
-      </aside>
+    <div class="fr-shell fr-shell--student tool-shell-single">
       <div class="fr-main">
-        ${renderWorkTop(state)}
+        ${renderWorkTop(state, sections)}
+        ${navHtml}
+        <div class="tool-workspace-context">${renderNavSession(state)}</div>
         ${personaBanner}
         ${showAccessDebug ? renderFreistellungAccessDebugEntry(state) : ''}
         ${
@@ -638,6 +599,7 @@ export function renderApp(state, root) {
     </div>
     ${state.detailId ? renderFreistellungDrawer(state) : ''}
   `;
+    bindToolViewNavigation(root);
 }
 
 export function htmlFreistellungUploadField(opts) {

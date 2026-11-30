@@ -1,0 +1,219 @@
+.tool-workspace-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px 20px;
+    margin-bottom: 12px;
+    padding: 0;
+}
+
+.tool-workspace-head__copy {
+    min-width: 0;
+}
+
+.tool-workspace-head__eyebrow {
+    margin: 0 0 3px;
+    color: var(--brand1);
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tool-workspace-head__title {
+    margin: 0;
+    color: var(--heading);
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.tool-workspace-head__lead {
+    margin: 4px 0 0;
+    max-width: 44rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.tool-workspace-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.tool-view-nav {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding-bottom: 1px;
+    border-bottom: 1px solid var(--border);
+}
+
+.tool-view-nav__primary {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.tool-view-nav__button,
+.tool-view-nav__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    margin: 0;
+    padding: 7px 11px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: color-mix(in srgb, var(--heading) 82%, var(--muted));
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.tool-view-nav__button:hover,
+.tool-view-nav__more:hover {
+    color: var(--heading);
+    background: color-mix(in srgb, var(--heading) 5%, transparent);
+}
+
+.tool-view-nav__button.is-active,
+.tool-view-nav__more.is-active {
+    border-bottom-color: var(--brand1);
+    color: var(--heading);
+    font-weight: 700;
+}
+
+.tool-view-nav__badge {
+    min-width: 1.2rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--brand1) 18%, var(--card));
+    color: var(--heading);
+    font-size: 0.72rem;
+    font-weight: 750;
+    text-align: center;
+}
+
+.tool-view-nav__overflow-wrap {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.tool-view-nav__overflow {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    min-width: 15rem;
+    max-width: min(22rem, calc(100vw - 2rem));
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: var(--shadow-lg, 0 12px 28px rgba(0, 0, 0, 0.16));
+}
+
+.tool-view-nav__overflow[hidden] {
+    display: none !important;
+}
+
+.tool-view-nav__overflow .tool-view-nav__button {
+    width: 100%;
+    justify-content: flex-start;
+    border-bottom: 0;
+    border-radius: 8px;
+}
+
+.tool-view-nav__overflow .tool-view-nav__button.is-active {
+    background: color-mix(in srgb, var(--brand1) 10%, var(--card));
+}
+
+.tool-workspace-context {
+    margin: 0 0 14px;
+}
+
+.tool-workspace-context .fr-nav__session,
+.tool-workspace-context .fr-nav__role {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 0.82rem;
+}
+
+.tool-workspace-context .fr-nav__role-label,
+.tool-workspace-context .fr-nav__session-role-label {
+    margin: 0;
+    opacity: 0.75;
+}
+
+.tool-workspace-context .fr-nav__role-btns {
+    display: flex;
+}
+
+.tool-workspace-context .fr-nav__account-name,
+.tool-workspace-context .fr-nav__hint {
+    margin: 0;
+}
+
+.tool-workspace-context .fr-chip {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--heading);
+}
+
+.tool-workspace-context .fr-chip.is-active {
+    background: color-mix(in srgb, var(--brand1) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--brand1) 35%, var(--border));
+}
+
+.fr-shell.tool-shell-single,
+body.app-shell-chrome .fr-shell.tool-shell-single,
+body.portal-workspace-shell .fr-shell.tool-shell-single,
+body.it-workspace-shell .fr-shell.tool-shell-single {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.tool-shell-single > .fr-main {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 720px) {
+    .tool-workspace-head {
+        flex-direction: column;
+    }
+
+    .tool-workspace-head__actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .tool-view-nav {
+        align-items: flex-end;
+    }
+
+    .tool-view-nav__button,
+    .tool-view-nav__more {
+        padding-inline: 9px;
+    }
+}

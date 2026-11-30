@@ -1,7 +1,7 @@
 # Portal-Navigation: Analyse und Umsetzungsplan
 
 **Stand:** 2026-11-30  
-**Status:** Phase 3 abgeschlossen – Phase 4 noch nicht begonnen
+**Status:** Phase 4 abgeschlossen – Phase 5 noch nicht begonnen
 **Ziel:** Ein verständliches Schulportal mit genau einer globalen Navigation für Lehrkräfte, Schüler:innen und Schul-IT
 
 ---
@@ -711,7 +711,9 @@ Portal- und IT-Modus verwenden dieselbe globale Shell-Komponente. Die werkzeugin
 
 ---
 
-### Phase 4 – Pilot mit Freistellungen
+### Phase 4 – Pilot mit Freistellungen ✅
+
+**Stand:** 2026-11-30 umgesetzt
 
 Pilotwerkzeuge:
 
@@ -739,6 +741,38 @@ Pilotwerkzeuge:
 - alle bisherigen Ansichten bleiben erreichbar
 - Rollen- und Berechtigungslogik bleibt unverändert
 - Nutzer können die Primäraktion ohne Scrollen erkennen
+
+#### Phase-4-Ergebnis
+
+Umgesetzt in:
+
+- `src/shared/tool-view-navigation.js`
+- `src/shared/tool-view-navigation.css`
+- `src/tools/freistellung-planer/freistellung-planer-ui.js`
+- `src/tools/lehrer-freistellung-planer/lfr-ui.js`
+- `tests/tool-view-navigation.test.mjs`
+
+Gemeinsames Muster:
+
+- bestehende `data-fr-view`- und `data-lfr-view`-Attribute bleiben erhalten
+- normale Views werden als horizontale View-Leiste im Hauptbereich gerendert
+- seltene Auswertungs-, Export- und Systemansichten erscheinen unter „Weitere“
+- „Antrag stellen“ erscheint als Primäraktion im Werkzeugkopf
+- aktuelle View wird mit `aria-current="page"` markiert
+- offene Entscheidungszahlen bleiben als Badge sichtbar
+- Konto-, Rollen- und Demo-Kontext wandert aus der zweiten Sidebar in eine kompakte Zeile im Hauptbereich
+- `Freistellungen (Schüler)` und `Freistellungen Lehrkräfte` verwenden nur noch die globale Portal-/IT-Leiste
+
+**Verifikation**
+
+- Schüler-, KV-, Direktion- und Lehrkraft-Navigationsmodelle bleiben durch bestehende Tests grün
+- neue Architekturtests verhindern die Rückkehr einer `<aside class="fr-nav">` in beiden Pilotdateien
+- Browsercheck 1200 Pixel: keine zweite Werkzeug-Sidebar, Primäraktion sichtbar, „Weitere“ für Administration/Export
+- Browsercheck 390 Pixel: „Weitere“ per Button und Escape bedienbar, kein horizontaler Überlauf
+
+**Abnahmekriterium erfüllt**
+
+Beide Pilotwerkzeuge behalten dieselben fachlichen Views und Events, benötigen aber keine zweite dauerhafte linke Navigation mehr.
 
 ---
 
