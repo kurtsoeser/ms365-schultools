@@ -118,17 +118,18 @@ export function itNavCatalog() {
                 tool('dashboard-werkzeug-zugriff.html', 'Portal vorbereiten', 'bi bi-sliders2-vertical'),
                 tool('tools/sharepoint-liste-srdp.html', 'Maturaanmeldung Setup', 'bi bi-list-ul'),
                 tool('tools/srdp-mail-setup.html', 'Maturaanmeldung Mail Setup', 'bi bi-envelope-check'),
-                tool('tools/playbook-srdp.html', 'Maturaanmeldung Playbook', 'bi bi-list-check'),
                 tool('tools/sharepoint-liste-schularbeiten.html', 'Schularbeiten Listen Setup', 'bi bi-list-ul'),
                 tool('tools/schulaktivitaeten-setup.html', 'Schulaktivitäten Setup', 'bi bi-bus-front'),
-                tool('tools/playbook-schulaktivitaeten.html', 'Playbook Schulaktivitäten', 'bi bi-list-check'),
+                tool('tools/sharepoint-liste-schulaktivitaeten.html', 'Schulaktivitäten Listen Setup', 'bi bi-list-ul'),
                 tool('tools/freistellung-setup.html', 'Freistellungen Setup', 'bi bi-person-check'),
                 tool('tools/lehrer-freistellung-setup.html', 'Lehrer-Freistellungen Setup', 'bi bi-briefcase'),
-                tool('tools/playbook-freistellungen.html', 'Playbook Freistellungen', 'bi bi-list-check'),
-                tool('tools/playbook-schularbeiten-planer.html', 'Playbook Schularbeiten', 'bi bi-list-check'),
-                tool('tools/playbook-eltern.html', 'Playbook Elternkommunikation', 'bi bi-chat-heart'),
                 tool('tools/elternsprechtag-bookings.html', 'Elternsprechtag Setup', 'bi bi-calendar2-heart'),
-                tool('tools/playbook-elternsprechtag.html', 'Playbook Elternsprechtag', 'bi bi-list-check')
+                tool('tools/playbook-srdp.html', 'Maturaanmeldung Playbook', 'bi bi-list-check', true),
+                tool('tools/playbook-schulaktivitaeten.html', 'Playbook Schulaktivitäten', 'bi bi-list-check', true),
+                tool('tools/playbook-freistellungen.html', 'Playbook Freistellungen', 'bi bi-list-check', true),
+                tool('tools/playbook-schularbeiten-planer.html', 'Playbook Schularbeiten', 'bi bi-list-check', true),
+                tool('tools/playbook-eltern.html', 'Playbook Elternkommunikation', 'bi bi-chat-heart', true),
+                tool('tools/playbook-elternsprechtag.html', 'Playbook Elternsprechtag', 'bi bi-list-check', true)
             ]
         },
         {

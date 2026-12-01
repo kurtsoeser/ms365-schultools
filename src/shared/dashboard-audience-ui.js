@@ -286,22 +286,6 @@ function renderToolRow(id) {
     return `<a class="dash-portal-row" href="${escapeHtml(dest.href)}" data-tool-id="${escapeHtml(id)}"${external}>${body}</a>`;
 }
 
-function renderToolCard(id) {
-    const dest = portalDestination(id);
-    const icon = DASHBOARD_TOOL_ICONS[id] || 'bi-box-arrow-up-right';
-    const blurb = portalToolBlurb(id, dest);
-    const external = dest.external ? ' target="_blank" rel="noopener noreferrer"' : '';
-    const href = dest.unavailable ? '#' : dest.href;
-    return `<a class="dash-quick-apps__card" href="${escapeHtml(href)}" data-tool-id="${escapeHtml(id)}"${external}${dest.unavailable ? ' aria-disabled="true"' : ''}>
-                <div class="dash-quick-apps__card-head">
-                  <h3><i class="bi ${escapeHtml(icon)}" aria-hidden="true"></i>${escapeHtml(toolLabel(id))}</h3>
-                  <i class="bi bi-chevron-right dash-quick-apps__chev" aria-hidden="true"></i>
-                </div>
-                ${blurb ? `<p class="dash-quick-apps__card-desc">${escapeHtml(blurb)}</p>` : ''}
-                <span class="dash-quick-apps__card-action">${dest.unavailable ? 'Noch nicht hinterlegt' : 'Öffnen'} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span>
-            </a>`;
-}
-
 function renderPortalLinksStrip(links) {
     const active = activePortalQuickLinks(links);
     const chips = active

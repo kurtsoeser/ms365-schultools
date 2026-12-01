@@ -1,8 +1,8 @@
 /* Portal-Leiste auf Werkzeugseiten: Gruppe bleibt sichtbar, Rückweg zur Übersicht. */
 
 body.portal-workspace-shell {
-    --workspace-nav-toggle-top: 64px;
-    --workspace-nav-drawer-top: 56px;
+    --workspace-nav-toggle-top: 92px;
+    --workspace-nav-drawer-top: 92px;
 }
 
 body.portal-workspace-shell > .container.page-card,
@@ -23,9 +23,9 @@ body.portal-workspace-shell .portal-workspace-shell__rail {
     grid-column: 1;
     grid-row: 2 / -1;
     position: sticky;
-    top: 56px;
+    top: 92px;
     align-self: start;
-    height: calc(100vh - 56px);
+    height: calc(100vh - 92px);
     overflow: auto;
     padding: 12px 10px 88px;
     background: var(--rail-bg, color-mix(in srgb, var(--soft) 55%, var(--card)));
@@ -37,7 +37,7 @@ body.portal-workspace-shell .portal-workspace-shell__context {
     grid-column: 2;
     grid-row: 2;
     position: sticky;
-    top: 56px;
+    top: 92px;
     z-index: 20;
     display: flex;
     align-items: center;
@@ -140,9 +140,9 @@ body.portal-workspace-shell .portal-workspace-shell__block.is-current > .portal-
 }
 
 body.portal-workspace-shell .portal-workspace-shell__chevron-btn {
-    flex: 0 0 32px;
-    width: 32px;
-    height: 32px;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
     margin-right: 4px;
     border: 0;
     border-radius: 8px;

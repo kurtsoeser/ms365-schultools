@@ -179,6 +179,23 @@ export function applyCatalogTabLabels(catalog) {
         }
         btn.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i>' + label;
     });
+
+    const itMode =
+        document.documentElement.hasAttribute('data-dash-it-shell') ||
+        document.body.classList.contains('it-workspace-shell');
+    const panel = catalog.querySelector('#dash-panel-schulapps');
+    if (!panel) return;
+    const cluster = panel.querySelector('#dash-cluster-schulapps');
+    if (itMode && cluster) {
+        cluster.innerHTML = '<i class="bi bi-sliders2-vertical" aria-hidden="true"></i>Schul-Tools Setup';
+        const lead = cluster.parentElement && cluster.parentElement.querySelector(':scope > p');
+        if (lead) lead.textContent = 'Listen, Automationen, Berechtigungen, App-Setup und Playbooks für die Schul-Apps.';
+        panel.querySelectorAll('.dashboard-cluster-subhead').forEach(function (subhead) {
+            if (/Einrichten/i.test(subhead.textContent || '')) {
+                subhead.innerHTML = '<i class="bi bi-wrench" aria-hidden="true"></i>Schul-Tools Setup';
+            }
+        });
+    }
 }
 
 /**

@@ -182,6 +182,7 @@ body.app-shell-chrome .container.page-card {
     font-size: 0.78rem;
     font-weight: 800;
     padding: 7px 12px;
+    min-height: 44px;
     cursor: pointer;
     line-height: 1;
 }

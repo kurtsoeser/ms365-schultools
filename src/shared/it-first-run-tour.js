@@ -356,7 +356,7 @@ function dashboardSpotlightSteps() {
             selector: '#itWorkspaceNav, #dashTasksSplit .dash-tasks-split__nav',
             title: 'IT-Bereiche in der Leiste',
             bodyHtml:
-                '<p>Links liegen die Bereiche, jeder klappt seine Werkzeuge auf: <strong>Stammdaten</strong>, MS365 Mitgliedschaft, Klassen &amp; Unterricht, Personen, Schuljahresstart, Intranet, <strong>Schul-Apps</strong>, Aufräumen.</p>' +
+                '<p>Links liegen die Bereiche, jeder klappt seine Werkzeuge auf: <strong>Stammdaten</strong>, MS365 Mitgliedschaft, Klassen &amp; Unterricht, Personen, Schuljahresstart, Intranet, <strong>Schul-Tools Setup</strong>, Aufräumen.</p>' +
                 '<p>Playbooks und Katalog sind keine eigenen Reiter mehr – die Checklisten hängen im passenden Bereich. Die Suche darüber findet Werkzeuge über alle Bereiche.</p>',
             placement: 'right',
             padding: 6,

@@ -24,8 +24,8 @@
     position: absolute;
     top: 2px;
     right: 2px;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     align-items: center;
     justify-content: center;
     border: 0;
@@ -55,7 +55,7 @@
         top: var(--workspace-nav-toggle-top, 10px);
         left: 10px;
         z-index: 72;
-        min-height: 38px;
+        min-height: 44px;
         padding: 8px 11px;
         align-items: center;
         gap: 8px;

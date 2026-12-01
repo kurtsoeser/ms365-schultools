@@ -50,8 +50,10 @@ body.app-shell-chrome .workspace-context-status {
     border-radius: 8px;
     color: var(--brand1);
     background: color-mix(in srgb, var(--brand1) 8%, var(--card));
+    font: inherit;
     font-weight: 750;
     text-decoration: none;
+    cursor: pointer;
 }
 
 .workspace-context-status__action-link:hover {

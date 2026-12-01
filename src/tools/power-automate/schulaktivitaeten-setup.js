@@ -630,6 +630,7 @@ function showSetupStep(n) {
         const on = sn === step;
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        btn.setAttribute('tabindex', on ? '0' : '-1');
     });
     const back = $('aktSetupBack');
     const next = $('aktSetupNext');
@@ -642,6 +643,23 @@ function showSetupStep(n) {
 function wireWizard() {
     document.querySelectorAll('[data-akt-setup-step]').forEach((btn) => {
         btn.addEventListener('click', () => showSetupStep(btn.getAttribute('data-akt-setup-step')));
+        btn.addEventListener('keydown', (ev) => {
+            const buttons = Array.from(document.querySelectorAll('[data-akt-setup-step]'));
+            const index = buttons.indexOf(btn);
+            if (index < 0) return;
+            let next = index;
+            if (ev.key === 'ArrowRight') next = (index + 1) % buttons.length;
+            else if (ev.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
+            else if (ev.key === 'Home') next = 0;
+            else if (ev.key === 'End') next = buttons.length - 1;
+            else return;
+            ev.preventDefault();
+            const target = buttons[next];
+            const step = target && target.getAttribute('data-akt-setup-step');
+            if (!step) return;
+            showSetupStep(step);
+            target.focus();
+        });
     });
     const back = $('aktSetupBack');
     const next = $('aktSetupNext');
