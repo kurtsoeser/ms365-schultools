@@ -39,6 +39,31 @@ export function resolveSpiegelSiteUrl(setup, fallbackUrl) {
 }
 
 /**
+ * Bevor der SharePoint-Spiegel eines Tages gelöscht/ersetzt wird:
+ * bei 0 Terminen, 0 Zeilen oder fehlender Lehrkraft-Zuordnung keine Änderung.
+ * @param {{ appointments?: number, rows?: object[], skippedNoTeacher?: number }} input
+ * @returns {boolean}
+ */
+export function assertSafeSpiegelReplacement(input) {
+    const o = input && typeof input === 'object' ? input : {};
+    const appointments = Number(o.appointments) || 0;
+    const rows = Array.isArray(o.rows) ? o.rows : [];
+    const skipped = Number(o.skippedNoTeacher) || 0;
+    if (appointments <= 0) {
+        throw new Error('Keine Buchungen geladen – bestehender Spiegel wird nicht gelöscht oder überschrieben.');
+    }
+    if (skipped > 0) {
+        throw new Error(
+            'Einige Buchungen konnten keiner Lehrkraft zugeordnet werden – bestehender Spiegel wird nicht teilweise überschrieben.'
+        );
+    }
+    if (!rows.length) {
+        throw new Error('Keine Übernahmezeilen erzeugt – bestehender Spiegel wird nicht überschrieben.');
+    }
+    return true;
+}
+
+/**
  * @param {string} dateTime
  */
 function isoDay(dateTime) {

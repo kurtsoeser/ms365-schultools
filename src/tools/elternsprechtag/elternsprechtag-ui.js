@@ -11,6 +11,10 @@ import { loadMyDayEvents } from './elternsprechtag-calendar.js';
 import { focusBooking, pickConferenceDate, presentDay } from './elternsprechtag-day.js';
 import { loadSpiegelSlots } from './elternsprechtag-spiegel.js';
 import { resolveSpiegelSiteUrl, serviceWindow } from './elternsprechtag-spiegel-logic.js';
+import {
+    isToolAccessDeniedError,
+    toolRemoteSoftError
+} from '../../shared/tool-remote-status.js';
 
 /**
  * @param {string} value
@@ -303,8 +307,7 @@ async function readMirror(isoDate, email, setup) {
             note: ''
         };
     } catch (err) {
-        const raw = err && err.message ? String(err.message) : String(err || '');
-        if (/403|AccessDenied|ErrorAccessDenied/i.test(raw)) {
+        if (isToolAccessDeniedError(err)) {
             return {
                 published: false,
                 slots: [],
@@ -425,14 +428,12 @@ function finishDay(raw, window, directory, keepOutside) {
 }
 
 function softError(err) {
-    const raw = err && err.message ? String(err.message) : String(err || '');
-    if (/login|anmeld|interaction|AADSTS|popup/i.test(raw)) {
-        return 'Bitte oben anmelden, danach erneut aktualisieren.';
-    }
-    if (/403|AccessDenied|ErrorAccessDenied/i.test(raw)) {
-        return 'Kein Zugriff auf den eigenen Kalender. Die Anmeldung braucht die Kalender-Berechtigung.';
-    }
-    return raw || 'Kalender konnte nicht geladen werden.';
+    return toolRemoteSoftError(err, {
+        authMessage: 'Bitte oben anmelden, danach erneut aktualisieren.',
+        accessDeniedMessage: 'Kein Zugriff auf den eigenen Kalender. Die Anmeldung braucht die Kalender-Berechtigung.',
+        offlineMessage: 'Der Kalender ist nicht erreichbar – vorhandene Termine bleiben erhalten.',
+        unknownMessage: 'Kalender konnte nicht geladen werden.'
+    });
 }
 
 /**

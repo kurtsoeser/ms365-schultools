@@ -127,6 +127,7 @@ export function createInitialState() {
         calWeekAnchor: now.toISOString(),
         ctx: null,
         localDemoOnly: false,
+        softError: '',
         demoRoleOverride: false,
         entraGroupsConfigured: false,
         planerRoles: /** @type {import('./lfr-entra-role.js').LfrRole[]} */ ([]),

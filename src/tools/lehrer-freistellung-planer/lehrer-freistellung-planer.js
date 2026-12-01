@@ -47,6 +47,7 @@ import {
 } from './lfr-entra-role.js';
 import { startOfWeekMonday } from '../../shared/ms365-calendar-shell.js';
 import { announcePlannerState } from '../../shared/app-role-chrome.js';
+import { toolRemoteSoftError } from '../../shared/tool-remote-status.js';
 
 const state = createInitialState();
 let root = null;
@@ -241,6 +242,7 @@ async function refreshData() {
         state.localDemoOnly = true;
         state.loading = false;
         state.error = '';
+        state.softError = '';
         saveDemoItems(state.items);
         paint();
         return;
@@ -249,6 +251,7 @@ async function refreshData() {
     const gen = ++loadGen;
     state.loading = true;
     state.error = '';
+    state.softError = '';
     paint();
     await enqueueAccountSync({ preferShellDefault: true });
     if (gen !== loadGen) return;
@@ -260,6 +263,7 @@ async function refreshData() {
             state.localDemoOnly = true;
             saveDemoItems(state.items);
             state.loading = false;
+            state.softError = '';
             paint();
             return;
         }
@@ -274,12 +278,17 @@ async function refreshData() {
         if (gen !== loadGen) return;
         state.localDemoOnly = false;
         state.loading = false;
+        state.softError = '';
         paint();
     } catch (e) {
         if (gen !== loadGen) return;
         state.loading = false;
-        const msg = e && e.message ? e.message : String(e);
-        state.error = msg;
+        state.error = '';
+        state.softError = toolRemoteSoftError(e, {
+            accessDeniedMessage: 'Kein SharePoint-Zugriff – vorhandene Anträge bleiben erhalten.',
+            offlineMessage: 'SharePoint ist nicht erreichbar – vorhandene Anträge bleiben erhalten.',
+            notFoundMessage: 'Die konfigurierte SharePoint-Liste wurde nicht gefunden – Systemadministration prüfen.'
+        });
         if (!state.items.length) {
             state.items = buildDemoItems(state.accountEmail, state.accountName);
             state.localDemoOnly = true;

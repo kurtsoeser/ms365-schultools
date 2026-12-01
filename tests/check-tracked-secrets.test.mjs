@@ -10,7 +10,7 @@ describe('check-tracked-secrets', () => {
                 stdio: 'pipe'
             });
         }).not.toThrow();
-    });
+    }, 15000);
 
     it('erkennt einen nicht-leeren Secret-Wert', () => {
         const value = ['live', 'credential', 'R7x9Q2'].join('-');

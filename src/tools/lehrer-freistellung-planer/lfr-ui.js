@@ -35,6 +35,7 @@ import {
     bindToolViewNavigation,
     renderToolViewNavigation
 } from '../../shared/tool-view-navigation.js';
+import { buildToolRemoteStatusModel } from '../../shared/tool-remote-status.js';
 
 function esc(s) {
     return String(s == null ? '' : s)
@@ -167,6 +168,7 @@ export function renderApp(state, root) {
                 : ''
         }
         ${state.error ? `<div class="fr-alert fr-alert--bad" role="alert">${esc(state.error)}</div>` : ''}
+        ${state.softError ? `<div class="fr-alert fr-alert--info" role="status">${esc(state.softError)}</div>` : ''}
         ${state.loading ? '<div class="fr-skel" aria-busy="true"><div class="fr-skel__card"></div><div class="fr-skel__card"></div></div>' : ''}
         <div class="fr-view${state.loading ? ' is-loading' : ''}">
           ${state.loading || state.planerAccessDenied ? '' : renderView(state)}
@@ -555,16 +557,18 @@ function renderExport(state) {
 
 function renderEinrichtung(state) {
     const connected = !!(state.ctx && state.ctx.siteId) || (!!state.siteUrl && !state.error && !state.localDemoOnly);
-    const statusLabel = state.loading
-        ? 'Verbindung wird geprüft…'
-        : state.error
-          ? 'Fehler'
-          : connected
-            ? 'Verbunden'
-            : state.siteUrl
-              ? 'URL gesetzt – noch nicht geladen'
-              : 'Nicht verbunden';
-    const statusMod = state.error ? 'bad' : connected ? 'ok' : 'warn';
+    const remoteStatus = buildToolRemoteStatusModel({
+        loading: state.loading,
+        localDemoOnly: state.localDemoOnly,
+        connected,
+        source: state.localDemoOnly ? 'demo' : connected ? 'sharepoint' : 'none',
+        error: state.error,
+        softError: state.softError,
+        itemCount: (state.items || []).length,
+        siteUrl: state.siteUrl
+    });
+    const statusLabel = remoteStatus.label;
+    const statusMod = remoteStatus.tone;
     const teacherCount = ((state.stammdaten && state.stammdaten.teachers) || []).length;
     const itemCount = (state.items || []).length;
     const itemLine = state.localDemoOnly

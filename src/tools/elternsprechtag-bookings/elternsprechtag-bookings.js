@@ -5,7 +5,12 @@ import { bindSystemTabClicks, renderSystemTabBar } from '../../shared/system-adm
  * Ein Dienst + alle ausgewählten Lehrkräfte als Mitarbeiter.
  */
 import { suggestPrimarySiteUrl } from '../../shared/school-tool-sites.js';
-import { publishSpiegelDay } from '../elternsprechtag/elternsprechtag-spiegel.js';
+import { ensureSpiegelList, publishSpiegelDay } from '../elternsprechtag/elternsprechtag-spiegel.js';
+import {
+    loadElternsprechtagPermissions,
+    saveElternsprechtagPermissions,
+    summarizeElternsprechtagPermissions
+} from './elternsprechtag-permissions.js';
 import {
     weekdayFromIsoDate,
     weekdayLabelDe,
@@ -16,7 +21,8 @@ import {
     calendarDaysBetween,
     maximumAdvanceForOpenDate,
     normalizeTeacherRows,
-    defaultServiceNameForDate
+    defaultServiceNameForDate,
+    existingBookingServiceModel
 } from './elternsprechtag-bookings-logic.js';
 
 const SCOPES = [
@@ -32,8 +38,11 @@ const STORAGE_KEY = 'ms365-elternsprechtag-bookings-v1';
 let teachers = [];
 /** @type {Array<{ id: string, displayName: string }>} */
 let businesses = [];
+/** @type {Array<{ id: string, displayName: string, raw: object }>} */
+let services = [];
 
 let esSysTab = 'site';
+let spiegelPreview = null;
 
 function paintEsSysTabs() {
     const host = $('esSysTabs');
@@ -103,6 +112,41 @@ function sleep(ms) {
     return new Promise(function (r) {
         setTimeout(r, ms);
     });
+}
+
+function linesFromTextarea(id) {
+    const el = $(id);
+    if (!el) return [];
+    return String(el.value || '')
+        .split(/\r?\n/)
+        .map(function (line) { return line.trim(); })
+        .filter(Boolean);
+}
+
+function readPermissionsFromUi() {
+    return {
+        adminGroups: linesFromTextarea('esPermAdmin'),
+        adminUsers: [],
+        readGroups: linesFromTextarea('esPermRead'),
+        readUsers: [],
+        ownUsers: linesFromTextarea('esPermOwn'),
+        ownItemLevel: !!($('esPermOwnItemLevel') && $('esPermOwnItemLevel').checked)
+    };
+}
+
+function applyPermissionsToUi(perms) {
+    const p = perms || loadElternsprechtagPermissions();
+    if ($('esPermAdmin')) $('esPermAdmin').value = (p.adminGroups || []).join('\n');
+    if ($('esPermRead')) $('esPermRead').value = (p.readGroups || []).join('\n');
+    if ($('esPermOwn')) $('esPermOwn').value = (p.ownUsers || []).join('\n');
+    if ($('esPermOwnItemLevel')) $('esPermOwnItemLevel').checked = p.ownItemLevel !== false;
+}
+
+function refreshPermissionsStatus() {
+    const p = readPermissionsFromUi();
+    const summary = summarizeElternsprechtagPermissions(p);
+    const apply = $('esPermApply');
+    if (apply) apply.disabled = summary.adminCount + summary.readCount + summary.ownCount === 0;
 }
 
 function loadPrefs() {
@@ -205,6 +249,8 @@ function readForm() {
     const bizName = String(($('esBizName') && $('esBizName').value) || '').trim();
     const serviceName = String(($('esServiceName') && $('esServiceName').value) || '').trim();
     const existingId = resolveExistingBusinessId();
+    const serviceMode = ($('esServiceMode') && $('esServiceMode').value) || 'existing';
+    const existingServiceId = resolveExistingServiceId();
     const publish = !!($('esPublish') && $('esPublish').checked);
     const timeZone = String(($('esTimeZone') && $('esTimeZone').value) || 'Europe/Vienna').trim();
 
@@ -218,6 +264,8 @@ function readForm() {
         bizName: bizName,
         serviceName: serviceName || defaultServiceNameForDate(date),
         existingId: existingId,
+        serviceMode: serviceMode,
+        existingServiceId: existingServiceId,
         publish: publish,
         timeZone: timeZone || 'Europe/Vienna'
     };
@@ -268,7 +316,9 @@ function refreshSummary() {
     parts.push(
         '<p>' +
             (f.mode === 'existing'
-                ? 'Neuer Dienst auf bestehender Buchungsseite: '
+                ? (f.serviceMode === 'existing'
+                    ? 'Bestehender Dienst auf bestehender Buchungsseite: '
+                    : 'Neuer Dienst auf bestehender Buchungsseite: ')
                 : 'Dienst: ') +
             '<strong>' +
             escapeHtml(f.serviceName) +
@@ -328,8 +378,44 @@ function syncBizModeUi() {
     const mode = ($('esBizMode') && $('esBizMode').value) || 'new';
     const newRow = $('esBizNewRow');
     const existRow = $('esBizExistRow');
+    const serviceModeRow = $('esServiceModeRow');
+    const existingCalendar = $('esExistingServiceRow');
+    const newServiceName = $('esNewServiceNameRow');
+    const confirmRow = $('esNewServiceConfirmRow');
+    const serviceMode = ($('esServiceMode') && $('esServiceMode').value) || 'existing';
+    const modeTitle = $('esCalendarModeTitle');
+    const modeText = $('esCalendarModeText');
     if (newRow) newRow.hidden = mode !== 'new';
     if (existRow) existRow.hidden = mode !== 'existing';
+    if (serviceModeRow) serviceModeRow.hidden = mode !== 'existing';
+    if (mode === 'existing') {
+        if (existingCalendar) existingCalendar.hidden = serviceMode === 'new';
+        if (newServiceName) newServiceName.hidden = serviceMode === 'existing';
+        if (confirmRow) confirmRow.style.display = serviceMode === 'new' ? 'flex' : 'none';
+        if (modeTitle) modeTitle.textContent =
+            serviceMode === 'existing' ? 'Bestehender Dienst wird eingelesen' : 'Neuen Dienst in bestehender Umgebung anlegen';
+        if (modeText) modeText.textContent =
+            serviceMode === 'existing'
+                ? 'Bestehende Daten werden read-only eingelesen. Der Dienst, Termine und Mitarbeiter werden nicht verändert.'
+                : 'Die bestehende Umgebung bleibt erhalten. Ein neuer Dienst wird erst nach ausdrücklicher Bestätigung angelegt.';
+    } else {
+        if (existingCalendar) existingCalendar.hidden = true;
+        if (newServiceName) newServiceName.hidden = false;
+        if (confirmRow) confirmRow.style.display = 'none';
+        if (modeTitle) modeTitle.textContent = 'Neue Umgebung und Dienst anlegen';
+        if (modeText) modeText.textContent =
+            'Für die neue Umgebung werden Datum, Zeitfenster, Dauer und Mitarbeiter in einem neuen Dienst angelegt.';
+    }
+    syncServiceModeUi();
+}
+
+function syncServiceModeUi() {
+    const mode = ($('esBizMode') && $('esBizMode').value) || 'new';
+    const serviceMode = ($('esServiceMode') && $('esServiceMode').value) || 'existing';
+    const existingRow = $('esExistingServiceRow');
+    const newRow = $('esNewServiceNameRow');
+    if (existingRow) existingRow.hidden = mode !== 'existing' || serviceMode !== 'existing';
+    if (newRow) newRow.hidden = mode === 'existing' && serviceMode === 'existing';
 }
 
 async function listAllPages(token, firstPath) {
@@ -367,6 +453,146 @@ function populateBusinessSelect(prevId) {
         if (b.id === keep) o.selected = true;
         sel.appendChild(o);
     });
+}
+
+function populateServiceSelect(prevId) {
+    const sel = $('esServiceExisting');
+    if (!sel) return;
+    const keep = String(prevId || sel.value || '').trim();
+    sel.replaceChildren();
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = services.length ? '— bestehenden Dienst wählen —' : '— keine Dienste gefunden —';
+    sel.appendChild(opt0);
+    services.forEach(function (s) {
+        const o = document.createElement('option');
+        o.value = s.id;
+        o.textContent = s.displayName + ' (' + s.id + ')';
+        if (s.id === keep) o.selected = true;
+        sel.appendChild(o);
+    });
+}
+
+function resolveExistingServiceId() {
+    return String(($('esServiceExisting') && $('esServiceExisting').value) || '').trim();
+}
+
+function applyExistingServiceToForm(serviceId) {
+    const found = services.find(function (s) {
+        return s.id === String(serviceId || '').trim();
+    });
+    if (!found) return;
+    const model = existingBookingServiceModel(found.raw, found.customQuestions);
+    if (model.name && $('esServiceName')) $('esServiceName').value = model.name;
+    if (model.date && $('esDate')) $('esDate').value = model.date;
+    if (model.bookingOpenDate && $('esBookingOpen')) $('esBookingOpen').value = model.bookingOpenDate;
+    if (model.start && $('esStart')) $('esStart').value = model.start;
+    if (model.end && $('esEnd')) $('esEnd').value = model.end;
+    if (model.duration && $('esDuration')) $('esDuration').value = String(model.duration);
+    savePrefs({
+        serviceId: model.serviceId,
+        serviceName: model.name,
+        eventDate: model.date,
+        start: model.start,
+        end: model.end,
+        minutes: model.duration
+    });
+    const summary = $('esExistingServiceSummary');
+    const summaryText = $('esExistingServiceSummaryText');
+    const completeness = $('esExistingServiceCompleteness');
+    if (summary) summary.style.display = 'block';
+    if (summaryText) {
+        const questions = (model.customQuestions || []).map(function (question) {
+            return question.displayName || question.questionId;
+        }).filter(Boolean);
+        const bits = [];
+        if (model.name) bits.push('Dienst: ' + model.name);
+        if (model.date) bits.push('Datum: ' + model.date);
+        if (model.start && model.end) bits.push('Zeit: ' + model.start + '–' + model.end);
+        if (model.duration) bits.push('Dauer: ' + model.duration + ' Min');
+        if (model.bookingOpenDate) bits.push('Buchbar ab: ' + model.bookingOpenDate);
+        if (model.minimumLeadHours != null) bits.push('Mindestvorlauf: ' + model.minimumLeadHours + ' Std');
+        if (model.maximumAdvanceDays != null) bits.push('Maximalvorlauf: ' + model.maximumAdvanceDays + ' Tage');
+        if (model.maximumAttendeesCount != null) bits.push('Teilnehmer je Termin: ' + model.maximumAttendeesCount);
+        if (model.allowStaffSelection) bits.push('Lehrkraftwahl möglich');
+        if (questions.length) bits.push('Zusatzfelder: ' + questions.join(', '));
+        const missing = [];
+        if (!model.date) missing.push('Sprechtag');
+        if (!model.start || !model.end) missing.push('Zeitfenster');
+        if (!model.duration) missing.push('Slotlänge');
+        if (!model.bookingOpenDate) missing.push('Buchungsfreischaltung');
+        if (missing.length) {
+            bits.push('Noch manuell prüfen: ' + missing.join(', '));
+        } else {
+            bits.push('Import vollständig geprüft');
+        }
+        summaryText.textContent = bits.join(' · ');
+        if (completeness) {
+            completeness.textContent =
+                missing.length
+                    ? 'Einige Angaben fehlen: ' + missing.join(', ') + '. Bestehende Daten werden nicht überschrieben.'
+                    : 'Sprechtag, Zeitfenster, Slotlänge und Buchungsfreischaltung wurden eingelesen.';
+        }
+    }
+    if (model.webUrl) showBookingResult(model.webUrl, {
+        bookingOpen: loadPrefs().bookingOpen || '',
+        eventDate: model.date
+    });
+    log(
+        'Bestehender Dienst eingelesen: ' +
+            model.name +
+            (model.date ? ' · ' + model.date : '') +
+            (model.start && model.end ? ' · ' + model.start + '–' + model.end : '') +
+            (model.duration ? ' · ' + model.duration + ' Min' : '')
+    );
+    refreshSummary();
+}
+
+async function loadServicesForBusiness(token, businessId) {
+    const bid = String(businessId || '').trim();
+    if (!bid) return;
+    try {
+        const raw = await listAllPages(token, bizPath(bid) + '/services');
+        let customQuestions = [];
+        try {
+            customQuestions = await listAllPages(token, bizPath(bid) + '/customQuestions');
+        } catch (e) {
+            log('Zusatzfelder konnten nicht gelesen werden: ' + ((e && e.message) || e));
+        }
+        services = raw.map(function (s) {
+            return {
+                id: String((s && s.id) || ''),
+                displayName: String((s && s.displayName) || s.id || ''),
+                raw: s,
+                customQuestions: customQuestions
+            };
+        }).filter(function (s) {
+            return !!s.id;
+        }).sort(function (a, b) {
+            return a.displayName.localeCompare(b.displayName, 'de');
+        });
+        const prefs = loadPrefs();
+        populateServiceSelect(prefs.serviceId || '');
+        if (services.length === 1 && $('esServiceExisting')) {
+            $('esServiceExisting').value = services[0].id;
+            applyExistingServiceToForm(services[0].id);
+        }
+        const serviceStatus = $('esServiceImportStatus');
+        const serviceStatusText = $('esServiceImportStatusText');
+        if (serviceStatus) serviceStatus.style.display = 'block';
+        if (serviceStatusText) {
+            serviceStatusText.textContent =
+                services.length === 1
+                    ? '1 Dienst eingelesen: ' + services[0].displayName
+                    : services.length + ' Dienste eingelesen' +
+                      (services.length ? ' – bitte den Sprechtags-Dienst auswählen.' : ' – kein Dienst gefunden.');
+        }
+        log(services.length + ' bestehende Dienst(e) gefunden.');
+    } catch (e) {
+        services = [];
+        populateServiceSelect('');
+        log('Bestehende Dienste konnten nicht gelesen werden: ' + ((e && e.message) || e));
+    }
 }
 
 function resolveExistingBusinessId() {
@@ -454,6 +680,11 @@ async function loadBusinesses() {
         if ($('esBizIdManual') && !$('esBizIdManual').value) {
             $('esBizIdManual').value = businesses[0].id;
         }
+        try {
+            await loadServicesForBusiness(token, businesses[0].id);
+        } catch (e) {
+            log('Dienste konnten nicht eingelesen werden: ' + ((e && e.message) || e));
+        }
     }
     log(businesses.length + ' Treffer.');
     toast(businesses.length ? businesses.length + ' Umgebung(en) gefunden.' : 'Keine Treffer – ID manuell eintragen.');
@@ -477,11 +708,26 @@ async function verifyBusinessById() {
         if ($('esBizExisting')) $('esBizExisting').value = bid;
         if ($('esBizIdManual')) $('esBizIdManual').value = bid;
         savePrefs({ businessId: bid, mode: 'existing' });
+        const importStatus = $('esBusinessImportStatus');
+        const importTitle = $('esBusinessImportStatusTitle');
+        const importText = $('esBusinessImportStatusText');
+        if (importStatus) importStatus.style.display = 'block';
+        if (importTitle) importTitle.textContent = 'Umgebung eingelesen';
+        if (importText) {
+            importText.textContent = 'Gefunden: ' + name + ' · Business-ID: ' +
+                bid +
+                (one && one.publicUrl ? ' · Öffentliche Seite vorhanden' : ' · Öffentliche Seite noch nicht gemeldet');
+        }
         log('OK: ' + name + ' (' + bid + ')');
         if (one && one.isPublished != null) log('Veröffentlicht: ' + (one.isPublished ? 'ja' : 'nein'));
         if (one && one.publicUrl) {
             log('publicUrl: ' + one.publicUrl);
             showBookingResult(one.publicUrl, {});
+        }
+        try {
+            await loadServicesForBusiness(token, bid);
+        } catch (e) {
+            log('Dienste konnten nicht eingelesen werden: ' + ((e && e.message) || e));
         }
         toast('Umgebung gefunden: ' + name);
     } catch (e) {
@@ -921,8 +1167,63 @@ async function ensureService(token, businessId, form, staffIds) {
         throw new Error('Scheduling-Policy konnte nicht gebaut werden (Datum/Zeiten prüfen).');
     }
 
-    // Bestehende / wiederverwendete Buchungsseite: immer neuer Dienst.
-    const forceNew = form.mode === 'existing' || !!form.forceNewService;
+    if (form.mode === 'existing' && form.serviceMode === 'existing' && form.existingServiceId) {
+        let chosen = services.find(function (s) {
+            return s.id === String(form.existingServiceId).trim();
+        });
+        if (!chosen) {
+            try {
+                const raw = await listAllPages(token, bizPath(businessId) + '/services');
+                chosen = raw.map(function (s) {
+                    return {
+                        id: String((s && s.id) || ''),
+                        displayName: String((s && s.displayName) || s.id || ''),
+                        raw: s
+                    };
+                }).find(function (s) {
+                    return s.id === String(form.existingServiceId).trim();
+                }) || null;
+            } catch (e) {
+                throw new Error('Bestehender Dienst konnte nicht geladen werden: ' + ((e && e.message) || e));
+            }
+        }
+        if (!chosen) {
+            throw new Error('Der ausgewählte bestehende Dienst wurde in dieser Bookings-Umgebung nicht gefunden.');
+        }
+        log('Übernehme bestehenden Dienst: ' + chosen.displayName);
+        const prevIds = Array.isArray(chosen.raw && chosen.raw.staffMemberIds)
+            ? chosen.raw.staffMemberIds.map(String)
+            : [];
+        const payload = {
+            displayName: chosen.displayName,
+            description: String(chosen.raw && chosen.raw.description || '').trim() ||
+                'Persönliches Gespräch am Elternsprechtag (' + form.date + ').',
+            defaultDuration: duration,
+            defaultPrice: 0,
+            defaultPriceType: 'free',
+            isHiddenFromCustomers: !!(chosen.raw && chosen.raw.isHiddenFromCustomers),
+            maximumAttendeesCount: 1,
+            staffMemberIds: Array.from(new Set(prevIds.concat(staffIds.map(String)))),
+            schedulingPolicy: schedulingPolicy
+        };
+        const updated = await graphJson(
+            'PATCH',
+            bizPath(businessId) + '/services/' + encodeURIComponent(chosen.id),
+            token,
+            payload
+        );
+        return {
+            id: chosen.id,
+            webUrl: (updated && updated.webUrl) || chosen.raw.webUrl || '',
+            created: false,
+            imported: true
+        };
+    }
+
+    // Bestehender Modus + „Neuer Dienst“ oder neue Umgebung: Dienst wie bisher anlegen.
+    const forceNew = form.mode === 'existing'
+        ? form.serviceMode === 'new'
+        : !!form.forceNewService;
 
     let existing = null;
     if (!forceNew) {
@@ -1017,6 +1318,33 @@ async function runSetup() {
     const selected = selectedTeachers();
     clearLog();
 
+    if (form.mode === 'existing') {
+        if (form.serviceMode === 'existing') {
+            clearLog();
+            log('Einlesen bestehender Daten – kein Schreibzugriff.');
+            log('Business-ID/Bookings-Mail wird geprüft …');
+            const existingId = String(form.existingId || '').trim();
+            if (!existingId) {
+                toast('Bitte zuerst eine bestehende Umgebung prüfen.');
+                log('ABBRUCH: Keine Business-ID ausgewählt.');
+                return;
+            }
+            if (!resolveExistingServiceId()) {
+                toast('Bitte einen bestehenden Dienst auswählen.');
+                log('ABBRUCH: Kein bestehender Dienst ausgewählt.');
+                return;
+            }
+            toast('Bestehender Dienst eingelesen – keine Datenänderung.');
+            log('SCHREIBSCHUTZ aktiv: Keine Business-, Dienst-, Mitarbeiter-, Öffnungszeiten- oder Publish-Änderung.');
+            return;
+        }
+        if (!($('esNewServiceConfirmed') && $('esNewServiceConfirmed').checked)) {
+            toast('Bitte zuerst ausdrücklich bestätigen, dass ein neuer Dienst angelegt werden darf.');
+            log('ABBRUCH: Neue Dienstanlage in bestehender Umgebung nicht bestätigt.');
+            return;
+        }
+    }
+
     if (!form.date) {
         toast('Bitte das Datum des Elternsprechtags wählen.');
         return;
@@ -1059,6 +1387,8 @@ async function runSetup() {
             bizName: form.bizName,
             serviceName: form.serviceName,
             mode: biz.reused ? 'existing' : form.mode,
+            serviceMode: form.serviceMode,
+            serviceId: form.existingServiceId,
             bookingOpen: form.bookingOpen,
             eventDate: form.date,
             start: form.start,
@@ -1119,7 +1449,11 @@ async function runSetup() {
         log('Fertig. Business-ID: ' + businessId);
         if (service.id) {
             log(
-                (service.created ? 'Neuer Dienst angelegt' : 'Dienst aktualisiert') +
+                (service.imported
+                    ? 'Bestehender Dienst übernommen und aktualisiert'
+                    : service.created
+                      ? 'Neuer Dienst angelegt'
+                      : 'Dienst aktualisiert') +
                     ': ' +
                     form.serviceName +
                     ' (' +
@@ -1145,7 +1479,7 @@ async function runSetup() {
 
 async function runUebernehmen() {
     const prefs = loadPrefs();
-    const businessId = resolveExistingBusinessId() || String(prefs.businessId || '').trim();
+    let businessId = resolveExistingBusinessId() || String(prefs.businessId || '').trim();
     const eventDate = String(($('esDate') && $('esDate').value) || prefs.eventDate || '').trim();
     const serviceName = String(($('esServiceName') && $('esServiceName').value) || prefs.serviceName || '').trim();
     let siteUrl = '';
@@ -1175,11 +1509,28 @@ async function runUebernehmen() {
     if (btn) btn.disabled = true;
     try {
         const token = await getToken();
+        try {
+            const one = await graphJson('GET', bizPath(businessId), token);
+            const actualId = String((one && one.id) || '').trim();
+            if (actualId) {
+                if (actualId !== businessId) {
+                    log('Bookings-ID aufgelöst: ' + actualId);
+                }
+                businessId = actualId;
+                savePrefs({ businessId: actualId, mode: 'existing' });
+                if ($('esBizIdManual')) $('esBizIdManual').value = actualId;
+            } else {
+                log('Hinweis: Business-Einzelabruf hatte keine ID; verwende den eingegebenen Wert.');
+            }
+        } catch (e) {
+            log('Hinweis: Business-ID konnte nicht vorab aufgelöst werden: ' + ((e && e.message) || e));
+        }
         const result = await publishSpiegelDay({
             businessId: businessId,
             eventDate: eventDate,
             siteUrl: siteUrl,
             serviceName: serviceName,
+            preview: true,
             window: {
                 start: String(($('esStart') && $('esStart').value) || prefs.start || ''),
                 end: String(($('esEnd') && $('esEnd').value) || prefs.end || ''),
@@ -1197,10 +1548,137 @@ async function runUebernehmen() {
             end: String(($('esEnd') && $('esEnd').value) || ''),
             minutes: ($('esDuration') && $('esDuration').value) || ''
         });
-        toast('Übernommen: ' + result.written + (result.written === 1 ? ' Buchung.' : ' Buchungen.'));
+        log(
+            'Vorschau-Zusammenfassung: ' +
+                result.appointments +
+                ' Termin(e), ' +
+                result.staff +
+                ' Mitarbeiter, ' +
+                result.rows +
+                ' mögliche Spiegelzeile(n).'
+        );
+        const previewWrap = $('esSpiegelPreview');
+        const previewBody = $('esSpiegelPreviewBody');
+        if (previewWrap) previewWrap.style.display = 'block';
+        if (previewBody) {
+            const rows = Array.isArray(result.previewRows) ? result.previewRows : [];
+            previewBody.innerHTML = rows.length
+                ? rows.map(function (row) {
+                    const kindClass = [row.kind, row.klasse].filter(Boolean).join(' · ');
+                    const time = [row.start, row.end].filter(Boolean).join('–');
+                    return '<tr>' +
+                        '<td>' + escapeHtml(time || '–') + '</td>' +
+                        '<td>' + escapeHtml(row.lehrkraft || '–') + '</td>' +
+                        '<td>' + escapeHtml(row.eltern || '–') + '</td>' +
+                        '<td>' + escapeHtml(kindClass || '–') + '</td>' +
+                        '<td>' + escapeHtml(row.hinweis || 'Keine Anmerkung') + '</td>' +
+                        '</tr>';
+                }).join('')
+                : '<tr><td colspan="5" class="muted">Keine Vorschauzeilen – SharePoint wurde nicht verändert.</td></tr>';
+        }
+        const applyBtn = $('esBtnSpiegelApply');
+        if (applyBtn) {
+            applyBtn.hidden = result.rows <= 0 || result.skippedNoTeacher > 0;
+        }
+        spiegelPreview = result.preview && result.rows > 0 && result.skippedNoTeacher === 0
+            ? {
+                  businessId: businessId,
+                  eventDate: eventDate,
+                  siteUrl: siteUrl,
+                  serviceName: serviceName
+              }
+            : null;
+        if (!result.rows) {
+            toast('Keine möglichen Spiegelzeilen gefunden – nichts wird geschrieben.');
+        } else if (result.skippedNoTeacher > 0) {
+            toast('Zuordnung unvollständig – Spiegel wird nicht überschrieben.');
+        } else {
+            toast('Vorschau erfolgreich – prüfen Sie das Protokoll, dann kann übernommen werden.');
+        }
     } catch (e) {
         log('FEHLER: ' + ((e && e.message) || e));
         toast('Fehler: ' + ((e && e.message) || e));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function applySpiegelPreview() {
+    if (!spiegelPreview) {
+        toast('Zuerst „Buchungen prüfen“ ausführen.');
+        return;
+    }
+    const preview = spiegelPreview;
+    if (!window.confirm(
+        'Den SharePoint-Spiegel für ' +
+            preview.eventDate +
+            ' ersetzen? Bestehende Zeilen dieses Tages werden gelöscht und durch die geprüfte Vorschau ersetzt.'
+    )) {
+        log('Übernahme abgebrochen – SharePoint wurde nicht verändert.');
+        return;
+    }
+    const btn = $('esBtnSpiegelApply');
+    if (btn) btn.disabled = true;
+    try {
+        const token = await getToken();
+        const result = await publishSpiegelDay({
+            businessId: preview.businessId,
+            eventDate: preview.eventDate,
+            siteUrl: preview.siteUrl,
+            serviceName: preview.serviceName,
+            preview: false,
+            window: {
+                start: String(($('esStart') && $('esStart').value) || ''),
+                end: String(($('esEnd') && $('esEnd').value) || ''),
+                minutes: ($('esDuration') && $('esDuration').value) || ''
+            },
+            bookingsToken: token,
+            log: log
+        });
+        spiegelPreview = null;
+        if (btn) btn.hidden = true;
+        toast('Übernommen: ' + result.written + (result.written === 1 ? ' Buchung.' : ' Buchungen.'));
+    } catch (e) {
+        log('FEHLER: ' + ((e && e.message) || e));
+        toast('Übernahme abgebrochen – ' + ((e && e.message) || e));
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function ensureAndShowSpiegelList() {
+    let siteUrl = '';
+    try {
+        const setup =
+            window.ms365AppDataV2 && typeof window.ms365AppDataV2.getSetup === 'function'
+                ? window.ms365AppDataV2.getSetup()
+                : null;
+        siteUrl = suggestPrimarySiteUrl(setup);
+    } catch {
+        siteUrl = '';
+    }
+    if (!siteUrl) siteUrl = String(loadPrefs().siteUrl || '').trim();
+    if (!siteUrl) {
+        toast('Keine Schul-Website hinterlegt. Bitte erst die Planer-Website in den Stammdaten setzen.');
+        return;
+    }
+    const btn = $('esBtnListCheck');
+    if (btn) btn.disabled = true;
+    try {
+        const result = await ensureSpiegelList({ siteUrl: siteUrl, log: log });
+        const link = $('esListOpenLink');
+        if (link && result.listUrl) {
+            link.href = result.listUrl;
+            link.hidden = false;
+        }
+        toast('Liste „Elternsprechtag-Termine“ geprüft.');
+        clearLog();
+        log('SharePoint-Liste: ' + result.title);
+        log('Listen-ID: ' + result.listId);
+        if (result.listUrl) log('Listenlink: ' + result.listUrl);
+    } catch (e) {
+        log('FEHLER: ' + ((e && e.message) || e));
+        toast('Liste konnte nicht geprüft werden: ' + ((e && e.message) || e));
     } finally {
         if (btn) btn.disabled = false;
     }
@@ -1213,6 +1691,10 @@ function applyDefaultsFromPrefs() {
     if (p.mode && $('esBizMode')) {
         $('esBizMode').value = p.mode === 'existing' ? 'existing' : 'new';
         syncBizModeUi();
+    }
+    if (p.serviceMode && $('esServiceMode')) {
+        $('esServiceMode').value = p.serviceMode === 'new' ? 'new' : 'existing';
+        syncServiceModeUi();
     }
     if ($('esBizName') && !$('esBizName').value) {
         const y = new Date().getFullYear();
@@ -1272,11 +1754,20 @@ function wire() {
     applyDefaultsFromPrefs();
     syncBizModeUi();
     loadTeachersFromStammdaten();
+    applyPermissionsToUi(loadElternsprechtagPermissions());
+    refreshPermissionsStatus();
 
     const mode = $('esBizMode');
     if (mode) {
         mode.addEventListener('change', function () {
             syncBizModeUi();
+            refreshSummary();
+        });
+    }
+    const serviceMode = $('esServiceMode');
+    if (serviceMode) {
+        serviceMode.addEventListener('change', function () {
+            syncServiceModeUi();
             refreshSummary();
         });
     }
@@ -1365,6 +1856,21 @@ function wire() {
     if (selBiz) {
         selBiz.addEventListener('change', function () {
             if (selBiz.value && $('esBizIdManual')) $('esBizIdManual').value = selBiz.value;
+            const bid = selBiz.value;
+            if (!bid) return;
+            getToken().then(function (token) {
+                return loadServicesForBusiness(token, bid);
+            }).catch(function (e) {
+                log('Dienste konnten nicht eingelesen werden: ' + ((e && e.message) || e));
+            });
+        });
+    }
+
+    const selService = $('esServiceExisting');
+    if (selService) {
+        selService.addEventListener('change', function () {
+            if (selService.value) applyExistingServiceToForm(selService.value);
+            else refreshSummary();
         });
     }
 
@@ -1388,6 +1894,40 @@ function wire() {
 
     const btnSpiegel = $('esBtnSpiegel');
     if (btnSpiegel) btnSpiegel.addEventListener('click', runUebernehmen);
+    const btnSpiegelApply = $('esBtnSpiegelApply');
+    if (btnSpiegelApply) btnSpiegelApply.addEventListener('click', applySpiegelPreview);
+    const btnListCheck = $('esBtnListCheck');
+    if (btnListCheck) btnListCheck.addEventListener('click', ensureAndShowSpiegelList);
+    const permSave = $('esPermSave');
+    if (permSave) {
+        permSave.addEventListener('click', function () {
+            const saved = saveElternsprechtagPermissions(readPermissionsFromUi());
+            applyPermissionsToUi(saved);
+            refreshPermissionsStatus();
+            toast('Berechtigungskonfiguration gespeichert.');
+            log('Berechtigungen gespeichert: Vollzugriff ' +
+                summarizeElternsprechtagPermissions(saved).adminCount +
+                ', Lesend ' +
+                summarizeElternsprechtagPermissions(saved).readCount +
+                ', Eigene Zeilen ' +
+                summarizeElternsprechtagPermissions(saved).ownCount +
+                '.');
+        });
+    }
+    ['esPermAdmin', 'esPermRead', 'esPermOwn', 'esPermOwnItemLevel'].forEach(function (id) {
+        const el = $(id);
+        if (el) {
+            el.addEventListener('input', refreshPermissionsStatus);
+            el.addEventListener('change', refreshPermissionsStatus);
+        }
+    });
+    const permApply = $('esPermApply');
+    if (permApply) {
+        permApply.addEventListener('click', function () {
+            toast('Freigabe zum Anwenden folgt erst nach SharePoint-Liste und Verifizierung.');
+            log('Berechtigungen noch nicht live angewendet – Liste prüfen und Verifizierung durchführen.');
+        });
+    }
 
     refreshSummary();
 }

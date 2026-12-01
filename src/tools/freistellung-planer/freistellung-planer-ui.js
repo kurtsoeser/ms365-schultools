@@ -19,6 +19,7 @@ import { renderFreistellungDrawer } from './freistellung-planer-detail-ui.js';
 import { buildFrCalendarEvents, renderFrCalendarShell } from './freistellung-planer-calendar.js';
 import { startOfWeekMonday } from '../../shared/ms365-calendar-shell.js';
 import { renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import { buildToolRemoteStatusModel } from '../../shared/tool-remote-status.js';
 import { loadEffectivePermissionsConfig } from './freistellung-planer-permissions.js';
 import * as FrState from './freistellung-planer-state.js';
 import {
@@ -413,6 +414,16 @@ function renderAdministration(state) {
           ? String(live.error)
           : `${(state.stammdaten.classes || []).length} Klassen lokal`;
     const connected = !!(state.siteUrl && !state.error && !state.localDemoOnly);
+    const remoteStatus = buildToolRemoteStatusModel({
+        loading: state.loading,
+        localDemoOnly: state.localDemoOnly,
+        connected,
+        source: state.localDemoOnly ? 'demo' : connected ? 'sharepoint' : 'none',
+        error: state.error,
+        softError: state.softError,
+        itemCount: (state.items || []).length,
+        siteUrl: state.siteUrl
+    });
     const devTools = showPlanerDevTools(state);
     const groupLine = (name, id) => esc(name || id || '–');
     return renderSystemAdminPage({
@@ -428,9 +439,7 @@ function renderAdministration(state) {
                 leadHtml: 'Liste „' + esc(state.listName || 'Freistellungen') + '“ auf der Schul-Site.',
                 body: `
         <div class="ms-sys-health" role="status">
-          <span class="ms-sys-status ms-sys-status--${state.error ? 'bad' : connected ? 'ok' : 'warn'}"><span class="ms-sys-status__dot" aria-hidden="true"></span>${
-              state.error ? 'Fehler' : connected ? 'Verbunden' : state.siteUrl ? 'URL gesetzt' : 'Nicht verbunden'
-          }</span>
+          <span class="ms-sys-status ms-sys-status--${remoteStatus.tone}"><span class="ms-sys-status__dot" aria-hidden="true"></span>${esc(remoteStatus.label)}</span>
           <span class="ms-sys-status ms-sys-status--${live.ok ? 'ok' : 'warn'}"><span class="ms-sys-status__dot" aria-hidden="true"></span>${esc(
               liveLine
           )}</span>

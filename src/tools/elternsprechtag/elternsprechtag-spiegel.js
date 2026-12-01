@@ -9,6 +9,7 @@ import { createListEnsureHelpers } from '../sharepoint/sharepoint-liste-ensure-c
 import {
     ELTERNSPRECHTAG_LIST_COLUMNS,
     ELTERNSPRECHTAG_LIST_TITLE,
+    assertSafeSpiegelReplacement,
     dayWasPublished,
     fieldsForRow,
     itemIdsForDate,
@@ -78,11 +79,46 @@ async function loadAppointments(token, businessId, eventDate, log) {
     const end = encodeURIComponent(eventDate + 'T23:59:59.0000000');
     const base = '/solutions/bookingBusinesses/' + encodeURIComponent(businessId);
     log('Lade Buchungen ' + eventDate + ' …');
-    const { items } = await fetchAllPages(
-        token,
-        base + '/calendarView?start=' + start + '&end=' + end,
-        { maxItems: 2000, maxPages: 20 }
-    );
+    let items = [];
+    let result;
+    try {
+        result = await fetchAllPages(
+            token,
+            base + '/calendarView?start=' + start + '&end=' + end,
+            {
+                maxItems: 2000,
+                maxPages: 20,
+                onProgress: function (info) {
+                    log('CalendarView Seite ' + info.page + ': ' + info.loaded + ' Eintrag/Einträge geladen' +
+                        (info.hasMore ? ' …' : '.'));
+                }
+            }
+        );
+        items = result.items || [];
+        if (result.truncated) {
+            log('Hinweis: Die CalendarView-Ausgabe wurde begrenzt (max. 2000 Einträge).');
+        }
+    } catch (e) {
+        const raw = String((e && e.message) || e || '');
+        if (!/UnknownError|BadRequest|Unsupported|calendarView/i.test(raw)) throw e;
+        log('CalendarView meldet „' + raw.slice(0, 220) + '“. Lade stattdessen die Terminliste …');
+        result = await fetchAllPages(
+            token,
+            base + '/appointments?$top=100',
+            {
+                maxItems: 2000,
+                maxPages: 20,
+                onProgress: function (info) {
+                    log('Terminliste Seite ' + info.page + ': ' + info.loaded + ' Eintrag/Einträge geladen' +
+                        (info.hasMore ? ' …' : '.'));
+                }
+            }
+        );
+        items = result.items || [];
+        if (result.truncated) {
+            log('Hinweis: Die Terminliste wurde begrenzt (max. 2000 Einträge).');
+        }
+    }
     const enriched = [];
     for (let i = 0; i < items.length; i++) {
         const ap = items[i];
@@ -103,18 +139,30 @@ async function loadAppointments(token, businessId, eventDate, log) {
         } catch {
             enriched.push(ap);
         }
-        await sleep(60);
+        if ((i + 1) % 25 === 0 || i + 1 === items.length) {
+            log('Termindetails geprüft: ' + (i + 1) + ' / ' + items.length);
+        }
+        await sleep(20);
     }
+    log('Buchungen geladen: ' + enriched.length + ' Termin(e).');
     return enriched;
 }
 
 /**
  * @param {string} token
  * @param {string} businessId
+ * @param {(msg: string) => void} log
  */
-async function loadStaff(token, businessId) {
+async function loadStaff(token, businessId, log) {
     const base = '/solutions/bookingBusinesses/' + encodeURIComponent(businessId);
-    const { items } = await fetchAllPages(token, base + '/staffMembers', { maxItems: 500, maxPages: 10 });
+    const { items } = await fetchAllPages(token, base + '/staffMembers', {
+        maxItems: 500,
+        maxPages: 10,
+        onProgress: function (info) {
+            log('Mitarbeiterliste Seite ' + info.page + ': ' + info.loaded + ' Eintrag/Einträge' +
+                (info.hasMore ? ' …' : '.'));
+        }
+    });
     const full = [];
     for (let i = 0; i < items.length; i++) {
         const member = items[i];
@@ -140,6 +188,38 @@ async function loadStaff(token, businessId) {
 }
 
 /**
+ * Prüft oder legt die optionale SharePoint-Tagesliste an.
+ * Preview-Funktion: keine Datenzeilen, nur Liste und Spalten.
+ * @param {{ siteUrl: string, log?: (msg: string) => void }} opts
+ */
+export async function ensureSpiegelList(opts) {
+    const o = opts || {};
+    const log = typeof o.log === 'function' ? o.log : function () {};
+    const siteUrl = String(o.siteUrl || '').trim();
+    if (!/^https:\/\//i.test(siteUrl)) {
+        throw new Error('Keine Schul-Website hinterlegt. In den Stammdaten die Planer-Website setzen.');
+    }
+    const spoToken = await getGraphToken(WRITE_SCOPES);
+    const site = await spo().resolveSiteFromWebUrl(spoToken, siteUrl);
+    const siteId = site && site.id ? String(site.id) : '';
+    if (!siteId) throw new Error('SharePoint-Website nicht gefunden.');
+    const { ensureList } = createListEnsureHelpers(toGraphColumnBody);
+    const list = await ensureList(
+        spoToken,
+        siteId,
+        ELTERNSPRECHTAG_LIST_TITLE,
+        ELTERNSPRECHTAG_LIST_COLUMNS,
+        log
+    );
+    return {
+        listId: String((list && list.id) || ''),
+        listUrl: String((list && list.webUrl) || ''),
+        title: ELTERNSPRECHTAG_LIST_TITLE,
+        siteUrl: siteUrl
+    };
+}
+
+/**
  * @param {{
  *   businessId: string,
  *   eventDate: string,
@@ -152,29 +232,71 @@ async function loadStaff(token, businessId) {
 export async function publishSpiegelDay(opts) {
     const o = opts || {};
     const log = typeof o.log === 'function' ? o.log : function () {};
+    const preview = o.preview === true;
     const businessId = String(o.businessId || '').trim();
     const eventDate = String(o.eventDate || '').trim();
     const siteUrl = String(o.siteUrl || '').trim();
     if (!businessId) throw new Error('Bookings-Business-ID fehlt.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) throw new Error('Datum des Sprechtags fehlt.');
-    if (!/^https:\/\//i.test(siteUrl)) throw new Error('Keine Schul-Website hinterlegt. In den Stammdaten die Planer-Website setzen.');
+    if (!preview && !/^https:\/\//i.test(siteUrl)) {
+        throw new Error('Keine Schul-Website hinterlegt. In den Stammdaten die Planer-Website setzen.');
+    }
     const bookingsToken = String(o.bookingsToken || '').trim();
     if (!bookingsToken) throw new Error('Anmeldung für Bookings fehlt.');
 
     const appointments = await loadAppointments(bookingsToken, businessId, eventDate, log);
-    const staff = await loadStaff(bookingsToken, businessId);
+    log('Lade Mitarbeiter für die Zuordnung …');
+    const staff = await loadStaff(bookingsToken, businessId, log);
     const built = rowsFromAppointments(appointments, staff, {
         eventDate: eventDate,
         serviceName: o.serviceName || ''
     });
     const rows = withServiceWindow(built.rows, o.window, eventDate);
+    if (preview) {
+        log(
+            'Vorschau: ' +
+                appointments.length +
+                ' Termin(e), ' +
+                staff.length +
+                ' Mitarbeiter, ' +
+                rows.length +
+                ' mögliche Spiegelzeile(n)' +
+                (built.skippedNoTeacher ? ', ohne Lehrkraft-Mail: ' + built.skippedNoTeacher : '') +
+                '.'
+        );
+        return {
+            preview: true,
+            written: 0,
+            removed: 0,
+            appointments: appointments.length,
+            staff: staff.length,
+            rows: rows.length,
+            previewRows: rows,
+            skippedNoTeacher: built.skippedNoTeacher,
+            listUrl: ''
+        };
+    }
+    assertSafeSpiegelReplacement({
+        appointments: appointments.length,
+        rows: rows,
+        skippedNoTeacher: built.skippedNoTeacher
+    });
     log(
         'Buchungen: ' +
             appointments.length +
+            ', Mitarbeiter: ' +
+            staff.length +
             ', Zeilen: ' +
             built.rows.length +
             (built.skippedNoTeacher ? ', ohne Lehrkraft-Mail: ' + built.skippedNoTeacher : '')
     );
+    if (!appointments.length) {
+        log('Keine Termine im gewählten Datum gefunden. Prüfe Business-ID und Datum.');
+    } else if (!built.rows.length) {
+        log(
+            'Termine gefunden, aber keine Übernahmezeilen erzeugt. Prüfe Dienstname, Staff-/Lehrkraft-Zuordnung und Kundendaten.'
+        );
+    }
 
     const spoToken = await getGraphToken(WRITE_SCOPES);
     log('Website ' + siteUrl);
@@ -199,6 +321,9 @@ export async function publishSpiegelDay(opts) {
                 encodeURIComponent(removeIds[i]),
             spoToken
         );
+        if ((i + 1) % 10 === 0 || i + 1 === removeIds.length) {
+            log('Gelöscht: ' + (i + 1) + ' / ' + removeIds.length);
+        }
         await sleep(40);
     }
     for (let i = 0; i < rows.length; i++) {
@@ -208,7 +333,9 @@ export async function publishSpiegelDay(opts) {
             spoToken,
             { fields: fieldsForRow(rows[i]) }
         );
-        if (i % 10 === 9) log('Geschrieben: ' + (i + 1) + ' / ' + rows.length);
+        if ((i + 1) % 10 === 0 || i + 1 === rows.length) {
+            log('Geschrieben: ' + (i + 1) + ' / ' + rows.length);
+        }
         await sleep(40);
     }
     log('Fertig. ' + built.rows.length + ' Zeile(n) in „' + ELTERNSPRECHTAG_LIST_TITLE + '“.');
@@ -216,6 +343,8 @@ export async function publishSpiegelDay(opts) {
         written: built.rows.length,
         removed: removeIds.length,
         skippedNoTeacher: built.skippedNoTeacher,
+        appointments: appointments.length,
+        staff: staff.length,
         listUrl: (list && list.webUrl) || ''
     };
 }

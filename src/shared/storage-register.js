@@ -260,6 +260,7 @@
                 'ms365-elternbrief-settings-v1',
                 'ms365-elternbrief-sp-settings-v1',
                 'ms365-elternbrief-inbox-v1',
+                'ms365-elternsprechtag-permissions-v1',
                 'ms365-krankmeldung-v1',
                 'ms365-krankmeldung-settings-v1',
                 'ms365-krankmeldung-sp-settings-v1',

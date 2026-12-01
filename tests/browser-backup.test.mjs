@@ -235,7 +235,6 @@ describe('browser-backup', () => {
 
     it('schreibt MSAL-Keys aus einer Datei nicht zurück', () => {
         const target = createMemoryStorage();
-        api.importPayload = api.importPayload;
         const result = api.applyBackup(
             {
                 kind: api.KIND,

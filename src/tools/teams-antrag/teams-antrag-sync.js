@@ -24,7 +24,8 @@ export const PENDING_PUSH_KEY = 'ms365-teams-antrag-pending-v1';
  *   siteUrl: string,
  *   listTitle: string,
  *   lastPullAt: string,
- *   connected: boolean
+ *   connected: boolean,
+ *   itemCount: number
  * }} */
 let syncMeta = {
     ok: false,
@@ -33,7 +34,8 @@ let syncMeta = {
     siteUrl: '',
     listTitle: '',
     lastPullAt: '',
-    connected: false
+    connected: false,
+    itemCount: 0
 };
 
 /** @type {object|null} */
@@ -100,6 +102,28 @@ function setMeta(partial) {
     return getTeamsAntragSyncMeta();
 }
 
+export function mergeTeamsAntragStates(localState, liveItems) {
+    const local = localState && Array.isArray(localState.antraege) ? localState.antraege : [];
+    const live = Array.isArray(liveItems) ? liveItems.filter((a) => a && (a.title || a.id)) : [];
+    const unsyncedLocal = local.filter((a) =>
+        a &&
+        String(a.quelle || '') !== 'demo' &&
+        !String(a.spoItemId || '').trim()
+    );
+    const remoteIds = new Set(live.map((a) => String(a.id || '').trim()).filter(Boolean));
+    const unsyncedOnly = unsyncedLocal.filter((a) =>
+        !remoteIds.has(String(a.id || '').trim())
+    );
+    const merged = live.map((remote) => {
+        const localItem = local.find((a) =>
+            String(a.id || '').trim() === String(remote.id || '').trim()
+        );
+        if (!localItem) return remote;
+        return { ...localItem, ...remote, spoItemId: remote.spoItemId || localItem.spoItemId };
+    }).concat(unsyncedOnly);
+    return merged;
+}
+
 export async function ensureTeamsAntragContext(opts = {}) {
     if (cachedCtx && !opts.force) return cachedCtx;
     const siteUrl = resolveTeamsAntragSiteUrl();
@@ -134,7 +158,8 @@ export async function pullTeamsAntraegeFromSharePoint() {
             connected: false,
             source: demo ? 'demo' : (state.antraege || []).length ? 'local' : 'none',
             error: 'Keine Site-URL hinterlegt.',
-            siteUrl: ''
+            siteUrl: '',
+            itemCount: 0
         });
         return { ok: false, state, meta: getTeamsAntragSyncMeta() };
     }
@@ -144,24 +169,7 @@ export async function pullTeamsAntraegeFromSharePoint() {
         cachedCtx = ctx;
         const live = (items || []).filter((a) => a && (a.title || a.id));
         const localState = loadState();
-        const unsyncedLocal = (localState.antraege || []).filter((a) =>
-            a &&
-            String(a.quelle || '') !== 'demo' &&
-            !String(a.spoItemId || '').trim()
-        );
-        const remoteIds = new Set(live.map((a) => String(a.id || '').trim()).filter(Boolean));
-        const unsyncedOnly = unsyncedLocal.filter((a) =>
-            !remoteIds.has(String(a.id || '').trim())
-        );
-        const merged = live
-            .map((remote) => {
-                const local = (localState.antraege || []).find((a) =>
-                    String(a.id || '').trim() === String(remote.id || '').trim()
-                );
-                if (!local) return remote;
-                return { ...local, ...remote, spoItemId: remote.spoItemId || local.spoItemId };
-            })
-            .concat(unsyncedOnly);
+        const merged = mergeTeamsAntragStates(localState, live);
         const next = saveState({ antraege: merged, updatedAt: new Date().toISOString() });
         setMeta({
             ok: true,
@@ -170,7 +178,8 @@ export async function pullTeamsAntraegeFromSharePoint() {
             error: '',
             siteUrl: ctx.webUrl,
             listTitle: (ctx.list && ctx.list.title) || '',
-            lastPullAt: new Date().toISOString()
+            lastPullAt: new Date().toISOString(),
+            itemCount: live.length
         });
         return { ok: true, state: next, meta: getTeamsAntragSyncMeta() };
     } catch (e) {
@@ -185,7 +194,8 @@ export async function pullTeamsAntraegeFromSharePoint() {
             source: demo ? 'demo' : (state.antraege || []).length ? 'local' : 'none',
             error: denied ? '' : msg,
             siteUrl,
-            lastPullAt: ''
+            lastPullAt: '',
+            itemCount: 0
         });
         return {
             ok: false,

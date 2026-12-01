@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    assertSafeSpiegelReplacement,
     dayWasPublished,
     fieldsForRow,
     itemIdsForDate,
@@ -36,6 +37,24 @@ const appointment = {
 };
 
 describe('elternsprechtag spiegel', () => {
+    it('blockiert Ersetzung bei 0 Terminen oder fehlender Lehrkraft-Zuordnung', () => {
+        expect(() => assertSafeSpiegelReplacement({
+            appointments: 0,
+            rows: [],
+            skippedNoTeacher: 0
+        })).toThrow(/nicht gelöscht|überschrieben/);
+        expect(() => assertSafeSpiegelReplacement({
+            appointments: 2,
+            rows: [],
+            skippedNoTeacher: 2
+        })).toThrow(/nicht teilweise überschrieben/);
+        expect(assertSafeSpiegelReplacement({
+            appointments: 2,
+            rows: [{ terminId: 'a' }, { terminId: 'b' }],
+            skippedNoTeacher: 0
+        })).toBe(true);
+    });
+
     it('macht aus einer Buchung eine Zeile der zugeordneten Lehrkraft', () => {
         const built = rowsFromAppointments([appointment], staff, {
             eventDate: '2026-03-18',

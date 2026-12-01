@@ -119,6 +119,9 @@ import {
     resetDemoFreistellungen
 } from './freistellung-planer-demo-seed.js';
 import { resolveStudentKlasseForAccount } from './freistellung-planer-student-klasse.js';
+import {
+    isToolAccessDeniedError
+} from '../../shared/tool-remote-status.js';
 
 const state = createInitialState();
 let root = null;
@@ -262,7 +265,7 @@ function syncAccount() {
 function friendlySpoError(e) {
     const msg = String((e && e.message) || e || '');
     if (useMinimalPlanerChrome(state)) {
-        if (/access denied|403|forbidden/i.test(msg)) {
+        if (isToolAccessDeniedError(e)) {
             if (useDirektionPlanerChrome(state)) {
                 return 'Die Freistellungsliste ist für dieses Konto noch nicht erreichbar. Site und Berechtigungen liegen unter Systemadministration.';
             }
@@ -272,7 +275,7 @@ function friendlySpoError(e) {
         }
         return 'Daten konnten nicht geladen werden. Bitte später erneut versuchen.';
     }
-    if (/access denied|403|forbidden/i.test(msg)) {
+    if (isToolAccessDeniedError(e)) {
         return (
             msg +
             ' – Im Freistellungen-Setup „Liste anlegen / prüfen“ oder „Nur Berechtigungen“ ausführen (Direktion/KV/Schüler-Gruppen). Planer-Gruppen: Listen-Beschreibung oder SiteAssets/ms365/freistellung-planer-groups.json'

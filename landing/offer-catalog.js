@@ -4,7 +4,7 @@
  * Neu erzeugen: node scripts/sync-landing-offer-catalog.mjs
  */
 window.MS365_OFFER_CATALOG = {
-  "generatedAt": "2026-11-27T09:32:33.257Z",
+  "generatedAt": "2026-12-01T17:08:57.056Z",
   "contactMail": "kontakt@ms365.schule",
   "bundles": [
     {
@@ -571,7 +571,7 @@ window.MS365_OFFER_CATALOG = {
         {
           "id": "sharepoint-liste-srdp",
           "label": "sRDP-Liste einrichten",
-          "blurb": "",
+          "blurb": "SharePoint-Listen und Rechte für die sRDP-/Maturaanmeldung einrichten.",
           "setup": true
         },
         {
@@ -811,7 +811,7 @@ window.MS365_OFFER_CATALOG = {
         {
           "id": "srdp-mail-setup",
           "label": "sRDP Bestätigungsmail",
-          "blurb": "",
+          "blurb": "Power-Automate-Bestätigungsmail für neue sRDP-/Maturaanmeldungen.",
           "setup": true
         }
       ],

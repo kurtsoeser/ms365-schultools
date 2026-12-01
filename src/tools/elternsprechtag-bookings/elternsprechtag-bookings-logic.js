@@ -50,6 +50,142 @@ export function durationIsoFromMinutes(minutes) {
     return 'PT' + n + 'M';
 }
 
+/** @param {string|undefined|null} duration ISO-8601-Dauer wie PT10M */
+export function parseBookingsDurationMinutes(duration) {
+    const m = String(duration || '').trim().match(/^PT(\d+(?:\.\d+)?)M$/i);
+    if (!m) return null;
+    const n = Math.round(Number(m[1]));
+    return Number.isFinite(n) && n >= 5 && n <= 120 ? n : null;
+}
+
+/** @param {string|undefined|null} duration */
+export function parseIsoDurationHours(duration) {
+    const s = String(duration || '').trim();
+    let m = s.match(/^P(?:0D)?T(\d+(?:\.\d+)?)H$/i);
+    if (m) return Math.round(Number(m[1]));
+    m = s.match(/^P(\d+)DT(\d+(?:\.\d+)?)H$/i);
+    if (m) return Math.round(Number(m[1]) * 24 + Number(m[2]));
+    m = s.match(/^P(\d+(?:\.\d+)?)D$/i);
+    if (m) return Math.round(Number(m[1]) * 24);
+    return null;
+}
+
+/** @param {string|undefined|null} duration */
+export function parseIsoDurationDays(duration) {
+    const s = String(duration || '').trim();
+    const m = s.match(/^P(\d+(?:\.\d+)?)D$/i);
+    if (!m) return null;
+    const n = Math.round(Number(m[1]));
+    return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * Übernimmt bekannte Angaben eines bestehenden Bookings-Dienstes in die App.
+ * @param {object|null|undefined} service
+ * @returns {{ serviceId: string, name: string, date: string, start: string, end: string, duration: number|null, staffMemberIds: string[], webUrl: string }}
+ */
+export function existingBookingServiceModel(service, customQuestions) {
+    const s = service || {};
+    const policy = s.schedulingPolicy || {};
+    const availability = Array.isArray(policy.customAvailabilities)
+        ? policy.customAvailabilities.find(function (item) {
+              return item && (
+                  item.startDate ||
+                  item.endDate ||
+                  item.businessHours ||
+                  item.timeSlots
+              );
+          })
+        : null;
+    const date =
+        String((availability && (availability.startDate || availability.endDate)) || '').trim().slice(0, 10);
+    let start = '';
+    let end = '';
+    const businessHours = availability && availability.businessHours;
+    const directSlots = availability && availability.timeSlots;
+    if (Array.isArray(directSlots) && directSlots.length) {
+        start = String(directSlots[0].startTime || '').slice(0, 5);
+        end = String(directSlots[0].endTime || '').slice(0, 5);
+    } else if (Array.isArray(businessHours)) {
+        for (let i = 0; i < businessHours.length; i++) {
+            const slots = businessHours[i] && businessHours[i].timeSlots;
+            if (Array.isArray(slots) && slots.length) {
+                start = String(slots[0].startTime || '').slice(0, 5);
+                end = String(slots[0].endTime || '').slice(0, 5);
+                break;
+            }
+        }
+    } else if (businessHours && Array.isArray(businessHours.timeSlots)) {
+        const slot = businessHours.timeSlots[0];
+        start = String(slot && slot.startTime || '').slice(0, 5);
+        end = String(slot && slot.endTime || '').slice(0, 5);
+    }
+    const staffMemberIds = Array.isArray(s.staffMemberIds)
+        ? s.staffMemberIds.map(function (id) { return String(id || '').trim(); }).filter(Boolean)
+        : [];
+    const maximumAdvanceDays = parseIsoDurationDays(policy.maximumAdvance);
+    let bookingOpenDate = '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && maximumAdvanceDays != null) {
+        const event = new Date(date + 'T12:00:00');
+        event.setDate(event.getDate() - maximumAdvanceDays);
+        bookingOpenDate =
+            event.getFullYear() + '-' +
+            String(event.getMonth() + 1).padStart(2, '0') + '-' +
+            String(event.getDate()).padStart(2, '0');
+    }
+    const questions = Array.isArray(customQuestions) ? customQuestions : [];
+    const questionById = new Map();
+    questions.forEach(function (question) {
+        if (question && question.id) questionById.set(String(question.id), question);
+    });
+    const assignments = Array.isArray(s.customQuestions) ? s.customQuestions : [];
+    const resolvedQuestions = assignments.map(function (assignment) {
+        const questionId = String((assignment && assignment.questionId) || '').trim();
+        const question = questionById.get(questionId) || {};
+        return {
+            questionId: questionId,
+            displayName: String(question.displayName || '').trim(),
+            answerInputType: String(question.answerInputType || '').trim(),
+            answerOptions: Array.isArray(question.answerOptions) ? question.answerOptions.slice() : [],
+            isRequired: !!(assignment && assignment.isRequired)
+        };
+    }).filter(function (question) {
+        return !!question.questionId || !!question.displayName;
+    });
+    const notes = String(s.notes || s.additionalInformation || '').trim();
+    const locationName =
+        s.defaultLocation && typeof s.defaultLocation === 'object'
+            ? String(s.defaultLocation.displayName || '').trim()
+            : String(s.defaultLocation || '').trim();
+    return {
+        serviceId: String(s.id || '').trim(),
+        name: String(s.displayName || '').trim(),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '',
+        start: /^\d{2}:\d{2}$/.test(start) ? start : '',
+        end: /^\d{2}:\d{2}$/.test(end) ? end : '',
+        duration: parseBookingsDurationMinutes(s.defaultDuration),
+        bookingOpenDate: bookingOpenDate,
+        minimumLeadHours: parseIsoDurationHours(policy.minimumLeadTime),
+        maximumAdvanceDays: maximumAdvanceDays,
+        maximumAttendeesCount: Number.isFinite(Number(s.maximumAttendeesCount))
+            ? Number(s.maximumAttendeesCount)
+            : 1,
+        allowStaffSelection: policy.allowStaffSelection !== false,
+        meetingInvite: policy.isMeetingInviteToCustomersEnabled !== false,
+        sendConfirmations: policy.sendConfirmationsToOwner !== false,
+        isHiddenFromCustomers: !!s.isHiddenFromCustomers,
+        isCustomerAllowedToManageBooking: !!s.isCustomerAllowedToManageBooking,
+        isAnonymousJoinEnabled: !!s.isAnonymousJoinEnabled,
+        smsNotificationsEnabled: !!s.smsNotificationsEnabled,
+        languageTag: String(s.languageTag || '').trim(),
+        locationName: locationName,
+        notes: notes,
+        staffMemberIds: staffMemberIds,
+        webUrl: String(s.webUrl || s.bookingPageUrl || s.publicUrl || '').trim(),
+        customQuestions: resolvedQuestions
+    };
+}
+
 /**
  * Wochenmuster für einen Wochentag (Hilfsbau für customAvailabilities / businessHours).
  * @param {{ weekday: string, startTime: string, endTime: string }} opts

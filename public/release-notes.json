@@ -1,5 +1,75 @@
 [
   {
+    "id": "rn_git_ea5e80454800",
+    "at": "2026-11-30T14:52:00+01:00",
+    "title": "recognize existing teams and remove failed applications",
+    "kind": "fix",
+    "source": "github",
+    "gitSha": "ea5e804548003a35f4ab6fe0a4b6620882255583",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
+    "id": "rn_git_90d701171576",
+    "at": "2026-11-30T14:46:14+01:00",
+    "title": "add teams application retry actions and queue",
+    "kind": "fix",
+    "source": "github",
+    "gitSha": "90d701171576c34da0f0b1a846f682091a7b5207",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
+    "id": "rn_git_aeb9dfd07ec0",
+    "at": "2026-11-30T14:28:43+01:00",
+    "title": "improve teams application provisioning and UI",
+    "kind": "fix",
+    "source": "github",
+    "gitSha": "aeb9dfd07ec01975b90de9d1ee79613ac30ae6e4",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
+    "id": "rn_git_31aa4d1ba92b",
+    "at": "2026-11-30T14:24:03+01:00",
+    "title": "sync personal portal canvas with OneDrive",
+    "kind": "feature",
+    "source": "github",
+    "gitSha": "31aa4d1ba92bb0767d80e2238a9c6d578b676215",
+    "bodyHtml": "<p>Co-authored-by: Copilot &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
+    "id": "rn_git_8cdd27893c27",
+    "at": "2026-11-30T14:16:34+01:00",
+    "title": "sync teams applications with sharepoint",
+    "kind": "feature",
+    "source": "github",
+    "gitSha": "8cdd27893c27531766165012b969f4a75977af1e",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
+    "id": "rn_git_14368f54daaa",
+    "at": "2026-11-28T13:12:54+01:00",
+    "title": "prevent partial group matches",
+    "kind": "fix",
+    "source": "github",
+    "gitSha": "14368f54daaac687ed7c6688c139c9da4b9109fd",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
+    "id": "rn_git_4591c4e85fab",
+    "at": "2026-11-27T10:06:27+01:00",
+    "title": "IT-Leiste wechselt Werkzeuge wieder ohne manuellen Reload.",
+    "kind": "fix",
+    "source": "github",
+    "gitSha": "4591c4e85fabd3913cee7a59f9edca99a8331f52",
+    "bodyHtml": "<p>Leeres iframe-src wurde nach pushState fälschlich als Ziel gewertet – der Klick aktualisierte nur die Leiste.</p><p>Co-authored-by: Cursor &lt;cursoragent@cursor.com&gt;</p>",
+    "images": []
+  },
+  {
     "id": "rn_fluent_portal_it_2026-11-27",
     "at": "2026-11-27T08:00:00.000Z",
     "title": "Portal mit eigenen Kacheln, klarere Schul-IT und Elternsprechtag",

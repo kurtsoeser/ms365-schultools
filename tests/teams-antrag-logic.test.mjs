@@ -14,6 +14,7 @@ import {
 } from '../src/tools/teams-antrag/teams-antrag-graph.js';
 import {
     isTeamsAntragAccessDeniedError,
+    mergeTeamsAntragStates,
     flushPendingTeamsAntragPushes,
     getTeamsAntragPendingCount,
     loadPendingTeamsAntragIds,
@@ -108,6 +109,27 @@ describe('teams-antrag-logic', () => {
 });
 
 describe('teams-antrag SPO live sync', () => {
+    it('erhält SharePoint als gemeinsame Wahrheit und behält unsynchronisierte lokale Anträge', () => {
+        const merged = mergeTeamsAntragStates(
+            {
+                antraege: [
+                    { id: 'ta-remote', status: 'beantragt', spoItemId: '77' },
+                    { id: 'ta-local', status: 'beantragt', spoItemId: '' }
+                ]
+            },
+            [
+                { id: 'ta-remote', status: 'angelegt', spoItemId: '77', teamId: 'team-1' }
+            ]
+        );
+        expect(merged).toHaveLength(2);
+        expect(merged.find((a) => a.id === 'ta-remote')).toMatchObject({
+            status: 'angelegt',
+            teamId: 'team-1',
+            spoItemId: '77'
+        });
+        expect(merged.find((a) => a.id === 'ta-local')).toBeDefined();
+    });
+
     it('verwaltet eine persistente Push-Warteschlange', () => {
         const mem = new Map();
         globalThis.localStorage = {

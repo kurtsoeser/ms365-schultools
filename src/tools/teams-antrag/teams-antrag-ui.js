@@ -19,7 +19,12 @@ import {
     suggestDisplayName,
     suggestMailNickname
 } from './teams-antrag-logic.js';
-import { loadTeamsAntragSettings, saveTeamsAntragSettings } from './teams-antrag-settings.js';
+import {
+    loadTeamsAntragSettings,
+    loadTeamsAntragSpSettings,
+    saveTeamsAntragSettings,
+    saveTeamsAntragSpSettings
+} from './teams-antrag-settings.js';
 import {
     clearAll,
     getAntrag,
@@ -498,6 +503,7 @@ export function mountApp(root) {
         const gate = renderFreigeberGate('Offen (IT)');
         if (gate) return gate;
         const rows = openQueue(loadState().antraege);
+        const allCount = loadState().antraege.length;
         return (
             '<h2>Offen (IT)</h2>' +
             '<p class="ta-hint">Nur noch offene Anträge (beantragt / in Prüfung / fehlgeschlagen). Die <strong>Gesamtübersicht</strong> aller Anträge finden Sie unter „Alle Anträge“.</p>' +
@@ -508,7 +514,7 @@ export function mountApp(root) {
             '</div>' +
             '<p class="muted">' +
             rows.length +
-            ' offene Anträge</p>' +
+            ' offene Anträge · ' + allCount + ' gesamt</p>' +
             renderTable(rows, { itMode: true }) +
             (ui.detailId ? renderDetail(ui.detailId, true) : '') +
             (ui.log
@@ -676,6 +682,11 @@ export function mountApp(root) {
             syncMeta.listTitle
                 ? syncMeta.listTitle
                 : syncMeta.error || 'Liste wird beim nächsten Laden geprüft.';
+        const syncItemDetail =
+            syncMeta.connected
+                ? ' ' + syncMeta.itemCount + ' SharePoint-Antrag/Anträge' +
+                  (syncMeta.lastPullAt ? ' · zuletzt ' + new Date(syncMeta.lastPullAt).toLocaleString('de-DE') : '')
+                : '';
         const pendingCount = getTeamsAntragPendingCount();
         const groupLabel =
             s.freigeberGroupName ||
@@ -767,6 +778,7 @@ export function mountApp(root) {
             '<div class="tm-panel tm-tech" style="margin-top:12px">' +
             '<strong>Datenquelle:</strong> ' + esc(syncState) +
             '<br><span class="muted">' + esc(syncDetail) + '</span>' +
+            '<span class="muted">' + esc(syncItemDetail) + '</span>' +
             '</div>' +
             '<p class="ta-hint">Schul-IT laut Lizenzkontakt sieht die Inbox zusätzlich. Produktive Anträge werden über SharePoint synchronisiert.' +
             (demoUi ? ' Demo-Aktionen aktiv (?demoRole=1).' : '') +
