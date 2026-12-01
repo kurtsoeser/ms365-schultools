@@ -1,5 +1,15 @@
 [
   {
+    "id": "rn_git_667e4d99f6b2",
+    "at": "2026-11-30T15:34:44+01:00",
+    "title": "configure single portal navigation",
+    "kind": "feature",
+    "source": "github",
+    "gitSha": "667e4d99f6b23750bf8f69380b4a4b12c7d7a627",
+    "bodyHtml": "<p>Co-authored-by: Copilot &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
     "id": "rn_git_89a4b54b8dac",
     "at": "2026-11-30T15:04:16+01:00",
     "title": "share teams application status and counts",
