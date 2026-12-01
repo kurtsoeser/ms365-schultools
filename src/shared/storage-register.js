@@ -36,7 +36,8 @@
     const FINGERPRINT_SKIP_KEYS = {
         'ms365-stammdaten-spo-sync-v1': true,
         'ms365-stammdaten-spo-sync-by-tenant-v2': true,
-        'ms365-last-backup-export-at': true
+        'ms365-last-backup-export-at': true,
+        'ms365-onboarding-backup-verified-v1': true
     };
 
     const STORAGE_CATALOG = [
@@ -57,9 +58,9 @@
                 'ms365-demo-mode-v1',
                 'ms365-onboarding-welcome-v1',
                 'ms365-onboarding-overlay-open-v2',
+                'ms365-onboarding-source-v1',
                 'ms365-onboarding-profile-verified-v1',
                 'ms365-onboarding-sharepoint-verified-v1',
-                'ms365-onboarding-source-v1',
                 'ms365-onboarding-import-verified-v1',
                 'ms365-onboarding-check-verified-v1',
                 'ms365-onboarding-lists-verified-v1',
@@ -275,9 +276,9 @@
                 'ms365-wahlfach-menu-role-v1',
                 'ms365-schulsprecherwahl-v1',
                 'ms365-teams-antrag-v1',
+                'ms365-teams-antrag-pending-v1',
                 'ms365-teams-antrag-settings-v1',
                 'ms365-teams-antrag-sp-settings-v1',
-                'ms365-teams-antrag-pending-v1',
                 'ms365-diplomarbeiten-state-v1',
                 'ms365-diplomarbeiten-settings-v1',
                 'ms365-raumplan-v1',
@@ -318,6 +319,7 @@
             label: 'Playbooks & Spielwiesen',
             keys: [
                 'ms365-cleanup-playbook-v1',
+                'ms365-playbook-daten-import-verknuepfen-v2',
                 'ms365-playbook-daten-import-verknuepfen-v3',
                 'ms365-playbook-eltern-v1',
                 'ms365-playbook-elternsprechtag-v1',
