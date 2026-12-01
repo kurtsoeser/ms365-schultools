@@ -144,7 +144,7 @@ function ensureStylesheet() {
     const link = document.createElement('link');
     link.id = id;
     link.rel = 'stylesheet';
-    link.href = resolveRootHref('src/shared/onboarding-overlay.css?v=2');
+    link.href = resolveRootHref('src/shared/onboarding-overlay.css?v=3');
     document.head.appendChild(link);
 }
 

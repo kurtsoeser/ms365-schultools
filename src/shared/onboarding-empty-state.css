@@ -246,8 +246,8 @@ html.ms365-product-tour-active {
 /* IT First-Run: Fortschritts-Chip */
 .ms365-it-first-run-chip {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    right: 76px;
+    bottom: 72px;
     z-index: 10040;
     display: flex;
     align-items: stretch;
@@ -322,6 +322,13 @@ html.ms365-product-tour-active {
 html[data-theme='dark'] .ms365-it-first-run-chip {
     background: var(--card);
     border-color: var(--border-strong, var(--border));
+}
+
+@media (max-width: 640px) {
+    .ms365-it-first-run-chip {
+        right: 10px;
+        bottom: 66px;
+    }
 }
 
 /* Leere Zustände (Banner) */

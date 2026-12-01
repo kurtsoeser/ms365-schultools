@@ -69,7 +69,7 @@ function dismissPortalWorkspaceShell() {
     }
 }
 
-const SHELL_CSS_HREF = 'src/shared/it-workspace-shell.css?v=10';
+const SHELL_CSS_HREF = 'src/shared/it-workspace-shell.css?v=11';
 const PERSONA_CACHE_KEY = 'ms365-dashboard-persona-cache-v2';
 const EXCLUDED_PAGE_RE =
     /\/(?:index|welcome|admin|elternbrief-lesen|einsammler-antwort|krankmeldung-formular|schulsprecherwahl-stimme|kollegium-umfragen-antwort)\.html(?:\?|#|$)/i;

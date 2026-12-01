@@ -2,13 +2,19 @@
 
 body.it-workspace-shell {
     margin: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
 }
 
 body.it-workspace-shell > .it-workspace-shell {
     display: grid;
     grid-template-columns: 256px minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
     align-items: stretch;
 }
 
@@ -19,18 +25,33 @@ body.it-workspace-shell .it-workspace-shell__rail {
     grid-row: 1 / -1;
     align-self: start;
     height: 100vh;
-    overflow: auto;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
     padding: 12px 10px 88px;
     background: var(--rail-bg, color-mix(in srgb, var(--soft) 55%, var(--card)));
     border-right: 1px solid var(--border);
     box-sizing: border-box;
 }
 
+body.it-workspace-shell .it-workspace-shell__rail::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
 body.it-workspace-shell .it-workspace-shell__main {
     grid-column: 2;
     grid-row: 2;
     min-width: 0;
-    min-height: calc(100vh - 56px);
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 
 body.it-workspace-shell > .it-workspace-shell > #dashCompactHeader {
@@ -45,7 +66,7 @@ body.it-workspace-shell .it-workspace-shell__main > .container {
     max-width: none;
     margin: 0;
     border-radius: 0;
-    min-height: 100vh;
+    min-height: 100%;
 }
 
 body.it-workspace-shell .it-workspace-shell__brand {

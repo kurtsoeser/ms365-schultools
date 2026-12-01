@@ -1,7 +1,7 @@
 .ms365-setup-overlay {
     position: fixed;
     z-index: 220;
-    right: 18px;
+    right: 76px;
     bottom: 18px;
     width: min(352px, calc(100vw - 36px));
     max-height: calc(100vh - 92px);
@@ -205,7 +205,7 @@
 .ms365-onboarding-overlay__toggle {
     position: fixed;
     z-index: 219;
-    right: 18px;
+    right: 76px;
     bottom: 18px;
     display: inline-flex;
     align-items: center;
@@ -232,13 +232,13 @@
 
 @media (max-width: 980px) {
     .ms365-setup-overlay {
-        right: 12px;
+        right: 72px;
         bottom: 12px;
         width: min(332px, calc(100vw - 24px));
     }
 
     .ms365-onboarding-overlay__toggle {
-        right: 12px;
+        right: 72px;
         bottom: 12px;
     }
 }
@@ -247,9 +247,9 @@
     .ms365-setup-overlay {
         left: 10px;
         right: 10px;
-        bottom: 10px;
+        bottom: 66px;
         width: auto;
-        max-height: calc(100vh - 84px);
+        max-height: calc(100vh - 132px);
     }
 
     .ms365-onboarding-overlay__step-status {
@@ -258,7 +258,7 @@
 
     .ms365-onboarding-overlay__toggle {
         right: 10px;
-        bottom: 10px;
+        bottom: 66px;
     }
 }
 
