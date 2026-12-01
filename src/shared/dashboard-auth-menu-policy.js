@@ -13,6 +13,10 @@ import {
     resolveLayoutModeFromPersonas,
     writeItPreviewChoice
 } from './dashboard-layout-mode.js';
+import {
+    openPortalApplication,
+    resolvePortalSwitchTarget
+} from './portal-app-link.js';
 
 const DASH_AUTH_LAYOUT_IDS = ['full', 'preview-lehrer', 'preview-schueler'];
 const HEADER_SHELL_LAYOUT_IDS = ['full', 'preview-lehrer'];
@@ -263,6 +267,15 @@ function refreshToolChromeAfterShellChange() {
 export function commitItShellLayout(mode) {
     if (!DASH_AUTH_LAYOUT_IDS.includes(mode)) return;
     if (!livePersonasAllowShellSwitch()) return;
+
+    if (mode === 'preview-lehrer' || mode === 'preview-schueler') {
+        const target = resolvePortalSwitchTarget();
+        if (target.action === 'navigate') {
+            openPortalApplication(target.href);
+            void refreshAuthMenuAudiencePolicy();
+            return;
+        }
+    }
 
     try {
         if (

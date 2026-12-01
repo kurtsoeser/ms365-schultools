@@ -9,6 +9,9 @@ import {
     syncAuthMenuDashViewSection,
     syncHeaderShellSwitch
 } from '../src/shared/dashboard-auth-menu-policy.js';
+import {
+    resolvePortalSwitchTarget
+} from '../src/shared/portal-app-link.js';
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -193,6 +196,27 @@ describe('Kontomenü v11 / Header Portal-IT-Chip', () => {
         syncHeaderShellSwitch({ loggedIn: true, isIt: true }, 'preview-schueler');
         expect(portalBtn.classList.contains('is-active')).toBe(true);
         expect(itBtn.classList.contains('is-active')).toBe(false);
+    });
+
+    it('wechselt bekannte IT-Seiten zur Portal-App und Unbekanntes zur Startseite', () => {
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/sharepoint-liste-srdp.html')).toEqual({
+            action: 'navigate',
+            href: 'tools/srdp-anmeldung.html'
+        });
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/srdp-mail-setup.html')).toEqual({
+            action: 'navigate',
+            href: 'tools/srdp-anmeldung.html'
+        });
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/freistellung-setup.html')).toEqual({
+            action: 'navigate',
+            href: 'tools/freistellung-planer.html'
+        });
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/srdp-anmeldung.html').action).toBe('stay');
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/unbekannte-it-einrichtung.html')).toEqual({
+            action: 'navigate',
+            href: 'index.html'
+        });
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/index.html').action).toBe('stay');
     });
 
     it('Bereichswechsel nur bei klarem IT-Zugang, nicht für Schüler oder Lehrkraft', () => {

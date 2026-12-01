@@ -41,6 +41,7 @@ import {
     mountWorkspaceNavigationDrawer,
     unmountWorkspaceNavigationDrawer
 } from './workspace-navigation-shell.js';
+import { resolveItSetupHrefForAppHref } from './portal-app-link.js';
 
 export { resolveActiveWorkspaceTaskId };
 
@@ -130,12 +131,15 @@ function currentPageHref() {
 function markItWorkspaceSubitemCurrent(targetHref) {
     const nav = document.getElementById('itWorkspaceNav');
     if (!nav) return;
+    let resolvedHref = targetHref;
+    const setupHref = resolveItSetupHrefForAppHref(targetHref);
+    if (setupHref) resolvedHref = setupHref;
     nav.querySelectorAll('.it-workspace-shell__subitem[aria-current]').forEach(function (el) {
         el.removeAttribute('aria-current');
     });
     nav.querySelectorAll('a.it-workspace-shell__subitem').forEach(function (a) {
         const href = a.getAttribute('href') || '';
-        if (workspaceHrefsMatch(href, targetHref)) {
+        if (workspaceHrefsMatch(href, resolvedHref)) {
             a.setAttribute('aria-current', 'page');
         }
     });

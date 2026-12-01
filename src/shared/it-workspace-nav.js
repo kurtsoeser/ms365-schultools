@@ -2,6 +2,7 @@
  * IT-Arbeitsfläche: Nav-Baum (Bereiche + Untertools) für Dashboard-Leiste und Tool-Seiten.
  */
 import { readItShellChoice } from './dashboard-layout-mode.js';
+import { resolveItSetupHrefForAppHref } from './portal-app-link.js';
 import { itNavCatalog } from './it-nav-catalog.js';
 import { mergeStammdatenWorkspaceTools } from './stammdaten-nav-catalog.js';
 
@@ -174,6 +175,15 @@ export function workspaceHrefsMatch(a, b, opts) {
  */
 export function resolveActiveWorkspaceTaskId(tree, current) {
     if (!Array.isArray(tree) || !current) return '';
+    const setupHref = resolveItSetupHrefForAppHref(current);
+    if (setupHref) {
+        const setupIsInTree = tree.some(function (node) {
+            return (node && node.tools || []).some(function (tool) {
+                return workspaceHrefsMatch(tool.href, setupHref);
+            });
+        });
+        if (setupIsInTree) current = setupHref;
+    }
     if (isTenantWorkspaceHref(current)) {
         const hasStammdaten = tree.some(function (node) {
             return node && String(node.id || '') === IT_WORKSPACE_STAMMDATEN_TASK_ID;

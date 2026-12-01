@@ -1,4 +1,103 @@
 import { writeItPreviewChoice } from './dashboard-layout-mode.js';
+import { DASHBOARD_TOOL_LINKS } from './dashboard-audience-catalog.js';
+
+/** @type {Record<string, string>} */
+export const IT_SETUP_APP_TARGETS = {
+    'sharepoint-liste-srdp.html': 'tools/srdp-anmeldung.html',
+    'srdp-mail-setup.html': 'tools/srdp-anmeldung.html',
+    'playbook-srdp.html': 'tools/srdp-anmeldung.html',
+    'sharepoint-liste-schularbeiten.html': 'tools/schularbeiten-planer.html',
+    'playbook-schularbeiten-planer.html': 'tools/schularbeiten-planer.html',
+    'freistellung-setup.html': 'tools/freistellung-planer.html',
+    'lehrer-freistellung-setup.html': 'tools/lehrer-freistellung-planer.html',
+    'playbook-freistellungen.html': 'tools/freistellung-planer.html',
+    'schulaktivitaeten-setup.html': 'tools/schulaktivitaeten-planer.html',
+    'playbook-schulaktivitaeten.html': 'tools/schulaktivitaeten-planer.html',
+    'elternsprechtag-bookings.html': 'tools/elternsprechtag.html',
+    'playbook-elternsprechtag.html': 'tools/elternsprechtag.html',
+    'sharepoint-liste-elternbrief.html': 'tools/elternbrief.html',
+    'playbook-eltern.html': 'tools/elternbrief.html',
+    'sharepoint-liste-einsammler.html': 'tools/einsammler.html',
+    'playbook-einsammler.html': 'tools/einsammler.html',
+    'sharepoint-liste-krankmeldung.html': 'tools/krankmeldung.html',
+    'playbook-krankmeldung.html': 'tools/krankmeldung.html'
+};
+
+/** @type {Record<string, string>} */
+export const IT_APP_SETUP_TARGETS = {
+    'tools/srdp-anmeldung.html': 'tools/sharepoint-liste-srdp.html',
+    'tools/schularbeiten-planer.html': 'tools/sharepoint-liste-schularbeiten.html',
+    'tools/freistellung-planer.html': 'tools/freistellung-setup.html',
+    'tools/lehrer-freistellung-planer.html': 'tools/lehrer-freistellung-setup.html',
+    'tools/schulaktivitaeten-planer.html': 'tools/schulaktivitaeten-setup.html',
+    'tools/elternsprechtag.html': 'tools/elternsprechtag-bookings.html',
+    'tools/elternbrief.html': 'tools/sharepoint-liste-elternbrief.html',
+    'tools/einsammler.html': 'tools/sharepoint-liste-einsammler.html',
+    'tools/krankmeldung.html': 'tools/sharepoint-liste-krankmeldung.html'
+};
+
+function leafFromHref(href) {
+    try {
+        const u = new URL(String(href || ''), typeof location !== 'undefined' ? location.href : 'https://app.ms365.schule/');
+        return (u.pathname || '').replace(/\\/g, '/').split('/').filter(Boolean).pop() || '';
+    } catch {
+        return String(href || '').replace(/\\/g, '/').split('/').filter(Boolean).pop() || '';
+    }
+}
+
+/**
+ * Ermittelt beim Wechsel IT → Portal, wohin die aktuelle Seite geführt werden soll.
+ * Laufende App-Seiten bleiben auf sich selbst.
+ * Bekannte IT-Seiten wechseln zur zugehörigen App.
+ * Unbekannte IT-Seiten wechseln zur Portal-Startseite.
+ *
+ * @param {string} [href]
+ * @returns {{ action: 'stay'|'navigate', href: string }}
+ */
+export function resolvePortalSwitchTarget(href) {
+    const raw = String(href || (typeof location !== 'undefined' ? location.href : '') || '');
+    const leaf = leafFromHref(raw);
+    if (!leaf) return { action: 'navigate', href: 'index.html' };
+    if (/^index\.html$/i.test(leaf)) return { action: 'stay', href: raw };
+
+    const setupTarget = IT_SETUP_APP_TARGETS[leaf.toLowerCase()];
+    if (setupTarget) return { action: 'navigate', href: setupTarget };
+
+    const lower = leaf.toLowerCase();
+    for (const toolId of Object.keys(DASHBOARD_TOOL_LINKS)) {
+        const link = String(DASHBOARD_TOOL_LINKS[toolId] || '');
+        if (leafFromHref(link).toLowerCase() === lower) {
+            return { action: 'stay', href: raw };
+        }
+    }
+
+    return { action: 'navigate', href: 'index.html' };
+}
+
+/**
+ * Liefert für eine laufende App die passende IT-Einrichtungsseite.
+ * Damit bleibt die IT-Leiste auf dem Setup-Eintrag aktiv, ohne dass die App
+ * selbst als Duplikat in der IT-Navigation geführt wird.
+ * @param {string} [href]
+ * @returns {string}
+ */
+export function resolveItSetupHrefForAppHref(href) {
+    const leaf = leafFromHref(href);
+    if (!leaf) return '';
+    const key = 'tools/' + leaf.toLowerCase();
+    return IT_APP_SETUP_TARGETS[key] || '';
+}
+
+function resolveRelativePortalHref(href) {
+    const raw = String(href || '').trim();
+    if (!raw) return '';
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (typeof location !== 'undefined' && /\/tools\//i.test(location.pathname || '/')) {
+        if (/^tools\/[^/]+\.html/i.test(raw)) return '../' + raw;
+        if (/^index\.html/i.test(raw)) return '../index.html';
+    }
+    return raw;
+}
 
 /**
  * Wechselt von einer IT-Einrichtungsseite in die Portalansicht und öffnet
@@ -8,6 +107,7 @@ import { writeItPreviewChoice } from './dashboard-layout-mode.js';
 export function openPortalApplication(href) {
     const target = String(href || '').trim();
     if (!target) return;
+    const resolved = resolveRelativePortalHref(target);
     writeItPreviewChoice('preview-lehrer');
     try {
         window.dispatchEvent(
@@ -18,7 +118,7 @@ export function openPortalApplication(href) {
     } catch {
         /* ignore */
     }
-    window.location.href = target;
+    window.location.href = resolved;
 }
 
 /**

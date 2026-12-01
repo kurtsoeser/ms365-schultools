@@ -20,6 +20,7 @@ import {
 } from '../src/shared/it-workspace-nav.js';
 import { mergeStammdatenWorkspaceTools } from '../src/shared/stammdaten-nav-catalog.js';
 import { itNavCatalog } from '../src/shared/it-nav-catalog.js';
+import { resolveItSetupHrefForAppHref } from '../src/shared/portal-app-link.js';
 import {
     findDuplicateToolNavigationAssignments,
     findToolIdsMissingFromNavigation
@@ -321,6 +322,29 @@ describe('it-workspace-shell & nav gating', () => {
             .toContain('data-ms365-open-portal-app="1"');
         expect(readFileSync(join(projectRoot, 'tools/playbook-srdp.html'), 'utf8'))
             .toContain('data-ms365-open-portal-app="1"');
+    });
+
+    it('markiert beim Schulaktivitäten-Setup den Einrichten-Bereich aktiv', () => {
+        const tree = itNavCatalog();
+        expect(resolveItSetupHrefForAppHref('tools/schulaktivitaeten-planer.html'))
+            .toBe('tools/schulaktivitaeten-setup.html');
+        expect(resolveActiveWorkspaceTaskId(
+            tree,
+            'tools/schulaktivitaeten-planer.html'
+        )).toBe('dashTaskSchulApps');
+        expect(resolveActiveWorkspaceTaskId(
+            tree,
+            'tools/schulaktivitaeten-setup.html'
+        )).toBe('dashTaskSchulApps');
+        const setup = resolveToolBreadcrumbContext(
+            'tools/schulaktivitaeten-setup.html',
+            tree
+        );
+        expect(setup).toMatchObject({
+            taskId: 'dashTaskSchulApps',
+            areaLabel: 'Einrichten',
+            toolLabel: 'Schulaktivitäten Setup'
+        });
     });
 
     it('führt tenant.html immer zur eigenen Stammdaten-Gruppe, nie zu Schuljahresstart', () => {
