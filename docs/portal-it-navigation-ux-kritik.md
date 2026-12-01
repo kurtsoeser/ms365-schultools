@@ -2,6 +2,7 @@
 
 **Stand:** 2026-12-01
 **Methode:** Zwei isolierte Prüfungen — UX/Informationsarchitektur sowie technische Zustands- und Routingprüfung
+**Übergabe:** [Portal-/IT-UI-Handoff mit Screenshots](ux-uebergabe/portal-it-ui-handoff.md)
 **Browserprüfung:** Nicht verfügbar; die Analyse basiert auf Quellcode, Tests und den bereitgestellten Screenshots
 
 ## Kurzfazit
