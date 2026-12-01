@@ -989,6 +989,28 @@
     flex: 0 0 auto;
 }
 
+.srdp-drawer__head > .btn {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    box-shadow: none;
+}
+
+.srdp-drawer__head > .btn:hover {
+    color: var(--heading);
+    border-color: color-mix(in srgb, var(--brand1) 35%, var(--border));
+    background: color-mix(in srgb, var(--brand1) 7%, var(--card));
+}
+
 .srdp-drawer__eyebrow {
     margin: 0;
     font-size: 0.75rem;
@@ -1009,18 +1031,62 @@
 .srdp-drawer__toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
     flex: 0 0 auto;
-    padding: 10px 16px;
+    padding: 8px 16px;
     border-bottom: 1px solid var(--border);
-    background: var(--card);
+    background: color-mix(in srgb, var(--surface-muted, var(--card)) 72%, var(--card));
     position: relative;
     z-index: 10101;
 }
 
 .srdp-drawer__toolbar .btn {
-    flex: 1 1 150px;
+    flex: 1 1 120px;
+    min-height: 38px;
+    height: 38px;
+    padding: 8px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--heading);
+    box-shadow: none;
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.srdp-drawer__toolbar .btn:hover {
+    transform: none;
+    filter: none;
+    border-color: color-mix(in srgb, var(--brand1) 38%, var(--border));
+    background: color-mix(in srgb, var(--brand1) 7%, var(--card));
+    color: var(--heading);
+}
+
+.srdp-drawer__toolbar .btn.btn-success,
+.srdp-drawer__toolbar .btn-success {
+    border-color: color-mix(in srgb, var(--brand1) 32%, var(--border));
+    background: color-mix(in srgb, var(--brand1) 9%, var(--card));
+    color: color-mix(in srgb, var(--brand1) 82%, var(--heading));
+}
+
+.srdp-drawer__toolbar .btn.btn-danger,
+.srdp-drawer__toolbar .btn-danger {
+    border-color: color-mix(in srgb, #dc3545 38%, var(--border));
+    background: color-mix(in srgb, #dc3545 6%, var(--card));
+    color: #b42318;
+}
+
+.srdp-drawer__toolbar .btn.btn-danger:hover,
+.srdp-drawer__toolbar .btn-danger:hover {
+    border-color: #dc3545;
+    background: color-mix(in srgb, #dc3545 10%, var(--card));
+    color: #991b1b;
 }
 
 .srdp-drawer__badges {
