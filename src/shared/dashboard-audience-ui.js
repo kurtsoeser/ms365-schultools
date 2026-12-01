@@ -27,7 +27,7 @@ import {
     syncAuthMenuAudienceUi
 } from './dashboard-auth-menu-policy.js';
 import {
-    openPortalApplication,
+    openItSetup,
     resolveItSetupHrefForAppHref
 } from './portal-app-link.js';
 import {
@@ -894,7 +894,7 @@ function setLayoutMode(mode) {
     if (mode === 'full') {
         const setupHref = resolveItSetupHrefForAppHref(location.pathname);
         if (setupHref) {
-            openPortalApplication(setupHref);
+            openItSetup(setupHref);
             return;
         }
     }

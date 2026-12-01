@@ -66,7 +66,7 @@ describe('dashboard-layout-mode IT-Shell Choice', () => {
         expect(readItShellChoice()).toBe('full');
     });
 
-    it('bleibt im IT-Bereich, wenn die Shell auf full steht und die Persona Lehrkraft ist', () => {
+    it('ignoriert gespeichertes full ohne IT-Zugriff und fällt für Lehrkraft auf Portal zurück', () => {
         localStorage.setItem('ms365-dashboard-it-preview-v1', 'full');
         expect(
             resolveLayoutModeFromPersonas({
@@ -75,7 +75,15 @@ describe('dashboard-layout-mode IT-Shell Choice', () => {
                 isLehrer: true,
                 unknownUser: false
             })
+        ).toBe('apps-lehrer');
+        expect(resolveLayoutModeFromPersonas(null)).toBe('preview-lehrer');
+        expect(
+            resolveLayoutModeFromPersonas({
+                loggedIn: true,
+                isIt: true,
+                isLehrer: true,
+                unknownUser: false
+            })
         ).toBe('full');
-        expect(resolveLayoutModeFromPersonas(null)).toBe('full');
     });
 });

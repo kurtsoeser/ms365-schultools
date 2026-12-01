@@ -1,4 +1,4 @@
-import { writeItPreviewChoice } from './dashboard-layout-mode.js';
+import { readItShellChoice, writeItPreviewChoice } from './dashboard-layout-mode.js';
 import { DASHBOARD_TOOL_LINKS } from './dashboard-audience-catalog.js';
 
 /** @type {Record<string, string>} */
@@ -20,7 +20,16 @@ export const IT_SETUP_APP_TARGETS = {
     'sharepoint-liste-einsammler.html': 'tools/einsammler.html',
     'playbook-einsammler.html': 'tools/einsammler.html',
     'sharepoint-liste-krankmeldung.html': 'tools/krankmeldung.html',
-    'playbook-krankmeldung.html': 'tools/krankmeldung.html'
+    'playbook-krankmeldung.html': 'tools/krankmeldung.html',
+    'sharepoint-liste-schulaktivitaeten.html': 'tools/schulaktivitaeten-planer.html',
+    'sharepoint-liste-projektwochen.html': 'tools/projektwochen.html',
+    'sharepoint-liste-wahlfach.html': 'tools/wahlfach-zuteilung.html',
+    'wahlfach-anmeldung.html': 'tools/wahlfach-anmeldung.html',
+    'sharepoint-liste-raumplan.html': 'tools/raumplan.html',
+    'sharepoint-liste-technik-meldungen.html': 'tools/technik-meldungen.html',
+    'sharepoint-liste-aufgaben.html': 'tools/aufgaben.html',
+    'sharepoint-liste-ausgaben.html': 'tools/ausgaben.html',
+    'sharepoint-liste-kollegium-umfragen.html': 'tools/kollegium-umfragen.html'
 };
 
 /** @type {Record<string, string>} */
@@ -33,7 +42,15 @@ export const IT_APP_SETUP_TARGETS = {
     'tools/elternsprechtag.html': 'tools/elternsprechtag-bookings.html',
     'tools/elternbrief.html': 'tools/sharepoint-liste-elternbrief.html',
     'tools/einsammler.html': 'tools/sharepoint-liste-einsammler.html',
-    'tools/krankmeldung.html': 'tools/sharepoint-liste-krankmeldung.html'
+    'tools/krankmeldung.html': 'tools/sharepoint-liste-krankmeldung.html',
+    'tools/projektwochen.html': 'tools/sharepoint-liste-projektwochen.html',
+    'tools/wahlfach-zuteilung.html': 'tools/sharepoint-liste-wahlfach.html',
+    'tools/wahlfach-anmeldung.html': 'tools/sharepoint-liste-wahlfach.html',
+    'tools/raumplan.html': 'tools/sharepoint-liste-raumplan.html',
+    'tools/technik-meldungen.html': 'tools/sharepoint-liste-technik-meldungen.html',
+    'tools/aufgaben.html': 'tools/sharepoint-liste-aufgaben.html',
+    'tools/ausgaben.html': 'tools/sharepoint-liste-ausgaben.html',
+    'tools/kollegium-umfragen.html': 'tools/sharepoint-liste-kollegium-umfragen.html'
 };
 
 /** @type {Record<string, string>} */
@@ -46,7 +63,15 @@ export const IT_APP_SETUP_LABELS = {
     'tools/elternsprechtag.html': 'Elternsprechtag Setup',
     'tools/elternbrief.html': 'Elternbrief Setup',
     'tools/einsammler.html': 'Einsammler Setup',
-    'tools/krankmeldung.html': 'Krankmeldung Listen Setup'
+    'tools/krankmeldung.html': 'Krankmeldung Listen Setup',
+    'tools/projektwochen.html': 'Projektwochen Listen Setup',
+    'tools/wahlfach-zuteilung.html': 'Wahlfach Listen Setup',
+    'tools/wahlfach-anmeldung.html': 'Wahlfach Listen Setup',
+    'tools/raumplan.html': 'Raumplan Listen Setup',
+    'tools/technik-meldungen.html': 'Technik-Meldungen Listen Setup',
+    'tools/aufgaben.html': 'Aufgaben Listen Setup',
+    'tools/ausgaben.html': 'Ausgaben Listen Setup',
+    'tools/kollegium-umfragen.html': 'Kollegiumsumfragen Listen Setup'
 };
 
 export function setupLabelForAppHref(href) {
@@ -127,11 +152,42 @@ export function openPortalApplication(href) {
     const target = String(href || '').trim();
     if (!target) return;
     const resolved = resolveRelativePortalHref(target);
+    const mode = readItShellChoice() === 'schueler' ? 'preview-schueler' : 'preview-lehrer';
+    writeItPreviewChoice(mode);
+    try {
+        window.dispatchEvent(
+            new CustomEvent('ms365-it-shell-changed', {
+                detail: { mode: 'preview-lehrer' }
+            })
+        );
+    } catch {
+        /* ignore */
+    }
+    window.location.href = resolved;
+}
+
+export function exitStudentPreview() {
     writeItPreviewChoice('preview-lehrer');
     try {
         window.dispatchEvent(
             new CustomEvent('ms365-it-shell-changed', {
                 detail: { mode: 'preview-lehrer' }
+            })
+        );
+    } catch {
+        /* ignore */
+    }
+}
+
+export function openItSetup(href) {
+    const target = String(href || '').trim();
+    if (!target) return;
+    const resolved = resolveRelativePortalHref(target);
+    writeItPreviewChoice('full');
+    try {
+        window.dispatchEvent(
+            new CustomEvent('ms365-it-shell-changed', {
+                detail: { mode: 'full' }
             })
         );
     } catch {
@@ -154,12 +210,19 @@ export function bindPortalApplicationLinks(root) {
     scope.addEventListener('click', function (event) {
         if (event.defaultPrevented || event.button !== 0) return;
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        const target = event.target && event.target.closest
+        const portalTarget = event.target && event.target.closest
             ? event.target.closest('[data-ms365-open-portal-app]')
             : null;
-        if (!target || target.target === '_blank') return;
+        const setupTarget = event.target && event.target.closest
+            ? event.target.closest('[data-ms365-open-it-setup]')
+            : null;
+        if ((!portalTarget && !setupTarget) || (portalTarget && portalTarget.target === '_blank') || (setupTarget && setupTarget.target === '_blank')) return;
         event.preventDefault();
         event.stopPropagation();
-        openPortalApplication(target.href || target.getAttribute('href') || '');
+        if (setupTarget) {
+            openItSetup(setupTarget.href || setupTarget.getAttribute('href') || '');
+        } else {
+            openPortalApplication(portalTarget.href || portalTarget.getAttribute('href') || '');
+        }
     });
 }

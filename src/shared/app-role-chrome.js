@@ -333,6 +333,9 @@ export function announceAppRole(detail) {
     try {
         if (typeof window !== 'undefined') {
             window.__ms365AppRoleLast = Object.assign({ appId: d.appId || (app && app.id) || '' }, currentModel);
+            window.dispatchEvent(new CustomEvent('ms365-app-role-updated', {
+                detail: Object.assign({ appId: d.appId || (app && app.id) || '' }, currentModel)
+            }));
         }
     } catch {
         /* ignore */

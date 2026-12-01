@@ -107,11 +107,10 @@ export function resolveLayoutModeFromPersonas(personas) {
     // Bewusst gewählte IT-Arbeitsfläche bleibt – auch während Auth, pending-directory
     // oder wenn die Person zusätzlich als Lehrkraft geführt wird.
     // Sonst landet jeder Tool-Wechsel zuerst auf „Guten Abend“ (Lehrer-Portal).
-    if (choice === 'full') return 'full';
-
     if (!personas || !personas.loggedIn) return 'preview-lehrer';
 
     if (personas.isIt || personas.globalAdmin || personas.designatedSchoolIt || personas.operator) {
+        if (choice === 'full') return 'full';
         if (choice === 'schueler') return 'preview-schueler';
         return 'preview-lehrer';
     }

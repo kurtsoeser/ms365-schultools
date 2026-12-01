@@ -15,6 +15,8 @@ import {
 } from './dashboard-layout-mode.js';
 import {
     openPortalApplication,
+    openItSetup,
+    resolveItSetupHrefForAppHref,
     resolvePortalSwitchTarget
 } from './portal-app-link.js';
 
@@ -185,10 +187,10 @@ export function ensureHeaderShellSwitch(container) {
         switcher.setAttribute('aria-label', 'Bereich Portal oder IT');
         switcher.hidden = true;
         switcher.innerHTML =
-            '<button type="button" class="ms365-header-shell-switch__btn" data-dash-layout="preview-lehrer" aria-pressed="false" title="Portal" aria-label="Portal">' +
+            '<button type="button" class="ms365-header-shell-switch__btn" data-dash-layout="preview-lehrer" aria-pressed="false" title="Portal — Meine Schul-Apps" aria-label="Portal — Meine Schul-Apps">' +
             '<i class="bi bi-grid" aria-hidden="true"></i>' +
             '<span class="ms365-header-shell-switch__label">Portal</span></button>' +
-            '<button type="button" class="ms365-header-shell-switch__btn" data-dash-layout="full" aria-pressed="false" title="IT-Backend" aria-label="IT-Backend">' +
+            '<button type="button" class="ms365-header-shell-switch__btn" data-dash-layout="full" aria-pressed="false" title="IT — Einrichtung und Verwaltung" aria-label="IT — Einrichtung und Verwaltung">' +
             '<i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i>' +
             '<span class="ms365-header-shell-switch__label">IT</span></button>';
     }
@@ -267,6 +269,15 @@ function refreshToolChromeAfterShellChange() {
 export function commitItShellLayout(mode) {
     if (!DASH_AUTH_LAYOUT_IDS.includes(mode)) return;
     if (!livePersonasAllowShellSwitch()) return;
+
+    if (mode === 'full') {
+        const setupHref = resolveItSetupHrefForAppHref(location.pathname);
+        if (setupHref) {
+            openItSetup(setupHref);
+            void refreshAuthMenuAudiencePolicy();
+            return;
+        }
+    }
 
     if (mode === 'preview-lehrer' || mode === 'preview-schueler') {
         const target = resolvePortalSwitchTarget();

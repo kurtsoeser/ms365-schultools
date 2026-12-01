@@ -1,0 +1,101 @@
+.workspace-context-status {
+    display: none;
+    align-items: center;
+    gap: 10px 16px;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+    background: color-mix(in srgb, var(--card) 88%, var(--soft));
+    color: var(--heading);
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+body.app-shell-chrome .workspace-context-status {
+    display: flex;
+}
+
+.workspace-context-status__mode,
+.workspace-context-status__role,
+.workspace-context-status__view {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+
+.workspace-context-status__label {
+    color: var(--muted);
+    font-weight: 650;
+}
+
+.workspace-context-status__value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--heading);
+}
+
+.workspace-context-status__action {
+    margin-left: auto;
+}
+
+.workspace-context-status__action-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid color-mix(in srgb, var(--brand1) 24%, var(--border));
+    border-radius: 8px;
+    color: var(--brand1);
+    background: color-mix(in srgb, var(--brand1) 8%, var(--card));
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.workspace-context-status__action-link:hover {
+    background: color-mix(in srgb, var(--brand1) 14%, var(--card));
+}
+
+.workspace-context-status__preview {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-left: 2px;
+    padding: 4px 8px;
+    border: 1px solid #d97706;
+    border-radius: 999px;
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 11.5px;
+}
+
+.workspace-context-status__preview span {
+    opacity: 0.82;
+}
+
+.workspace-context-status__preview[hidden] {
+    display: none !important;
+}
+
+#ms365AppRoleChip {
+    display: none !important;
+}
+
+@media (max-width: 900px) {
+    .workspace-context-status {
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        padding: 6px 10px;
+    }
+
+    .workspace-context-status__action {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .workspace-context-status__action-link {
+        min-height: 44px;
+    }
+}

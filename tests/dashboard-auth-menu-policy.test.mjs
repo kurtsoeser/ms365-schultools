@@ -225,6 +225,10 @@ describe('Kontomenü v11 / Header Portal-IT-Chip', () => {
             .toBe('tools/sharepoint-liste-schularbeiten.html');
         expect(setupLabelForAppHref('tools/schularbeiten-planer.html'))
             .toBe('Schularbeiten Listen Setup');
+        expect(resolveItSetupHrefForAppHref('tools/elternsprechtag.html'))
+            .toBe('tools/elternsprechtag-bookings.html');
+        expect(setupLabelForAppHref('tools/elternsprechtag.html'))
+            .toBe('Elternsprechtag Setup');
         expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/srdp-anmeldung.html').action).toBe('stay');
         expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/unbekannte-it-einrichtung.html')).toEqual({
             action: 'navigate',

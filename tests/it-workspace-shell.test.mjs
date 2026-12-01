@@ -274,6 +274,14 @@ describe('it-workspace-shell & nav gating', () => {
         const app = resolveToolBreadcrumbContext('tools/srdp-anmeldung.html', tree);
 
         expect(app).toBeNull();
+        expect(tree.find((node) => node.id === 'dashTaskSchulApps').tools
+            .some((tool) => tool.href === 'tools/srdp-anmeldung.html')).toBe(false);
+        expect(tree.find((node) => node.id === 'dashTaskSchulApps').tools
+            .some((tool) => tool.href === 'tools/schularbeiten-planer.html')).toBe(false);
+        expect(tree.find((node) => node.id === 'dashTaskSchulApps').tools
+            .some((tool) => tool.href === 'tools/freistellung-planer.html')).toBe(false);
+        expect(tree.find((node) => node.id === 'dashTaskSchulApps').tools
+            .some((tool) => tool.href === 'tools/sharepoint-liste-schulaktivitaeten.html')).toBe(true);
         expect(setup).toMatchObject({
             taskId: 'dashTaskSchulApps',
             areaLabel: 'Schul-Tools Setup',
@@ -345,6 +353,17 @@ describe('it-workspace-shell & nav gating', () => {
             areaLabel: 'Schul-Tools Setup',
             toolLabel: 'Schulaktivitäten Setup'
         });
+        const setupHtml = readFileSync(join(projectRoot, 'tools/schulaktivitaeten-setup.html'), 'utf8');
+        expect(setupHtml).toContain('aria-selected="true"');
+        expect(setupHtml).toContain('tabindex="0"');
+        expect(setupHtml).toContain('tabindex="-1"');
+        expect(setupHtml).toContain('role="tabpanel"');
+        expect(setupHtml).toContain('aria-labelledby="aktSetupTab');
+        const setupJs = readFileSync(join(projectRoot, 'src/tools/power-automate/schulaktivitaeten-setup.js'), 'utf8');
+        expect(setupJs).toContain("ev.key === 'ArrowRight'");
+        expect(setupJs).toContain("ev.key === 'ArrowLeft'");
+        expect(setupJs).toContain("ev.key === 'Home'");
+        expect(setupJs).toContain("ev.key === 'End'");
     });
 
     it('führt tenant.html immer zur eigenen Stammdaten-Gruppe, nie zu Schuljahresstart', () => {

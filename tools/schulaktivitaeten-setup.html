@@ -31,7 +31,7 @@
             <div id="ms365AuthWidget" class="header-auth-slot" style="margin:10px 0 4px;"></div>
             <div class="toolbar">
                 <a class="btn" href="../index.html" style="text-decoration:none;display:inline-block;"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                <a class="btn" href="schulaktivitaeten-planer.html" style="text-decoration:none;display:inline-block;"><i class="bi bi-calendar2-check"></i>Planer</a>
+                <a class="btn" href="schulaktivitaeten-planer.html" data-ms365-open-portal-app="1" style="text-decoration:none;display:inline-block;"><i class="bi bi-calendar2-check"></i>Zur Anwendung</a>
                 <a class="btn" href="pa-erst-setup.html"><i class="bi bi-signpost-2"></i>Erst-Setup</a>
                 <a class="btn" href="https://make.powerautomate.com/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Power Automate</a>
             </div>
@@ -44,27 +44,27 @@
             </div>
 
             <section class="tm-glance tm-glance--compact fr-setup-glance fr-setup-glance--nav it-setup-glance it-setup-glance--nav it-setup-glance--cols-5" id="aktSetupGlance" role="tablist" aria-label="Setup-Schritte">
-                <button type="button" role="tab" class="tm-glance__card is-active" data-akt-setup-step="1" data-akt-glance="prep" aria-selected="true" aria-controls="aktSetupStep1">
+                <button type="button" role="tab" id="aktSetupTab1" class="tm-glance__card is-active" data-akt-setup-step="1" data-akt-glance="prep" aria-selected="true" aria-controls="aktSetupStep1" tabindex="0">
                     <i class="bi bi-signpost-2" aria-hidden="true"></i>
                     <span class="tm-glance__label">1 · Vorbereitung</span>
                     <span class="tm-glance__value" data-akt-glance-value>Offen</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card is-warn" data-akt-setup-step="2" data-akt-glance="emails" aria-controls="aktSetupStep2">
+                <button type="button" role="tab" id="aktSetupTab2" class="tm-glance__card is-warn" data-akt-setup-step="2" data-akt-glance="emails" aria-selected="false" aria-controls="aktSetupStep2" tabindex="-1">
                     <i class="bi bi-envelope-check" aria-hidden="true"></i>
                     <span class="tm-glance__label">2 · Konten</span>
                     <span class="tm-glance__value" data-akt-glance-value>Offen</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card is-warn" data-akt-setup-step="3" data-akt-glance="list" aria-controls="aktSetupStep3">
+                <button type="button" role="tab" id="aktSetupTab3" class="tm-glance__card is-warn" data-akt-setup-step="3" data-akt-glance="list" aria-selected="false" aria-controls="aktSetupStep3" tabindex="-1">
                     <i class="bi bi-list-ul" aria-hidden="true"></i>
                     <span class="tm-glance__label">3 · Liste</span>
                     <span class="tm-glance__value" data-akt-glance-value>Offen</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card is-warn" data-akt-setup-step="4" data-akt-glance="roles" aria-controls="aktSetupStep4">
+                <button type="button" role="tab" id="aktSetupTab4" class="tm-glance__card is-warn" data-akt-setup-step="4" data-akt-glance="roles" aria-selected="false" aria-controls="aktSetupStep4" tabindex="-1">
                     <i class="bi bi-people" aria-hidden="true"></i>
                     <span class="tm-glance__label">4 · Berechtigungen</span>
                     <span class="tm-glance__value" data-akt-glance-value>Offen</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card is-warn" data-akt-setup-step="5" data-akt-glance="flow" aria-controls="aktSetupStep5">
+                <button type="button" role="tab" id="aktSetupTab5" class="tm-glance__card is-warn" data-akt-setup-step="5" data-akt-glance="flow" aria-selected="false" aria-controls="aktSetupStep5" tabindex="-1">
                     <i class="bi bi-lightning-charge" aria-hidden="true"></i>
                     <span class="tm-glance__label">5 · Flow</span>
                     <span class="tm-glance__value" data-akt-glance-value>Offen</span>
@@ -73,13 +73,13 @@
 
             <section class="tm-wizard" aria-label="Schulaktivitäten einrichten">
                 <div class="tm-wizard__body">
-            <div id="aktSetupStep1" class="tm-wizard__pane" role="tabpanel">
+            <div id="aktSetupStep1" class="tm-wizard__pane" role="tabpanel" aria-labelledby="aktSetupTab1">
                 <h3 class="tm-wizard__pane-title">Schule vorbereiten</h3>
                 <p class="tm-wizard__pane-lead">Environment &amp; Rechte in Power Automate / Entra. <a href="pa-erst-setup.html">Große Ansicht</a></p>
                 <div id="paOnboardingHost"></div>
             </div>
 
-            <div id="aktSetupStep2" class="tm-wizard__pane" role="tabpanel" hidden>
+            <div id="aktSetupStep2" class="tm-wizard__pane" role="tabpanel" aria-labelledby="aktSetupTab2" hidden>
                 <h3 class="tm-wizard__pane-title">Konten &amp; Genehmiger</h3>
                 <p class="tm-wizard__pane-lead">Technik-Konto, <strong>Direktion als Power-Automate-Genehmiger</strong> (eine Person) und Absender der Status-Mails. Listen-/Planer-Zugriff (Gruppen und Personen) folgt in Schritt 4 – Microsoft-Suche über „Suchen“.</p>
                 <section class="tm-panel fr-setup-panel">
@@ -120,7 +120,7 @@
                 </div>
             </div>
 
-            <div id="aktSetupStep3" class="tm-wizard__pane" role="tabpanel" hidden>
+            <div id="aktSetupStep3" class="tm-wizard__pane" role="tabpanel" aria-labelledby="aktSetupTab3" hidden>
                 <h3 class="tm-wizard__pane-title">SharePoint-Liste</h3>
                 <p class="tm-wizard__pane-lead">Liste <strong>Schulaktivitaeten</strong> (und Regelwerk) mit aktuellem Schema – inkl. Status <code>nachforderung</code>, Teilnahme- und Untis-Felder.</p>
                 <section class="tm-panel fr-setup-panel">
@@ -147,7 +147,7 @@
                 </details>
             </div>
 
-            <div id="aktSetupStep4" class="tm-wizard__pane" role="tabpanel" hidden>
+            <div id="aktSetupStep4" class="tm-wizard__pane" role="tabpanel" aria-labelledby="aktSetupTab4" hidden>
                 <h3 class="tm-wizard__pane-title">Wer genehmigt &amp; wer darf einreichen?</h3>
                 <p class="tm-wizard__pane-lead">Wie im Listen-Tool: Genehmigung/Direktion und Einreicher per Microsoft-365-Gruppe oder Einzelpersonen suchen. Approvals-E-Mail bleibt Schritt 2.</p>
                 <div class="it-setup-stack">
@@ -163,7 +163,7 @@
                 </div>
             </div>
 
-            <div id="aktSetupStep5" class="tm-wizard__pane" role="tabpanel" hidden>
+            <div id="aktSetupStep5" class="tm-wizard__pane" role="tabpanel" aria-labelledby="aktSetupTab5" hidden>
                 <h3 class="tm-wizard__pane-title">Flow-Paket &amp; Import</h3>
                 <p class="tm-wizard__pane-lead">ZIP wird mit Site + Listen-GUID aus Schritt 3 neu erzeugt. Vor dem Download erhält das Technik-Konto Vollzugriff auf die Listen (sonst <strong>GetTable 403</strong>).</p>
                 <div class="tm-actions" style="margin-bottom:14px;">
