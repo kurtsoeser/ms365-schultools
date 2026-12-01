@@ -52,6 +52,10 @@ import {
     bindToolViewNavigation,
     renderToolViewNavigation
 } from '../../shared/tool-view-navigation.js';
+import {
+    buildToolRemoteStatusModel,
+    isToolAccessDeniedError
+} from '../../shared/tool-remote-status.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -609,16 +613,18 @@ function renderSystem(state) {
         : sync.source || (sync.connected ? 'sharepoint' : 'none');
     const withItemId = (state.items || []).filter((it) => String(it.itemId || '').trim()).length;
     const connected = !!(sync.connected || (state.siteUrl && !state.error && !state.localDemoOnly));
-    const statusLabel = state.loading
-        ? 'Verbindung wird geprüft…'
-        : state.error
-          ? 'Fehler'
-          : connected
-            ? 'Verbunden'
-            : state.siteUrl
-              ? 'URL gesetzt – noch nicht geladen'
-              : 'Nicht verbunden';
-    const statusMod = state.error ? 'bad' : connected ? 'ok' : 'warn';
+    const remoteStatus = buildToolRemoteStatusModel({
+        loading: state.loading,
+        localDemoOnly: state.localDemoOnly,
+        connected,
+        source: syncSource,
+        error: state.error,
+        softError: state.softError,
+        itemCount: (state.items || []).length,
+        siteUrl: state.siteUrl
+    });
+    const statusLabel = remoteStatus.label;
+    const statusMod = remoteStatus.tone;
     const liveOk = !!(live.ok || (Number(live.classCount) || 0) > 0);
     const liveLine = liveOk
         ? `SharePoint: ${Number(live.classCount) || 0} Klassen, ${Number(live.teacherCount) || 0} Lehrkräfte`
@@ -1159,7 +1165,7 @@ export function renderApp(state, root) {
 
     const showHardError =
         state.error &&
-        !(state.localDemoOnly && /403|Zugriff verweigert|Forbidden/i.test(String(state.error)));
+        !(state.localDemoOnly && isToolAccessDeniedError(state.error));
 
     root.innerHTML = `
     <div class="srdp-shell${teacherLike ? ' srdp-shell--lehrer' : ''}${staff ? ' srdp-shell--staff' : ''} tool-shell-single">
@@ -1262,6 +1268,7 @@ export function readFormFromDom(prev) {
     const hatAbaEl = g('srdpHatAba');
     const betreuung = val('srdpBetreuung', '');
     const daTitle = val('srdpDA', '');
+    const wahlfachMuendlich = val('srdpWahlfach', p.wahlfachMuendlich || p.wahlfach);
     const isAbaBetreuung =
         !!(g('srdpBetreuung') && g('srdpBetreuung').getAttribute('name') === 'betreuungslehrerABA');
     return emptyForm({
@@ -1285,8 +1292,9 @@ export function readFormFromDom(prev) {
         lehrerLFS: readTeacherMulti('lehrerLFS', p.lehrerLFS),
         lehrerBKO: readTeacherMulti('lehrerBKO', p.lehrerBKO),
         lehrerAM: readTeacherMulti('lehrerAM', p.lehrerAM),
-        wahlfachMuendlich: val('srdpWahlfach', p.wahlfachMuendlich || p.wahlfach),
+        wahlfachMuendlich,
         seminar: (function () {
+            if (!isSeminarWahlfach(wahlfachMuendlich)) return '';
             const typed = String((g('srdpSeminarText') && g('srdpSeminarText').value) || '').trim();
             const picked = String((g('srdpSeminar') && g('srdpSeminar').value) || '').trim();
             return typed || picked || String(p.seminar || '').trim();

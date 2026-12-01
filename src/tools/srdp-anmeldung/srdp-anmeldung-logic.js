@@ -70,6 +70,42 @@ export function serializeTeacherList(value) {
 }
 
 /**
+ * Formatiert Lehrkräfte für die Anzeige einheitlich als
+ * "Nachname, Vorname". Gespeicherte Werte bleiben unverändert.
+ * @param {string} label
+ */
+export function formatTeacherChoiceLabel(label) {
+    const raw = String(label || '').trim();
+    if (!raw) return '';
+    if (raw.indexOf(',') >= 0) {
+        const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
+        return parts.length > 1 ? parts[0] + ', ' + parts.slice(1).join(', ') : parts[0] || '';
+    }
+    const titleSet = new Set(['mag.', 'dr.', 'di', 'prof.', 'univ.-prof.', 'mba']);
+    const parts = raw.replace(/\s+/g, ' ').split(' ').filter(Boolean);
+    const titles = [];
+    while (parts.length && titleSet.has(parts[0].toLowerCase())) {
+        titles.push(parts.shift());
+    }
+    if (!parts.length) return raw;
+    if (parts.length === 1) {
+        const surname = parts[0];
+        return titles.length ? surname + ', ' + titles.join(' ') : surname;
+    }
+    const surname = parts.pop();
+    const given = parts.join(' ');
+    const middle = [given, titles.join(' ')].filter(Boolean).join(' ');
+    return surname + (middle ? ', ' + middle : '');
+}
+
+/**
+ * @param {string|string[]|null|undefined} value
+ */
+export function formatTeacherListDisplay(value) {
+    return parseTeacherList(value).map(formatTeacherChoiceLabel).filter(Boolean).join('; ');
+}
+
+/**
  * @param {string} part
  * @returns {string}
  */
@@ -282,7 +318,7 @@ export function buildPruefplanDetail(item, profileId, opts) {
             }
         }
         if (fields.teacherField) {
-            const teachers = serializeTeacherList(it[fields.teacherField]);
+            const teachers = formatTeacherListDisplay(it[fields.teacherField]);
             if (teachers) bits.push(teachers);
         }
         return bits.join(' · ');
@@ -947,14 +983,20 @@ export function buildAnmeldungSummary(item, profileId) {
             value: String(it.betreuungslehrerDA || it.betreuungslehrerABA || '').trim()
         },
         { label: 'LFS', value: String(it.lfs || '').trim() },
-        { label: 'LehrerIn LFS', value: String(it.lehrerLFS || '').trim() },
-        { label: 'LehrerIn BKO', value: String(it.lehrerBKO || '').trim() },
+        { label: 'LehrerIn LFS', value: formatTeacherListDisplay(it.lehrerLFS) },
+        { label: 'LehrerIn BKO', value: formatTeacherListDisplay(it.lehrerBKO) },
+        { label: 'LehrerIn AM', value: formatTeacherListDisplay(it.lehrerAM) },
         {
             label: 'Wahlfach mündlich',
             value: String(it.wahlfachMuendlich || it.wahlfach || '').trim()
         },
-        { label: 'Seminar', value: String(it.seminar || '').trim() },
-        { label: 'LehrerIn Wahlfach', value: String(it.lehrerWahlfach || '').trim() }
+        {
+            label: 'Seminar',
+            value: isSeminarWahlfach(String(it.wahlfachMuendlich || it.wahlfach || '').trim())
+                ? String(it.seminar || '').trim()
+                : ''
+        },
+        { label: 'LehrerIn Wahlfach', value: formatTeacherListDisplay(it.lehrerWahlfach) }
     ].filter((r) => r.value);
     return { rows, pruefplan, title: rows[0] ? rows[0].value : '' };
 }

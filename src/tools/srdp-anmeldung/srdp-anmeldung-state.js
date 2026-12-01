@@ -598,6 +598,7 @@ export function createInitialState() {
         form: emptyForm(),
         formErrors: /** @type {string[]} */ ([]),
         submitSuccess: null,
+        editingItemId: '',
         filterKlasse: '',
         filterVariante: '',
         filterLehrer: '',

@@ -93,16 +93,20 @@ export function renderAnmeldungDrawer(item, state) {
       <footer class="srdp-drawer__foot">
         ${
             staff
-                ? `<button type="button" class="btn ${nacharbeit ? '' : 'btn-success'}" data-srdp-toggle-nacharbeit="${esc(
-                      item.itemId
-                  )}">
-            <i class="bi bi-clipboard-check"></i>${
-                nacharbeit ? 'Aus der Prüfungsliste nehmen' : 'In die Prüfungsliste übernehmen'
-            }
-          </button>`
+                ? `<div class="srdp-drawer__actions">
+                    <button type="button" class="btn ${nacharbeit ? '' : 'btn-success'}" data-srdp-toggle-nacharbeit="${esc(item.itemId)}">
+                      <i class="bi bi-clipboard-check"></i>${nacharbeit ? 'Aus Prüfungsliste entfernen' : 'In Prüfungsliste übernehmen'}
+                    </button>
+                    <button type="button" class="btn" data-srdp-edit-anmeldung="${esc(item.itemId)}">
+                      <i class="bi bi-pencil"></i>Bearbeiten
+                    </button>
+                    <button type="button" class="btn btn-danger" data-srdp-delete-anmeldung="${esc(item.itemId)}">
+                      <i class="bi bi-trash"></i>Löschen
+                    </button>
+                  </div>`
                 : ''
         }
-        <button type="button" class="btn" data-srdp-drawer-close>Schließen</button>
+        ${staff ? '' : '<button type="button" class="btn" data-srdp-drawer-close>Schließen</button>'}
       </footer>
     </aside>`;
 }

@@ -30,6 +30,8 @@ import {
     loadSrdpFormChoicesViaSpo,
     loadAllAnmeldungen,
     createAnmeldungItem,
+    updateAnmeldungItem,
+    deleteAnmeldungItem,
     updateAnmeldungNacharbeit,
     fetchMyMemberGroups
 } from './srdp-anmeldung-graph.js';
@@ -43,6 +45,7 @@ import {
     splitPersonName,
     filterAbschlussklassen,
     resolveStudentAssignedKlasse,
+    formatTeacherChoiceLabel,
     looksLikeDemoLfs
 } from './srdp-anmeldung-logic.js';
 import { refreshPruefungstermineFromWeb } from './srdp-pruefungstermine.js';
@@ -767,6 +770,61 @@ async function toggleNacharbeit(id) {
     }
 }
 
+async function confirmDeleteAnmeldung(id) {
+    const itemId = String(id || '').trim();
+    if (!itemId) return;
+    const item = (state.items || []).find((it) => String(it.itemId) === itemId);
+    if (!item) return;
+    const name = String(item.title || [item.nachname, item.vorname].filter(Boolean).join(', ') || 'Anmeldung');
+    const ok =
+        typeof window.ms365AppDialogConfirm === 'function'
+            ? await window.ms365AppDialogConfirm(
+                  'Die Anmeldung von „' + name + '“ wird dauerhaft gelöscht.',
+                  { title: 'Anmeldung löschen?', okText: 'Löschen', cancelText: 'Abbrechen', danger: true }
+              )
+            : window.confirm('Die Anmeldung von „' + name + '“ wird dauerhaft gelöscht.');
+    if (!ok) return;
+    try {
+        if (/^demo-/i.test(itemId)) {
+            state.items = (state.items || []).filter((it) => String(it.itemId) !== itemId);
+        } else {
+            if (!state.ctx) await loadFromSharePoint();
+            if (!state.ctx) throw new Error(state.error || state.softError || 'Liste nicht geladen.');
+            await deleteAnmeldungItem(state.ctx, itemId);
+            state.items = (state.items || []).filter((it) => String(it.itemId) !== itemId);
+        }
+        state.detailItemId = '';
+        toast('Anmeldung gelöscht.');
+        paint();
+    } catch (e) {
+        toast((e && e.message) || 'Anmeldung konnte nicht gelöscht werden.');
+        paint();
+    }
+}
+
+function startEditAnmeldung(id) {
+    const itemId = String(id || '').trim();
+    const item = (state.items || []).find((it) => String(it.itemId) === itemId);
+    if (!item) return;
+    state.editingItemId = itemId;
+    state.form = emptyForm({
+        ...state.form,
+        ...item,
+        wizardStep: 1,
+        bestaetigung: true
+    });
+    state.detailItemId = '';
+    state.view = 'anmelden';
+    state.formErrors = [];
+    paint();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function itemNacharbeitForEdit(itemId) {
+    const item = (state.items || []).find((it) => String(it.itemId) === String(itemId));
+    return !!(item && item.nacharbeitErledigt);
+}
+
 async function submitAnmeldung() {
     await syncAccountAndRole();
     const draft = readFormFromDom(state.form);
@@ -821,7 +879,9 @@ async function submitAnmeldung() {
         paint();
         return;
     }
-    const already = findAnmeldungBySchuelerEmail(state.items, ownership.schuelerEmail);
+    const already = state.editingItemId
+        ? null
+        : findAnmeldungBySchuelerEmail(state.items, ownership.schuelerEmail);
     if (already) {
         state.submitSuccess = already;
         state.view = 'meine';
@@ -835,7 +895,38 @@ async function submitAnmeldung() {
     paint();
     try {
         let saved;
-        if (state.localDemoOnly) {
+        if (state.editingItemId) {
+            if (state.localDemoOnly || /^demo-/i.test(state.editingItemId)) {
+                saved = Object.assign({}, draft, {
+                    itemId: state.editingItemId,
+                    title: validation.title,
+                    pruefplanKurz: validation.pruefplanKurz,
+                    schuelerEmail: ownership.schuelerEmail,
+                    beantragtVon: ownership.beantragtVon,
+                    createdBy: ownership.schuelerEmail,
+                    bestaetigung: true,
+                    nacharbeitErledigt: !!itemNacharbeitForEdit(state.editingItemId),
+                    seedTag: DEMO_SEED_TAG
+                });
+                state.items = (state.items || []).map((it) =>
+                    String(it.itemId) === state.editingItemId ? saved : it
+                );
+            } else {
+                if (!state.ctx) await loadFromSharePoint();
+                if (!state.ctx) throw new Error(state.error || 'Liste nicht geladen.');
+                saved = await updateAnmeldungItem(state.ctx, state.editingItemId, draft, {
+                    profileId: state.options.profileId,
+                    jahr: state.options.jahr,
+                    accountEmail: ownership.schuelerEmail,
+                    accountName: state.demoPersonaName || state.accountName,
+                    students: (state.stammdaten && state.stammdaten.students) || []
+                });
+                state.items = (state.items || []).map((it) =>
+                    String(it.itemId) === state.editingItemId ? saved : it
+                );
+            }
+            state.editingItemId = '';
+        } else if (state.localDemoOnly) {
             saved = Object.assign({}, draft, {
                 itemId: 'demo-new-' + Date.now(),
                 title: validation.title,
@@ -1011,6 +1102,18 @@ function onClick(ev) {
         return;
     }
 
+    const editAnmeldung = t.closest('[data-srdp-edit-anmeldung]');
+    if (editAnmeldung) {
+        startEditAnmeldung(editAnmeldung.getAttribute('data-srdp-edit-anmeldung'));
+        return;
+    }
+
+    const deleteAnmeldung = t.closest('[data-srdp-delete-anmeldung]');
+    if (deleteAnmeldung) {
+        void confirmDeleteAnmeldung(deleteAnmeldung.getAttribute('data-srdp-delete-anmeldung'));
+        return;
+    }
+
     if (t.closest('[data-srdp-dismiss-success]')) {
         state.submitSuccess = null;
         paint();
@@ -1073,6 +1176,14 @@ function onClick(ev) {
         state.form = readFormFromDom(state.form);
         state.form.wizardStep = Math.max(1, (Number(state.form.wizardStep) || 1) - 1);
         state.formErrors = [];
+        paint();
+        return;
+    }
+
+    if (t.closest('[data-srdp-cancel-edit]')) {
+        state.editingItemId = '';
+        state.formErrors = [];
+        state.view = 'liste';
         paint();
         return;
     }
@@ -1224,7 +1335,7 @@ function syncTeacherHiddenFromChecks(fieldName) {
     if (summary) {
         summary.textContent =
             names.length === 1
-                ? names[0]
+                ? formatTeacherChoiceLabel(names[0])
                 : names.length > 1
                   ? names.length + ' Lehrkräfte ausgewählt'
                   : 'Lehrkräfte auswählen';
@@ -1259,6 +1370,36 @@ function clearTeacherSelection(fieldName) {
         });
     syncTeacherHiddenFromChecks(fieldName);
     state.form = readFormFromDom(state.form);
+}
+
+function syncCompactChoice(fieldName, value) {
+    const group = document.querySelector(
+        '.srdp-compact-select[data-srdp-choice-group="' + fieldName + '"]'
+    );
+    if (!group) return;
+    const hidden = group.querySelector('input[type="hidden"][name="' + fieldName + '"]');
+    if (hidden) hidden.value = value;
+    const summary = group.querySelector('.srdp-compact-select__summary');
+    if (summary) summary.textContent = value || '– wählen –';
+}
+
+function clearCompactChoice(fieldName) {
+    const group = document.querySelector(
+        '.srdp-compact-select[data-srdp-choice-group="' + fieldName + '"]'
+    );
+    if (!group) return;
+    group.querySelectorAll('input[type="radio"][data-srdp-choice-field="' + fieldName + '"]').forEach((el) => {
+        el.checked = false;
+    });
+    syncCompactChoice(fieldName, '');
+    const clear = group.querySelector('.srdp-compact-select__clear');
+    if (clear) clear.remove();
+    state.form = readFormFromDom(state.form);
+    if (fieldName === 'wahlfachMuendlich') {
+        const wrap = document.getElementById('srdpSeminarWrap');
+        if (wrap) wrap.hidden = true;
+        paint();
+    }
 }
 
 async function importAbaFile(file) {
@@ -1354,6 +1495,18 @@ function onChange(ev) {
     const t = ev.target;
     if (!(t instanceof Element)) return;
 
+    if (t.matches('input[type="radio"][data-srdp-choice-field]')) {
+        const field = t.getAttribute('data-srdp-choice-field');
+        if (field) syncCompactChoice(field, String(t.value || '').trim());
+        state.form = readFormFromDom(state.form);
+        if (field === 'wahlfachMuendlich') {
+            const wrap = document.getElementById('srdpSeminarWrap');
+            if (wrap) wrap.hidden = !isSeminarWahlfach(state.form.wahlfachMuendlich);
+            paint();
+        }
+        return;
+    }
+
     if (t.id === 'srdpAbaFile' && t.files && t.files[0]) {
         void importAbaFile(t.files[0]).finally(() => {
             t.value = '';
@@ -1379,6 +1532,13 @@ function onChange(ev) {
         const field = t.getAttribute('data-srdp-teacher-field');
         if (field) syncTeacherHiddenFromChecks(field);
         state.form = readFormFromDom(state.form);
+        return;
+    }
+
+    const clearChoice = t.closest('[data-srdp-choice-clear]');
+    if (clearChoice) {
+        const field = clearChoice.getAttribute('data-srdp-choice-clear');
+        if (field) clearCompactChoice(field);
         return;
     }
 
@@ -1524,6 +1684,18 @@ async function boot() {
             const group = el.closest('.srdp-teacher-multi');
             if (group) {
                 group.querySelectorAll('.srdp-teacher-multi__item').forEach((item) => {
+                    const hay = String(item.textContent || '').trim().toLowerCase();
+                    item.classList.toggle('is-filtered-out', !!needle && !hay.includes(needle));
+                });
+            }
+            return;
+        }
+        const choiceQueryKey = el.getAttribute('data-srdp-choice-q');
+        if (choiceQueryKey) {
+            const needle = String(el.value || '').trim().toLowerCase();
+            const group = el.closest('.srdp-compact-select');
+            if (group) {
+                group.querySelectorAll('.srdp-compact-select__item').forEach((item) => {
                     const hay = String(item.textContent || '').trim().toLowerCase();
                     item.classList.toggle('is-filtered-out', !!needle && !hay.includes(needle));
                 });

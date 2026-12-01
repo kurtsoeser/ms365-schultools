@@ -14,6 +14,8 @@ import {
     suggestLfsChoices,
     teacherChoiceLabels,
     sortTeacherChoiceLabels,
+    formatTeacherChoiceLabel,
+    formatTeacherListDisplay,
     parseChoiceLines,
     teacherRolesOnItem,
     filterItemsForTeacher,
@@ -39,6 +41,7 @@ import {
 } from '../src/tools/srdp-anmeldung/srdp-abschlussarbeiten-parse.js';
 import { abschlussarbeitenListTitleForYear } from '../src/tools/srdp-anmeldung/srdp-abschlussarbeiten-schema.js';
 import { renderAntragWizard } from '../src/tools/srdp-anmeldung/srdp-anmeldung-wizard-ui.js';
+import { renderAnmeldungDrawer } from '../src/tools/srdp-anmeldung/srdp-anmeldung-detail-ui.js';
 import { listTitleForYear, buildAnmeldungColumns, HAK_VARIANTS, PROFILE_IDS, getProfile } from '../src/tools/srdp-anmeldung/srdp-anmeldung-schema.js';
 
 describe('srdp-anmeldung-logic', () => {
@@ -80,8 +83,8 @@ describe('srdp-anmeldung-logic', () => {
             },
             'hak'
         );
-        expect(detail.schriftlich.find((r) => r.part.startsWith('LFS')).detail).toBe('ENWS · Brian May');
-        expect(detail.muendlich.find((r) => r.part === 'BKO').detail).toBe('Brian Johnson');
+        expect(detail.schriftlich.find((r) => r.part.startsWith('LFS')).detail).toBe('ENWS · May, Brian');
+        expect(detail.muendlich.find((r) => r.part === 'BKO').detail).toBe('Johnson, Brian');
         expect(detail.muendlich.find((r) => r.part === 'Wahlfach').detail).toContain('Wirtschaftsrecht');
         expect(HAK_VARIANTS).toHaveLength(3);
         expect(buildPruefplanKurz(1, 'htl')).toContain('SWP');
@@ -206,6 +209,9 @@ describe('srdp-anmeldung-logic', () => {
             'Anna Huber',
             'Gabriela Meier'
         ]);
+        expect(formatTeacherChoiceLabel('Anna Huber')).toBe('Huber, Anna');
+        expect(formatTeacherChoiceLabel('Adler, Markus')).toBe('Adler, Markus');
+        expect(formatTeacherListDisplay('Anna Huber; Markus Adler')).toBe('Huber, Anna; Adler, Markus');
     });
 
     it('parseChoiceLines', () => {
@@ -424,5 +430,84 @@ describe('Schülerklasse für die Anmeldung', () => {
         expect(step3).toContain('srdp-teacher-multi');
         expect(step3).toContain('zentral / schulisch');
         expect(step3).toMatch(/data-srdp-teacher-field="lehrerAM"/);
+        expect(step3).toContain('srdp-compact-select');
+        expect(step3).toContain('Müller, Mag.');
+    });
+
+    it('Seminar wird nur bei Wahlfach Seminar angezeigt', () => {
+        const noSeminar = renderAntragWizard({
+            form: {
+                wizardStep: 3,
+                vorname: 'Lena',
+                nachname: 'Bauer',
+                klasse: '5A',
+                variante: 'Variante 1',
+                wahlfachMuendlich: 'Recht',
+                seminar: ''
+            },
+            options: {
+                jahr: '2027',
+                profileId: 'hak',
+                profileLabel: 'HAK',
+                klassen: ['5A'],
+                wahlfaecher: ['Recht', 'Seminar DIGBIZ'],
+                seminare: ['DIGBIZ', 'Wirtschaftsrecht'],
+                lehrer: ['Anna Huber', 'Markus Adler'],
+                variants: getProfile('hak').variants
+            },
+            accountEmail: 'lena@demo.at',
+            stammdaten: { students: [], classes: [] },
+            memberGroups: []
+        });
+        expect(noSeminar).toContain('id="srdpSeminarWrap"');
+        expect(noSeminar).toContain(' hidden');
+
+        const seminar = renderAntragWizard({
+            form: {
+                wizardStep: 3,
+                vorname: 'Lena',
+                nachname: 'Bauer',
+                klasse: '5A',
+                variante: 'Variante 1',
+                wahlfachMuendlich: 'Seminar DIGBIZ',
+                seminar: 'DIGBIZ'
+            },
+            options: {
+                jahr: '2027',
+                profileId: 'hak',
+                profileLabel: 'HAK',
+                klassen: ['5A'],
+                wahlfaecher: ['Recht', 'Seminar DIGBIZ'],
+                seminare: ['DIGBIZ', 'Wirtschaftsrecht'],
+                lehrer: ['Anna Huber', 'Markus Adler'],
+                variants: getProfile('hak').variants
+            },
+            accountEmail: 'lena@demo.at',
+            stammdaten: { students: [], classes: [] },
+            memberGroups: []
+        });
+        expect(seminar).toMatch(/id="srdpSeminarWrap"(?![^>]*hidden)/);
+    });
+
+    it('Anmeldungs-Drawer zeigt Verwaltungaktionen für Admins', () => {
+        const html = renderAnmeldungDrawer({
+            itemId: '123',
+            title: 'Demo, Schüler01',
+            nachname: 'Demo',
+            vorname: 'Schüler01',
+            klasse: '5A',
+            variante: 'Variante 1',
+            schuelerEmail: 'schueler01@demo.at',
+            bestaetigung: true,
+            nacharbeitErledigt: false
+        }, {
+            role: 'admin',
+            teacherLabel: '',
+            options: { profileId: 'hak', jahr: '2027' }
+        });
+        expect(html).toContain('data-srdp-toggle-nacharbeit="123"');
+        expect(html).toContain('data-srdp-edit-anmeldung="123"');
+        expect(html).toContain('data-srdp-delete-anmeldung="123"');
+        expect(html).toContain('In Prüfungsliste übernehmen');
     });
 });

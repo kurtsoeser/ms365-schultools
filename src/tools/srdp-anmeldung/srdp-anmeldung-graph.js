@@ -723,6 +723,127 @@ export async function updateAnmeldungNacharbeit(ctx, itemId, nacharbeitErledigt)
 }
 
 /**
+ * Komplette Anmeldung in SharePoint aktualisieren.
+ * @param {object} ctx
+ * @param {string} itemId
+ * @param {object} draft
+ * @param {{ profileId?: string, jahr?: string, accountEmail?: string, accountName?: string, students?: object[] }} [meta]
+ */
+export async function updateAnmeldungItem(ctx, itemId, draft, meta) {
+    const spoId = String(itemId || '').trim();
+    if (!spoId) throw new Error('itemId fehlt.');
+    if (/^demo-/i.test(spoId)) throw new Error('Demo-Items werden nicht nach SharePoint geschrieben.');
+    const m = meta || {};
+    const profileId = m.profileId || 'hak';
+    const ownership = resolveSrdpOwnership(draft, {
+        accountEmail: m.accountEmail,
+        accountName: m.accountName,
+        students: m.students
+    });
+    assertSrdpOwnership(ownership);
+    const validation = validateAnmeldungDraft({
+        ...draft,
+        profileId,
+        variante: draft.variante,
+        nachname: draft.nachname || ownership.nachname,
+        vorname: draft.vorname || ownership.vorname,
+        wahlfach: draft.wahlfachMuendlich || draft.wahlfach,
+        wahlfachMuendlich: draft.wahlfachMuendlich || draft.wahlfach,
+        seminar: draft.seminar,
+        lfs: draft.lfs,
+        lehrerLfs: draft.lehrerLFS,
+        lehrerLFS: draft.lehrerLFS,
+        bestaetigung: draft.bestaetigung
+    });
+    if (!validation.ok) throw new Error(validation.errors.join(' '));
+    const fields = {
+        Title: validation.title,
+        Klasse: String(draft.klasse || ownership.klasse || '').trim(),
+        Nachname: String(draft.nachname || ownership.nachname || '').trim(),
+        Vorname: String(draft.vorname || ownership.vorname || '').trim(),
+        TitelDiplomarbeit: String(draft.titelDiplomarbeit || '').trim(),
+        BetreuungslehrerDA: String(draft.betreuungslehrerDA || '').trim(),
+        HatABA: !!draft.hatABA,
+        TitelABA: String(draft.titelABA || '').trim(),
+        BetreuungslehrerABA: String(draft.betreuungslehrerABA || '').trim(),
+        Variante: String(draft.variante || '').trim(),
+        PruefplanKurz: validation.pruefplanKurz,
+        LFS: String(draft.lfs || '').trim(),
+        LehrerLFS: String(draft.lehrerLFS || '').trim(),
+        LehrerBKO: String(draft.lehrerBKO || '').trim(),
+        LehrerAM: String(draft.lehrerAM || '').trim(),
+        WahlfachMuendlich: String(draft.wahlfachMuendlich || '').trim(),
+        Seminar: String(draft.seminar || '').trim(),
+        LehrerWahlfach: String(draft.lehrerWahlfach || '').trim(),
+        SchwerpunktFach: String(draft.schwerpunktFach || '').trim(),
+        LehrerSchwerpunkt: String(draft.lehrerSchwerpunkt || '').trim(),
+        Fachkolloquium: String(draft.fachkolloquium || '').trim(),
+        LehrerFachkolloquium: String(draft.lehrerFachkolloquium || '').trim(),
+        Fachtheorie: String(draft.fachtheorie || '').trim(),
+        LehrerFachtheorie: String(draft.lehrerFachtheorie || '').trim(),
+        KlausurKombi: String(draft.klausurKombi || '').trim(),
+        MuendlichExtra: String(draft.muendlichExtra || '').trim(),
+        LehrerMuendlichExtra: String(draft.lehrerMuendlichExtra || '').trim(),
+        VierteKlausur: String(draft.vierteKlausur || '').trim(),
+        Muendlich1: String(draft.muendlich1 || '').trim(),
+        Muendlich2: String(draft.muendlich2 || '').trim(),
+        Muendlich3: String(draft.muendlich3 || '').trim(),
+        LehrerMuendlich1: String(draft.lehrerMuendlich1 || '').trim(),
+        LehrerMuendlich2: String(draft.lehrerMuendlich2 || '').trim(),
+        LehrerMuendlich3: String(draft.lehrerMuendlich3 || '').trim(),
+        Bestaetigung: true,
+        SchuelerEmail: ownership.schuelerEmail,
+        Schulform: String(profileId || 'hak').toUpperCase(),
+        TerminJahr: String(m.jahr || '').trim()
+    };
+    Object.keys(fields).forEach((k) => {
+        if (fields[k] === '' || fields[k] == null) delete fields[k];
+    });
+    fields.Title = validation.title;
+    fields.Bestaetigung = true;
+    fields.SchuelerEmail = ownership.schuelerEmail;
+    const tok = await token();
+    const path =
+        G().graphPathSite(ctx.siteId) +
+        '/lists/' +
+        encodeURIComponent(ctx.list.id) +
+        '/items/' +
+        encodeURIComponent(spoId) +
+        '/fields';
+    await G().graphJson('PATCH', path, tok, fields, 'v1.0');
+    return Object.assign({}, draft, {
+        itemId: spoId,
+        title: validation.title,
+        pruefplanKurz: validation.pruefplanKurz,
+        schuelerEmail: ownership.schuelerEmail,
+        beantragtVon: ownership.beantragtVon,
+        nachname: String(draft.nachname || ownership.nachname || '').trim(),
+        vorname: String(draft.vorname || ownership.vorname || '').trim(),
+        bestaetigung: true
+    });
+}
+
+/**
+ * Anmeldung aus SharePoint löschen.
+ * @param {object} ctx
+ * @param {string} itemId
+ */
+export async function deleteAnmeldungItem(ctx, itemId) {
+    const spoId = String(itemId || '').trim();
+    if (!spoId) throw new Error('itemId fehlt.');
+    if (/^demo-/i.test(spoId)) return { itemId: spoId };
+    const tok = await token();
+    const path =
+        G().graphPathSite(ctx.siteId) +
+        '/lists/' +
+        encodeURIComponent(ctx.list.id) +
+        '/items/' +
+        encodeURIComponent(spoId);
+    await G().graphJson('DELETE', path, tok, undefined, 'v1.0');
+    return { itemId: spoId };
+}
+
+/**
  * Gruppen, in denen das angemeldete Konto Mitglied ist.
  * Reicht für „DEMO Klasse 5A“, ohne die Schülerliste im Browser des Schülers.
  * @returns {Promise<{ id: string, displayName: string, mail: string }[]>}

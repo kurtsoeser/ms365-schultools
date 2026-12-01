@@ -9,6 +9,8 @@ import {
     isSeminarWahlfach,
     parseTeacherList,
     sortTeacherChoiceLabels,
+    formatTeacherChoiceLabel,
+    formatTeacherListDisplay,
     resolveStudentAssignedKlasse
 } from './srdp-anmeldung-logic.js';
 
@@ -28,6 +30,54 @@ function optionsHtml(list, selected) {
             return `<option value="${esc(val)}"${val === sel ? ' selected' : ''}>${esc(val)}</option>`;
         })
         .join('');
+}
+
+function teacherOptionsHtml(list, selected) {
+    const sel = String(selected || '').trim();
+    return sortTeacherChoiceLabels(Array.isArray(list) ? list : [])
+        .map((v) => {
+            const val = typeof v === 'object' ? String(v.label || v.code || '') : String(v);
+            if (!val) return '';
+            return `<option value="${esc(val)}"${val === sel ? ' selected' : ''}>${esc(
+                formatTeacherChoiceLabel(val)
+            )}</option>`;
+        })
+        .join('');
+}
+
+function compactChoiceHtml(list, selected, fieldName, idPrefix, placeholder) {
+    const values = [...new Set((Array.isArray(list) ? list : [])
+        .map((v) => String(v || '').trim())
+        .filter(Boolean))];
+    const sel = String(selected || '').trim();
+    const summary = sel || placeholder || '– wählen –';
+    const rows = values
+        .map((value, i) => {
+            const id = idPrefix + '_choice_' + i;
+            const checked = value === sel ? ' checked' : '';
+            return `<label class="srdp-compact-select__item" for="${esc(id)}">
+        <input type="radio" id="${esc(id)}" data-srdp-choice-field="${esc(fieldName)}" value="${esc(value)}"${checked}>
+        <span>${esc(value)}</span>
+      </label>`;
+        })
+        .join('');
+    return `<details class="srdp-compact-select" data-srdp-choice-group="${esc(fieldName)}">
+      <summary class="srdp-compact-select__summary">${esc(summary)}</summary>
+      <div class="srdp-compact-select__panel">
+        <input type="search" class="srdp-compact-select__search" data-srdp-choice-q="${esc(
+            fieldName
+        )}" placeholder="Suchen …" autocomplete="off">
+        <div class="srdp-compact-select__list">${rows || '<p class="srdp-field__hint">Keine Auswahl vorhanden.</p>'}</div>
+        ${
+            sel
+                ? `<button type="button" class="srdp-text-link srdp-compact-select__clear" data-srdp-choice-clear="${esc(
+                      fieldName
+                  )}">Auswahl leeren</button>`
+                : ''
+        }
+      </div>
+      <input type="hidden" id="${esc(idPrefix)}" name="${esc(fieldName)}" data-srdp-choice-field="${esc(fieldName)}" value="${esc(sel)}">
+    </details>`;
 }
 
 function planDateHtml(row) {
@@ -75,7 +125,7 @@ function teacherMultiHtml(lehrer, selectedCsv, fieldName, idPrefix) {
     const selectedNames = list.filter((name) => selected.has(String(name).toLowerCase()));
     const summary =
         selectedNames.length === 1
-            ? selectedNames[0]
+            ? formatTeacherChoiceLabel(selectedNames[0])
             : selectedNames.length > 1
               ? selectedNames.length + ' Lehrkräfte ausgewählt'
               : 'Lehrkräfte auswählen';
@@ -85,7 +135,7 @@ function teacherMultiHtml(lehrer, selectedCsv, fieldName, idPrefix) {
             const checked = selected.has(String(name).toLowerCase()) ? ' checked' : '';
             return `<label class="srdp-teacher-multi__item" for="${esc(id)}">
         <input type="checkbox" id="${esc(id)}" data-srdp-teacher-field="${esc(fieldName)}" value="${esc(name)}"${checked}>
-        <span>${esc(name)}</span>
+        <span>${esc(formatTeacherChoiceLabel(name))}</span>
       </label>`;
         })
         .join('');
@@ -264,7 +314,7 @@ export function renderAntragWizard(state) {
             <label for="srdpBetreuung">BetreuungslehrerIn ABA</label>
             <select id="srdpBetreuung" name="betreuungslehrerABA">
               <option value="">– wählen –</option>
-              ${optionsHtml(o.lehrer, f.betreuungslehrerABA || f.betreuungslehrerDA)}
+            ${teacherOptionsHtml(o.lehrer, f.betreuungslehrerABA || f.betreuungslehrerDA)}
             </select>
           </div>`
         : `<div class="srdp-field srdp-field--full">
@@ -275,7 +325,7 @@ export function renderAntragWizard(state) {
             <label for="srdpBetreuung">BetreuungslehrerIn ${esc(arbeitLabel)}</label>
             <select id="srdpBetreuung" name="betreuungslehrerDA">
               <option value="">– wählen –</option>
-              ${optionsHtml(o.lehrer, f.betreuungslehrerDA)}
+              ${teacherOptionsHtml(o.lehrer, f.betreuungslehrerDA)}
             </select>
           </div>`;
 
@@ -315,10 +365,7 @@ export function renderAntragWizard(state) {
         }.</p>
         <div class="srdp-field">
           <label for="srdpLfs">${esc(o.lfsFieldLabel || 'LFS')}</label>
-          <select id="srdpLfs" name="lfs">
-            <option value="">– wählen –</option>
-            ${optionsHtml(o.lfs, f.lfs)}
-          </select>
+          ${compactChoiceHtml(o.lfs, f.lfs, 'lfs', 'srdpLfs', '– Sprache wählen –')}
         </div>
       </div>`);
     }
@@ -343,12 +390,13 @@ export function renderAntragWizard(state) {
             const opts = subjectOptionsForSlot(slot, o);
             parts.push(`<div class="srdp-field">
           <label for="${esc(sid)}">${esc(slot.subjectLabel || slot.part)}</label>
-          <select id="${esc(sid)}" name="${esc(slot.subjectField)}"${
-                slot.subjectField === 'wahlfachMuendlich' ? ' data-srdp-wahlfach' : ''
-            }>
-            <option value="">– wählen –</option>
-            ${optionsHtml(opts, f[slot.subjectField])}
-          </select>
+          ${compactChoiceHtml(
+              opts,
+              f[slot.subjectField],
+              slot.subjectField,
+              sid,
+              '– wählen –'
+          )}
         </div>`);
         }
         if (slot.teacherField && slot.needsTeacher && !seenTeacher.has(slot.teacherField)) {
@@ -373,10 +421,7 @@ export function renderAntragWizard(state) {
         <label for="srdpSeminar">Seminar</label>
         ${
             (o.seminare || []).length
-                ? `<select id="srdpSeminar" name="seminar">
-            <option value="">– wählen –</option>
-            ${optionsHtml(o.seminare, f.seminar)}
-          </select>`
+                ? compactChoiceHtml(o.seminare, f.seminar, 'seminar', 'srdpSeminar', '– wählen –')
                 : '<p class="srdp-field__hint">In der Liste sind noch keine Seminar-Bezeichnungen hinterlegt.</p>'
         }
         <label for="srdpSeminarText">Seminar-Bezeichnung</label>
@@ -494,6 +539,20 @@ export function renderAntragWizard(state) {
               <li><strong>${esc(arbeitLabel)}:</strong> ${esc(
                   isAhs ? f.titelABA || f.titelDiplomarbeit : f.titelDiplomarbeit
               )}</li>
+              ${f.lfs ? `<li><strong>${esc(profile.lfsFieldLabel || 'Lebende Fremdsprache')}:</strong> ${esc(f.lfs)}</li>` : ''}
+              ${f.lehrerLFS ? `<li><strong>LehrerIn LFS:</strong> ${esc(formatTeacherListDisplay(f.lehrerLFS))}</li>` : ''}
+              ${f.lehrerBKO ? `<li><strong>LehrerIn BKO mündlich:</strong> ${esc(formatTeacherListDisplay(f.lehrerBKO))}</li>` : ''}
+              ${f.lehrerAM ? `<li><strong>LehrerIn AM mündlich:</strong> ${esc(formatTeacherListDisplay(f.lehrerAM))}</li>` : ''}
+              ${f.wahlfachMuendlich ? `<li><strong>Wahlfach mündlich:</strong> ${esc(f.wahlfachMuendlich)}</li>` : ''}
+              ${f.lehrerWahlfach ? `<li><strong>LehrerIn Wahlfach:</strong> ${esc(formatTeacherListDisplay(f.lehrerWahlfach))}</li>` : ''}
+              ${isSeminarWahlfach(f.wahlfachMuendlich) && f.seminar ? `<li><strong>Seminar:</strong> ${esc(f.seminar)}</li>` : ''}
+              ${f.lehrerSchwerpunkt ? `<li><strong>LehrerIn Schwerpunkt:</strong> ${esc(formatTeacherListDisplay(f.lehrerSchwerpunkt))}</li>` : ''}
+              ${f.lehrerFachkolloquium ? `<li><strong>LehrerIn Fachkolloquium:</strong> ${esc(formatTeacherListDisplay(f.lehrerFachkolloquium))}</li>` : ''}
+              ${f.lehrerFachtheorie ? `<li><strong>LehrerIn Fachtheorie:</strong> ${esc(formatTeacherListDisplay(f.lehrerFachtheorie))}</li>` : ''}
+              ${f.lehrerMuendlichExtra ? `<li><strong>LehrerIn mündlich:</strong> ${esc(formatTeacherListDisplay(f.lehrerMuendlichExtra))}</li>` : ''}
+              ${f.lehrerMuendlich1 ? `<li><strong>LehrerIn mündlich 1:</strong> ${esc(formatTeacherListDisplay(f.lehrerMuendlich1))}</li>` : ''}
+              ${f.lehrerMuendlich2 ? `<li><strong>LehrerIn mündlich 2:</strong> ${esc(formatTeacherListDisplay(f.lehrerMuendlich2))}</li>` : ''}
+              ${f.lehrerMuendlich3 ? `<li><strong>LehrerIn mündlich 3:</strong> ${esc(formatTeacherListDisplay(f.lehrerMuendlich3))}</li>` : ''}
             </ul>
             ${planSplitHtml(f, o.profileId, o.jahr, o.bfkDatum || '')}
           </div>
@@ -508,6 +567,11 @@ export function renderAntragWizard(state) {
         </div>
       </form>
       <div class="srdp-actions">
+      ${
+          state.editingItemId
+              ? `<button type="button" class="btn" data-srdp-cancel-edit><i class="bi bi-x-lg"></i>Bearbeitung abbrechen</button>`
+              : ''
+      }
         ${
             step > 1
                 ? `<button type="button" class="btn" data-srdp-wizard-prev><i class="bi bi-arrow-left"></i>Zurück</button>`
