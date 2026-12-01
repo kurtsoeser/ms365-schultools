@@ -166,8 +166,17 @@ export function applyCatalogTabLabels(catalog) {
     DASHBOARD_CATALOG_TAB_IDS.forEach(function (panelId) {
         const btn = catalog.querySelector('[data-dashboard-tab="' + panelId + '"]');
         if (!btn) return;
-        const icon = TAB_ICON_BY_PANEL[panelId] || 'bi-grid';
-        const label = TAB_LABEL_BY_PANEL[panelId] || panelId;
+        let icon = TAB_ICON_BY_PANEL[panelId] || 'bi-grid';
+        let label = TAB_LABEL_BY_PANEL[panelId] || panelId;
+        if (panelId === 'schulapps') {
+            const itMode =
+                document.documentElement.hasAttribute('data-dash-it-shell') ||
+                document.body.classList.contains('it-workspace-shell');
+            if (itMode) {
+                icon = 'bi-sliders2-vertical';
+                label = 'Einrichten';
+            }
+        }
         btn.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i>' + label;
     });
 }

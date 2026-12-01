@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 import {
     canonicalizeWorkspaceHref,
     clearItWorkspaceNav,
@@ -264,20 +265,17 @@ describe('it-workspace-shell & nav gating', () => {
         expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html')).toBe('dashTaskGruppen');
     });
 
-    it('ordnet sRDP-/Matura-Seiten konsistent unter Schul-Apps ein', () => {
+    it('hält laufende Apps aus dem IT-Menü und führt nur sRDP-Einrichtung dort', () => {
         const tree = itNavCatalog();
-        const application = resolveToolBreadcrumbContext('tools/srdp-anmeldung.html', tree);
         const setup = resolveToolBreadcrumbContext('tools/sharepoint-liste-srdp.html', tree);
         const mail = resolveToolBreadcrumbContext('tools/srdp-mail-setup.html', tree);
         const playbook = resolveToolBreadcrumbContext('tools/playbook-srdp.html', tree);
+        const app = resolveToolBreadcrumbContext('tools/srdp-anmeldung.html', tree);
 
-        expect(application).toMatchObject({
-            taskId: 'dashTaskSchulApps',
-            areaLabel: 'Schul-Apps',
-            toolLabel: 'Maturaanmeldung (sRDP)'
-        });
+        expect(app).toBeNull();
         expect(setup).toMatchObject({
             taskId: 'dashTaskSchulApps',
+            areaLabel: 'Einrichten',
             toolLabel: 'sRDP-Liste einrichten'
         });
         expect(mail).toMatchObject({
@@ -291,7 +289,6 @@ describe('it-workspace-shell & nav gating', () => {
 
         expect(
             findToolIdsMissingFromNavigation(tree, [
-                'srdp-anmeldung',
                 'sharepoint-liste-srdp',
                 'srdp-mail-setup',
                 'playbook-srdp'
@@ -317,6 +314,13 @@ describe('it-workspace-shell & nav gating', () => {
         expect(
             findToolIdsMissingFromNavigation(tree, ['nicht-im-menue'])
         ).toEqual(['nicht-im-menue']);
+
+        expect(readFileSync(join(projectRoot, 'tools/sharepoint-liste-srdp.html'), 'utf8'))
+            .toContain('data-ms365-open-portal-app="1"');
+        expect(readFileSync(join(projectRoot, 'tools/srdp-mail-setup.html'), 'utf8'))
+            .toContain('data-ms365-open-portal-app="1"');
+        expect(readFileSync(join(projectRoot, 'tools/playbook-srdp.html'), 'utf8'))
+            .toContain('data-ms365-open-portal-app="1"');
     });
 
     it('führt tenant.html immer zur eigenen Stammdaten-Gruppe, nie zu Schuljahresstart', () => {

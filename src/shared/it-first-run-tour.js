@@ -275,7 +275,7 @@ function welcomePanels() {
             bodyHtml:
                 '<p>Als Schul-IT starten Sie im <strong>Portal</strong> – derselben Startseite, die Lehrkräfte und Schüler:innen sehen. Oben rechts schalten Sie auf <strong>IT</strong>, das Einrichtungs-Backend.</p>' +
                 '<ul><li><strong>Portal:</strong> Begrüßung, Kacheln „Für dich“, Schnellzugriff und Meine Apps</li>' +
-                '<li><strong>IT:</strong> linke Leiste mit Stammdaten, MS365 Mitgliedschaft, Klassen, Schul-Apps und den übrigen Bereichen</li>' +
+                '<li><strong>IT:</strong> linke Leiste mit Stammdaten, MS365 Mitgliedschaft, Klassen, Einrichten und den übrigen Bereichen</li>' +
                 '<li>Die Schüler-Vorschau liegt im Kontomenü</li></ul>'
         },
         {
@@ -383,10 +383,10 @@ function dashboardSpotlightSteps() {
         {
             id: 'schulapps',
             selector: '#dashTaskSchulApps, [data-task-id="dashTaskSchulApps"]',
-            title: 'Schul-Apps und Portal vorbereiten',
+            title: 'Einrichten und Portal vorbereiten',
             bodyHtml:
                 '<p><strong>Portal vorbereiten</strong> gibt frei, was Lehrkräfte und Schüler:innen auf der Startseite sehen: Apps in den Bereichen und die Kacheln „Für dich“.</p>' +
-                '<p>Dieselben Schul-Apps (Schularbeiten, Freistellungen, Elternsprechtag …) richten Sie hier ein. Schuljahresstart, Intranet und Aufräumen sind eigene Bereiche in derselben Leiste.</p>',
+                '<p>Hier richten Sie Listen, Automationen, Berechtigungen und Playbooks für die Schul-Apps ein. Laufende Apps wechseln über den Portal/IT-Schalter oben in die Portalansicht.</p>',
             placement: 'left',
             before: async () => {
                 setDashboardMainSection('tasks');

@@ -130,8 +130,8 @@ function collectStaticEntries() {
         dashTaskSchuljahr: { title: 'Schuljahresstart', keywords: 'schuljahr wechsel playbook' },
         dashTaskIntranet: { title: 'Intranet', keywords: 'intranet sharepoint hub' },
         dashTaskSchulApps: {
-            title: 'Schul-Apps',
-            keywords: 'planer freistellung schularbeiten portal vorbereiten schulwahlen schulsprecherwahl wahl auswertung'
+            title: 'Einrichten',
+            keywords: 'einrichten setup listen automationen freistellung schularbeiten matura srdp playbook portal'
         },
         dashTaskOrdnung: { title: 'Aufräumen', keywords: 'cleanup hygiene audit' }
     };

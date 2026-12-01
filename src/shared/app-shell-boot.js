@@ -6,6 +6,7 @@ import { bootToolPageChrome } from './app-tool-chrome.js';
 import { bootItWorkspaceShell } from './it-workspace-shell.js';
 import { bootPortalWorkspaceShell } from './portal-workspace-shell.js';
 import { bootOnboardingOverlay } from './onboarding-overlay.js';
+import { bindPortalApplicationLinks } from './portal-app-link.js';
 import { refreshWahlfachMenuRole } from '../tools/wahlfach-zuteilung/wahlfach-portal-menu.js';
 
 function refreshWahlfachRail() {
@@ -24,6 +25,7 @@ function refreshWahlfachRail() {
 
 function run() {
     ensureAppHeaderChrome();
+    bindPortalApplicationLinks();
     bootToolPageChrome();
     bootItWorkspaceShell();
     bootPortalWorkspaceShell();
@@ -39,12 +41,14 @@ if (typeof document !== 'undefined') {
     }
     window.addEventListener('ms365-menu-header-ready', function () {
         bootToolPageChrome();
+        bindPortalApplicationLinks();
         bootItWorkspaceShell();
         bootPortalWorkspaceShell();
         bootOnboardingOverlay();
     });
     window.addEventListener('ms365-auth-widget-ready', function () {
         bootToolPageChrome();
+        bindPortalApplicationLinks();
         bootItWorkspaceShell();
         bootPortalWorkspaceShell();
         refreshWahlfachRail();
