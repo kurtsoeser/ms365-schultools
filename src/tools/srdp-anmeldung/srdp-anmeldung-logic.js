@@ -502,8 +502,49 @@ export function teacherChoiceLabels(teachers) {
         seen.add(key);
         out.push(label);
     });
-    out.sort((a, b) => a.localeCompare(b, 'de'));
-    return out;
+    return sortTeacherChoiceLabels(out);
+}
+
+/**
+ * Sortiert Lehrkräfte nach Nachname, unabhängig davon, ob die Anzeige
+ * "Vorname Nachname" oder "Nachname, Vorname" lautet.
+ * @param {string[]} labels
+ */
+export function sortTeacherChoiceLabels(labels) {
+    const uniq = [];
+    const seen = new Set();
+    (Array.isArray(labels) ? labels : []).forEach((label) => {
+        const value = String(label || '').trim();
+        if (!value) return;
+        const key = value.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        uniq.push(value);
+    });
+
+    function surnameKey(label) {
+        const raw = String(label || '').trim();
+        if (!raw) return '';
+        if (raw.indexOf(',') >= 0) return raw.split(',')[0].trim();
+        const parts = raw
+            .replace(/\s+/g, ' ')
+            .split(' ')
+            .map((part) => part.trim())
+            .filter(Boolean);
+        const titles = new Set(['mag.', 'dr.', 'di', 'prof.', 'univ.-prof.', 'mba']);
+        while (parts.length && titles.has(parts[parts.length - 1].toLowerCase())) {
+            parts.pop();
+        }
+        const last = parts[parts.length - 1] || raw;
+        return last.replace(/^[^A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß]+$/g, '');
+    }
+
+    return uniq.sort((a, b) => {
+        const keyA = surnameKey(a).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const keyB = surnameKey(b).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return keyA.localeCompare(keyB, 'de', { sensitivity: 'base' }) ||
+            a.localeCompare(b, 'de', { sensitivity: 'base' });
+    });
 }
 
 /**

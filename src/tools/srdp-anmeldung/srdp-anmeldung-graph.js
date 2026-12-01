@@ -9,6 +9,7 @@ import {
     validateAnmeldungDraft,
     resolveSrdpOwnership,
     assertSrdpOwnership,
+    sortTeacherChoiceLabels,
     preferredSrdpTerminJahr
 } from './srdp-anmeldung-logic.js';
 
@@ -302,8 +303,7 @@ export async function loadSrdpLehrerChoicesViaSpo(webUrl, listId) {
             out.push(label);
         });
     });
-    out.sort((a, b) => a.localeCompare(b, 'de'));
-    return out;
+    return sortTeacherChoiceLabels(out);
 }
 
 /**
@@ -333,8 +333,7 @@ export async function loadSrdpFormChoicesViaSpo(webUrl, listId) {
         seen.add(key);
         lehrer.push(label);
     });
-    lehrer.sort((a, b) => a.localeCompare(b, 'de'));
-    return { klassen, lfs, wahlfaecher, seminare, lehrer };
+    return { klassen, lfs, wahlfaecher, seminare, lehrer: sortTeacherChoiceLabels(lehrer) };
 }
 
 async function getListById(tok, siteId, listId) {
@@ -401,13 +400,12 @@ export async function loadSrdpListChoiceOptions(tok, siteId, listId) {
             lehrer.push(label);
         });
     });
-    lehrer.sort((a, b) => a.localeCompare(b, 'de'));
     return {
         klassen: pick('Klasse'),
         lfs: pick('LFS'),
         wahlfaecher: pick('WahlfachMuendlich'),
         seminare: pick('Seminar'),
-        lehrer,
+        lehrer: sortTeacherChoiceLabels(lehrer),
         bfkDatum: bfkIsoFromColumn(cols.find((c) => String(c.name || '').trim() === 'BfkSchriftlich')),
         bfkKnown: cols.some((c) => String(c.name || '').trim() === 'BfkSchriftlich')
     };

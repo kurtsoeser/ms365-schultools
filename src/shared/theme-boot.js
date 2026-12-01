@@ -358,11 +358,30 @@
         }
     }
 
+    function injectEarlyToolChromeGuard(inTools) {
+        if (!inTools) return;
+        try {
+            if (document.getElementById('ms365-tool-chrome-fouc-css')) return;
+            var style = document.createElement('style');
+            style.id = 'ms365-tool-chrome-fouc-css';
+            style.textContent =
+                'html:not([data-ms365-app-chrome-ready]) body > .container > .header:not(.dash-compact-header),' +
+                'html:not([data-ms365-app-chrome-ready]) body > .container.page-card > .header:not(.dash-compact-header),' +
+                'html:not([data-ms365-app-chrome-ready]) body > .container > .content,' +
+                'html:not([data-ms365-app-chrome-ready]) body > .container.page-card > .content' +
+                '{visibility:hidden!important;}';
+            document.head.appendChild(style);
+        } catch (eCss) {
+            /* ignore */
+        }
+    }
+
     function applyItShellHint(root) {
         try {
             var path = String((typeof location !== 'undefined' && location.pathname) || '').replace(/\\/g, '/');
             var inTools = /\/tools\//i.test(path);
             var isIndex = /(?:^|\/)index\.html$/i.test(path) || /\/$/.test(path);
+            injectEarlyToolChromeGuard(inTools);
             if (!inTools && !isIndex && !/(tenant|dashboard-werkzeug-zugriff)\.html$/i.test(path)) {
                 return;
             }
@@ -406,6 +425,15 @@
     try {
         applyStored(document.documentElement);
         applyItShellHint(document.documentElement);
+        setTimeout(function () {
+            try {
+                if (!document.documentElement.hasAttribute('data-ms365-app-chrome-ready')) {
+                    document.documentElement.setAttribute('data-ms365-app-chrome-ready', '1');
+                }
+            } catch (eReady) {
+                /* ignore */
+            }
+        }, 2500);
         // Sicherheitsnetz: Skeleton/Hide nie dauerhaft, falls Shell-Mount scheitert.
         if (document.documentElement.hasAttribute('data-ms365-it-fouc')) {
             setTimeout(function () {

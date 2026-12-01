@@ -200,6 +200,7 @@ export function normalizeToolPageChrome(header) {
 
     const h1 = sub.querySelector(':scope > h1');
     if (h1) h1.hidden = true;
+    document.documentElement.setAttribute('data-ms365-app-chrome-ready', '1');
 
     return true;
 }

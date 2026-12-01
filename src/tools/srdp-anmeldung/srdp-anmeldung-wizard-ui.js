@@ -8,6 +8,7 @@ import {
     describeExamSlots,
     isSeminarWahlfach,
     parseTeacherList,
+    sortTeacherChoiceLabels,
     resolveStudentAssignedKlasse
 } from './srdp-anmeldung-logic.js';
 
@@ -66,27 +67,45 @@ function planSplitHtml(item, profileId, terminJahr, bfkDatum) {
  */
 function teacherMultiHtml(lehrer, selectedCsv, fieldName, idPrefix) {
     const selected = new Set(parseTeacherList(selectedCsv).map((s) => s.toLowerCase()));
-    const list = Array.isArray(lehrer) ? lehrer : [];
+    const list = sortTeacherChoiceLabels(Array.isArray(lehrer) ? lehrer : []);
     if (!list.length) {
         return `<p class="srdp-field__hint">Keine Lehrkräfte in den Stammdaten.</p>
       <input type="hidden" id="${esc(idPrefix)}" name="${esc(fieldName)}" value="${esc(selectedCsv || '')}">`;
     }
+    const selectedNames = list.filter((name) => selected.has(String(name).toLowerCase()));
+    const summary =
+        selectedNames.length === 1
+            ? selectedNames[0]
+            : selectedNames.length > 1
+              ? selectedNames.length + ' Lehrkräfte ausgewählt'
+              : 'Lehrkräfte auswählen';
     const boxes = list
         .map((name, i) => {
             const id = idPrefix + '_' + i;
             const checked = selected.has(String(name).toLowerCase()) ? ' checked' : '';
-            return `<label class="srdp-teacher-chip" for="${esc(id)}">
+            return `<label class="srdp-teacher-multi__item" for="${esc(id)}">
         <input type="checkbox" id="${esc(id)}" data-srdp-teacher-field="${esc(fieldName)}" value="${esc(name)}"${checked}>
         <span>${esc(name)}</span>
       </label>`;
         })
         .join('');
-    return `<div class="srdp-teacher-multi" data-srdp-teacher-group="${esc(fieldName)}" role="group" aria-label="${esc(
-        fieldName
-    )}">
-      ${boxes}
+    return `<details class="srdp-teacher-multi" data-srdp-teacher-group="${esc(fieldName)}">
+      <summary class="srdp-teacher-multi__summary">${esc(summary)}</summary>
+      <div class="srdp-teacher-multi__panel">
+        <input type="search" class="srdp-teacher-multi__search" data-srdp-teacher-q="${esc(
+            fieldName
+        )}" placeholder="Lehrkraft suchen …" autocomplete="off">
+        <div class="srdp-teacher-multi__list">${boxes}</div>
+        ${
+            selectedNames.length
+                ? `<button type="button" class="srdp-text-link srdp-teacher-multi__clear" data-srdp-teacher-clear="${esc(
+                      fieldName
+                  )}">Auswahl leeren</button>`
+                : ''
+        }
+      </div>
       <input type="hidden" id="${esc(idPrefix)}" name="${esc(fieldName)}" value="${esc(selectedCsv || '')}">
-    </div>
+    </details>
     <p class="srdp-field__hint">Mehrfachauswahl möglich (Prüfungskommission).</p>`;
 }
 

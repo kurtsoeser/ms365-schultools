@@ -76,6 +76,10 @@ import {
 import { hydrateStammdatenFromLiveSite } from '../../shared/school-stammdaten-spo-lists.js';
 import { announcePlannerState } from '../../shared/app-role-chrome.js';
 import { toIsoDateOnly, startOfWeekMonday } from '../../shared/ms365-calendar-shell.js';
+import {
+    isToolAccessDeniedError,
+    toolRemoteSoftError
+} from '../../shared/tool-remote-status.js';
 
 const state = createInitialState();
 let root = null;
@@ -531,11 +535,6 @@ async function hydrateLiveStammdaten(siteId) {
     }
 }
 
-function isAccessDeniedError(err) {
-    const msg = String((err && err.message) || err || '');
-    return /403|Forbidden|Zugriff verweigert|access denied/i.test(msg);
-}
-
 async function loadFromSharePoint() {
     const siteUrl = String(state.siteUrl || loadSavedSiteUrl() || '').trim();
     state.siteUrl = siteUrl;
@@ -613,6 +612,8 @@ async function loadFromSharePoint() {
         scrubDemoWizardPollution(listChoices);
 
         state.items = await loadAllAnmeldungen(ctx);
+        state.error = '';
+        state.softError = '';
         state.syncMeta = {
             source: 'sharepoint',
             lastPullAt: new Date().toISOString(),
@@ -624,14 +625,15 @@ async function loadFromSharePoint() {
         if (state.localDemoOnly || (state.items || []).some(isDemoSeedItem)) {
             state.localDemoOnly = true;
             state.error = '';
-            state.softError = isAccessDeniedError(e)
-                ? 'SharePoint-Zugriff eingeschränkt – lokale Demo bleibt erhalten.'
-                : 'SharePoint nicht erreichbar – lokale Demo bleibt erhalten.';
+            state.softError = toolRemoteSoftError(e, {
+                accessDeniedMessage: 'SharePoint-Zugriff eingeschränkt – lokale Demo bleibt erhalten.',
+                offlineMessage: 'SharePoint nicht erreichbar – lokale Demo bleibt erhalten.'
+            });
             state.syncMeta = Object.assign({}, state.syncMeta, {
                 source: 'demo',
                 connected: false
             });
-        } else if (isAccessDeniedError(e)) {
+        } else if (isToolAccessDeniedError(e)) {
             state.error = '';
             state.softError =
                 'Kein SharePoint-Zugriff – Site in der Systemadministration prüfen oder Demo lokal laden.';
@@ -755,7 +757,7 @@ async function toggleNacharbeit(id) {
             if (String(it.itemId) !== itemId) return it;
             return Object.assign({}, it, { nacharbeitErledigt: !!prev.nacharbeitErledigt });
         });
-        if (isAccessDeniedError(e)) {
+        if (isToolAccessDeniedError(e)) {
             state.softError =
                 'Nacharbeit konnte in SharePoint nicht gespeichert werden (kein Schreibzugriff).';
         } else {
@@ -866,7 +868,7 @@ async function submitAnmeldung() {
         state.view = 'meine';
         toast('Anmeldung gespeichert.');
     } catch (e) {
-        if (isAccessDeniedError(e) && state.localDemoOnly) {
+        if (isToolAccessDeniedError(e) && state.localDemoOnly) {
             state.formErrors = [];
             state.softError = 'Speichern in SharePoint nicht möglich – lokal gespeichert.';
         } else {
@@ -1211,10 +1213,52 @@ function syncTeacherHiddenFromChecks(fieldName) {
     boxes.forEach((el) => {
         if (el.checked) picked.push(String(el.value || '').trim());
     });
+    const names = picked.filter(Boolean);
     const hidden = document.querySelector(
         '.srdp-teacher-multi[data-srdp-teacher-group="' + fieldName + '"] input[type="hidden"]'
     );
-    if (hidden) hidden.value = picked.filter(Boolean).join('; ');
+    if (hidden) hidden.value = names.join('; ');
+    const summary = document.querySelector(
+        '.srdp-teacher-multi[data-srdp-teacher-group="' + fieldName + '"] .srdp-teacher-multi__summary'
+    );
+    if (summary) {
+        summary.textContent =
+            names.length === 1
+                ? names[0]
+                : names.length > 1
+                  ? names.length + ' Lehrkräfte ausgewählt'
+                  : 'Lehrkräfte auswählen';
+    }
+    const clear = document.querySelector(
+        '.srdp-teacher-multi[data-srdp-teacher-group="' + fieldName + '"] .srdp-teacher-multi__clear'
+    );
+    if (!names.length && clear) clear.remove();
+    else if (names.length && !clear) {
+        const group = document.querySelector(
+            '.srdp-teacher-multi[data-srdp-teacher-group="' + fieldName + '"]'
+        );
+        const panel = group && group.querySelector('.srdp-teacher-multi__panel');
+        if (panel) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'srdp-text-link srdp-teacher-multi__clear';
+            button.setAttribute('data-srdp-teacher-clear', fieldName);
+            button.textContent = 'Auswahl leeren';
+            panel.appendChild(button);
+        }
+    }
+}
+
+function clearTeacherSelection(fieldName) {
+    document
+        .querySelectorAll(
+            'input[type="checkbox"][data-srdp-teacher-field="' + fieldName + '"]'
+        )
+        .forEach((el) => {
+            el.checked = false;
+        });
+    syncTeacherHiddenFromChecks(fieldName);
+    state.form = readFormFromDom(state.form);
 }
 
 async function importAbaFile(file) {
@@ -1335,6 +1379,13 @@ function onChange(ev) {
         const field = t.getAttribute('data-srdp-teacher-field');
         if (field) syncTeacherHiddenFromChecks(field);
         state.form = readFormFromDom(state.form);
+        return;
+    }
+
+    const clearTeacher = t.closest('[data-srdp-teacher-clear]');
+    if (clearTeacher) {
+        const field = clearTeacher.getAttribute('data-srdp-teacher-clear');
+        if (field) clearTeacherSelection(field);
         return;
     }
 
@@ -1464,6 +1515,18 @@ async function boot() {
             if (next instanceof HTMLInputElement) {
                 next.focus();
                 if (typeof start === 'number') next.setSelectionRange(start, start);
+            }
+            return;
+        }
+        const teacherQueryKey = el.getAttribute('data-srdp-teacher-q');
+        if (teacherQueryKey) {
+            const needle = String(el.value || '').trim().toLowerCase();
+            const group = el.closest('.srdp-teacher-multi');
+            if (group) {
+                group.querySelectorAll('.srdp-teacher-multi__item').forEach((item) => {
+                    const hay = String(item.textContent || '').trim().toLowerCase();
+                    item.classList.toggle('is-filtered-out', !!needle && !hay.includes(needle));
+                });
             }
             return;
         }

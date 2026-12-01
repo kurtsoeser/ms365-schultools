@@ -13,6 +13,7 @@ import {
     filterAbschlussklassen,
     suggestLfsChoices,
     teacherChoiceLabels,
+    sortTeacherChoiceLabels,
     parseChoiceLines,
     teacherRolesOnItem,
     filterItemsForTeacher,
@@ -195,9 +196,15 @@ describe('srdp-anmeldung-logic', () => {
         const lfs = suggestLfsChoices([{ code: 'ENWS' }, { code: 'D' }], ['FRWS']);
         expect(lfs).toContain('ENWS');
         expect(lfs).toContain('FRWS');
-        expect(teacherChoiceLabels([{ name: 'Berta A' }, { name: 'Anton B' }])).toEqual([
-            'Anton B',
-            'Berta A'
+        expect(teacherChoiceLabels([{ name: 'Anna Huber' }, { name: 'Zoe Adler' }, { name: 'Mag. Hans Baumgartner' }])).toEqual([
+            'Zoe Adler',
+            'Mag. Hans Baumgartner',
+            'Anna Huber'
+        ]);
+        expect(sortTeacherChoiceLabels(['Gabriela Meier', 'Anna Huber', 'Adler, Markus'])).toEqual([
+            'Adler, Markus',
+            'Anna Huber',
+            'Gabriela Meier'
         ]);
     });
 

@@ -1372,26 +1372,91 @@
 }
 
 .srdp-teacher-multi {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    position: relative;
+    width: 100%;
 }
 
-.srdp-teacher-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--card);
+.srdp-teacher-multi__summary {
+    list-style: none;
     cursor: pointer;
-    font-size: 0.85rem;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
 }
 
-.srdp-teacher-chip:has(input:checked) {
-    border-color: var(--brand1);
-    background: color-mix(in srgb, var(--brand1) 12%, var(--card));
+.srdp-teacher-multi__summary::-webkit-details-marker {
+    display: none;
+}
+
+.srdp-teacher-multi__summary::after {
+    content: '⌄';
+    margin-left: auto;
+    color: var(--muted);
+}
+
+.srdp-teacher-multi[open] .srdp-teacher-multi__summary {
+    border-color: color-mix(in srgb, var(--brand1) 45%, var(--border));
+}
+
+.srdp-teacher-multi__panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    left: 0;
+    width: 100%;
+    max-height: 320px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+
+.srdp-teacher-multi__search {
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+}
+
+.srdp-teacher-multi__list {
+    max-height: 220px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.srdp-teacher-multi__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.88rem;
+}
+
+.srdp-teacher-multi__item:hover,
+.srdp-teacher-multi__item:has(input:checked) {
+    background: color-mix(in srgb, var(--brand1) 10%, var(--card));
+}
+
+.srdp-teacher-multi__item.is-filtered-out {
+    display: none;
+}
+
+.srdp-teacher-multi__clear {
+    margin-top: 6px;
 }
 
 .srdp-field__label {

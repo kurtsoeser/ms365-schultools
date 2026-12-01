@@ -5,6 +5,7 @@ import { STORAGE_KEY, getProfile, listTitleForYear } from './srdp-anmeldung-sche
 import {
     filterAbschlussklassen,
     teacherChoiceLabels,
+    sortTeacherChoiceLabels,
     parseChoiceLines,
     looksLikeDemoLfs,
     wizardConfiguredChoices,
@@ -443,7 +444,7 @@ export function resolveFormOptions(wizard, stammdaten, profileId, opts) {
         const key = label.toLowerCase();
         if (!lehrerByKey.has(key)) lehrerByKey.set(key, label);
     });
-    const lehrer = [...lehrerByKey.values()].sort((a, b) => a.localeCompare(b, 'de'));
+    const lehrer = sortTeacherChoiceLabels([...lehrerByKey.values()]);
     const listLfs = (Array.isArray(wiz.listLfs) ? wiz.listLfs : [])
         .map((k) => String(k || '').trim())
         .filter((k) => k && k !== '—' && k !== '–');
