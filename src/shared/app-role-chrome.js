@@ -405,42 +405,7 @@ export function bootAppRoleChrome() {
 
 function renderAppRoleChip() {
     if (typeof document === 'undefined') return;
-    const actions = document.getElementById('adminAppTopActions');
-    if (!actions) return;
-    const app = matchSchoolAppFromPath(window.location && window.location.pathname);
-    if (!app) {
-        const old = document.getElementById('ms365AppRoleChip');
-        if (old) old.hidden = true;
-        return;
-    }
-    let chip = document.getElementById('ms365AppRoleChip');
-    if (!chip) {
-        chip = document.createElement('div');
-        chip.id = 'ms365AppRoleChip';
-        chip.className = 'ms365-app-role-chip';
-        actions.insertBefore(chip, actions.firstChild);
-    }
-    chip.hidden = false;
-    const model = currentModel || appRoleChromeModel(app, {});
-    const label = appRoleChipLabel(model);
-    chip.title = appRoleChromeText(model) + (model.email ? ' · ' + model.email : '');
-    chip.setAttribute('aria-label', chip.title);
-    chip.textContent = label;
-    chip.style.cssText = [
-        'display:inline-flex',
-        'align-items:center',
-        'flex:0 0 auto',
-        'height:28px',
-        'padding:0 12px',
-        'margin-right:10px',
-        'border-radius:999px',
-        'font-size:12.5px',
-        'font-weight:650',
-        'line-height:1',
-        'letter-spacing:0.01em',
-        'white-space:nowrap',
-        'background:color-mix(in srgb, var(--brand1, #5b4bdb) 16%, #fff)',
-        'color:var(--brand1, #3a2f9a)',
-        'border:1px solid color-mix(in srgb, var(--brand1, #5b4bdb) 38%, #fff)'
-    ].join(';');
+    document.querySelectorAll('#ms365AppRoleChip, .ms365-app-role-chip').forEach(function (chip) {
+        chip.remove();
+    });
 }

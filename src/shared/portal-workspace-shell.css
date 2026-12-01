@@ -1,15 +1,15 @@
 /* Portal-Leiste auf Werkzeugseiten: Gruppe bleibt sichtbar, Rückweg zur Übersicht. */
 
 body.portal-workspace-shell {
-    --workspace-nav-toggle-top: 92px;
-    --workspace-nav-drawer-top: 92px;
+    --workspace-nav-toggle-top: 64px;
+    --workspace-nav-drawer-top: 56px;
 }
 
 body.portal-workspace-shell > .container.page-card,
 body.portal-workspace-shell > .container {
     display: grid;
     grid-template-columns: 248px minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
 }
 
@@ -23,9 +23,9 @@ body.portal-workspace-shell .portal-workspace-shell__rail {
     grid-column: 1;
     grid-row: 2 / -1;
     position: sticky;
-    top: 92px;
+    top: 56px;
     align-self: start;
-    height: calc(100vh - 92px);
+    height: calc(100vh - 56px);
     overflow: auto;
     padding: 12px 10px 88px;
     background: var(--rail-bg, color-mix(in srgb, var(--soft) 55%, var(--card)));
@@ -33,24 +33,8 @@ body.portal-workspace-shell .portal-workspace-shell__rail {
     box-sizing: border-box;
 }
 
-body.portal-workspace-shell .portal-workspace-shell__context {
-    grid-column: 2;
-    grid-row: 2;
-    position: sticky;
-    top: 92px;
-    z-index: 20;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 46px;
-    padding: 8px 22px;
-    background: var(--card, #fff);
-    border-bottom: 1px solid var(--border);
-    box-sizing: border-box;
-}
-
-body.portal-workspace-shell > .container.page-card > :not(.header):not(.portal-workspace-shell__rail):not(.portal-workspace-shell__context),
-body.portal-workspace-shell > .container > :not(.header):not(.portal-workspace-shell__rail):not(.portal-workspace-shell__context) {
+body.portal-workspace-shell > .container.page-card > :not(.header):not(.portal-workspace-shell__rail),
+body.portal-workspace-shell > .container > :not(.header):not(.portal-workspace-shell__rail) {
     grid-column: 2;
     min-width: 0;
 }
@@ -233,9 +217,8 @@ body.portal-workspace-shell .srdp-shell:not(.tool-shell-single) {
     body.portal-workspace-shell > .container.page-card > .header,
     body.portal-workspace-shell > .container > .header,
     body.portal-workspace-shell .portal-workspace-shell__rail,
-    body.portal-workspace-shell .portal-workspace-shell__context,
-    body.portal-workspace-shell > .container.page-card > :not(.header):not(.portal-workspace-shell__rail):not(.portal-workspace-shell__context),
-    body.portal-workspace-shell > .container > :not(.header):not(.portal-workspace-shell__rail):not(.portal-workspace-shell__context) {
+    body.portal-workspace-shell > .container.page-card > :not(.header):not(.portal-workspace-shell__rail),
+    body.portal-workspace-shell > .container > :not(.header):not(.portal-workspace-shell__rail) {
         grid-column: 1;
         grid-row: auto;
     }

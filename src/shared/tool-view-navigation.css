@@ -150,56 +150,6 @@
     background: color-mix(in srgb, var(--brand1) 10%, var(--card));
 }
 
-.tool-workspace-context {
-    margin: 0 0 14px;
-}
-
-.tool-workspace-context .fr-nav__session,
-.tool-workspace-context .fr-nav__role,
-.tool-workspace-context .ag-nav__session,
-.tool-workspace-context .ta-nav__session {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding: 9px 11px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--card);
-    color: var(--text);
-    font-size: 0.82rem;
-}
-
-.tool-workspace-context .fr-nav__role-label,
-.tool-workspace-context .fr-nav__session-role-label {
-    margin: 0;
-    opacity: 0.75;
-}
-
-.tool-workspace-context .ag-nav__hint,
-.tool-workspace-context .ag-nav__links {
-    margin: 0;
-}
-
-.tool-workspace-context .fr-nav__role-btns {
-    display: flex;
-}
-
-.tool-workspace-context .fr-nav__account-name,
-.tool-workspace-context .fr-nav__hint {
-    margin: 0;
-}
-
-.tool-workspace-context .fr-chip {
-    border-color: var(--border);
-    background: var(--card);
-    color: var(--heading);
-}
-
-.tool-workspace-context .fr-chip.is-active {
-    background: color-mix(in srgb, var(--brand1) 14%, var(--card));
-    border-color: color-mix(in srgb, var(--brand1) 35%, var(--border));
-}
 
 .tool-shell-single,
 body.app-shell-chrome .tool-shell-single,
@@ -264,4 +214,7 @@ body.it-workspace-shell .tool-shell-single {
         color: CanvasText;
         background: Canvas;
     }
+}
+.tool-workspace-context {
+    display: none !important;
 }

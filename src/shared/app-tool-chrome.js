@@ -12,6 +12,11 @@ import {
     resolveActiveWorkspaceTaskId,
     workspaceHrefsMatch
 } from './it-workspace-nav.js';
+import {
+    resolveItSetupHrefForAppHref,
+    resolvePortalSwitchTarget
+} from './portal-app-link.js';
+import { readItShellChoice } from './dashboard-layout-mode.js';
 
 function currentToolHref() {
     try {
@@ -239,6 +244,65 @@ function placeDashboardInNav(sub) {
     nav.hidden = !hasItems;
 }
 
+function leafHref(href) {
+    try {
+        const url = new URL(String(href || ''), typeof location !== 'undefined' ? location.href : 'https://app.ms365.schule/');
+        return String(url.pathname || '').replace(/\\/g, '/').split('/').filter(Boolean).pop() || '';
+    } catch {
+        return String(href || '').replace(/\\/g, '/').split('/').filter(Boolean).pop() || '';
+    }
+}
+
+function pairLinkHref(href) {
+    const leaf = leafHref(href);
+    return leaf || '';
+}
+
+/**
+ * Verschiebt vorhandene „Zum Setup/Zur Anwendung“-Aktionen in die Werkzeug-
+ * Toolbar und ergänzt eine Gegenaktion, wenn zur aktuellen Seite ein
+ * bekannter IT-/App-Gegenpart existiert.
+ * @param {HTMLElement} sub
+ */
+function ensureToolPairLink(sub) {
+    if (!sub) return;
+    const nav = ensureNavBar(sub);
+
+    document.querySelectorAll('[data-ms365-open-it-setup], [data-ms365-open-portal-app]').forEach(function (a) {
+        if (!(a instanceof HTMLAnchorElement) || nav.contains(a)) return;
+        a.classList.remove('btn', 'btn-success', 'fb-btn');
+        a.classList.add('app-tool-chrome__nav-link');
+        nav.appendChild(a);
+    });
+
+    if (readItShellChoice() !== 'full') return;
+
+    const setupHref = resolveItSetupHrefForAppHref(location.pathname);
+    if (setupHref) {
+        if (!nav.querySelector('[data-ms365-open-it-setup]')) {
+            const link = document.createElement('a');
+            link.className = 'app-tool-chrome__nav-link';
+            link.href = pairLinkHref(setupHref);
+            link.setAttribute('data-ms365-open-it-setup', '1');
+            link.setAttribute('aria-label', 'Zum Setup');
+            link.innerHTML = '<i class="bi bi-sliders" aria-hidden="true"></i><span>Zum Setup</span>';
+            nav.appendChild(link);
+        }
+        return;
+    }
+
+    const target = resolvePortalSwitchTarget(location.href);
+    if (target.action !== 'navigate') return;
+    if (nav.querySelector('[data-ms365-open-portal-app]')) return;
+    const link = document.createElement('a');
+    link.className = 'app-tool-chrome__nav-link';
+    link.href = pairLinkHref(target.href);
+    link.setAttribute('data-ms365-open-portal-app', '1');
+    link.setAttribute('aria-label', 'Zur Anwendung');
+    link.innerHTML = '<i class="bi bi-grid" aria-hidden="true"></i><span>Zur Anwendung</span>';
+    nav.appendChild(link);
+}
+
 /**
  * @param {HTMLElement} header
  */
@@ -280,6 +344,10 @@ export function normalizeToolPageChrome(header) {
         w.remove();
     });
 
+    document.querySelectorAll('.tool-workspace-context').forEach(function (context) {
+        context.remove();
+    });
+
     const indicator = sub.querySelector('.header-tool-indicator');
     if (indicator && indicator.parentElement !== intro) intro.appendChild(indicator);
 
@@ -300,6 +368,7 @@ export function normalizeToolPageChrome(header) {
     });
 
     placeDashboardInNav(sub);
+    ensureToolPairLink(sub);
 
     const h1 = sub.querySelector(':scope > h1');
     if (h1) h1.hidden = true;

@@ -795,7 +795,7 @@ try {
         drop.className = 'ms365-auth-menu__panel';
         drop.setAttribute('role', 'menu');
         drop.hidden = true;
-        drop.setAttribute('data-ms365-auth-menu-v', '13');
+        drop.setAttribute('data-ms365-auth-menu-v', '14');
         drop.innerHTML =
             '<div class="ms365-auth-menu__meta">' +
             '<span class="ms365-auth-menu__avatar ms365-auth-menu__avatar--lg" data-ms365-auth-avatar="1">' +
@@ -818,9 +818,18 @@ try {
             '<div class="ms365-auth-menu__ctx-row"><span class="ms365-auth-menu__ctx-k">Domain</span>' +
             '<span class="ms365-auth-menu__ctx-v" id="ms365AuthCtxDomain">–</span></div>' +
             '<div class="ms365-auth-menu__ctx-row" id="ms365AuthPersonaSection" hidden>' +
-            '<span class="ms365-auth-menu__ctx-k">Rolle</span>' +
+            '<span class="ms365-auth-menu__ctx-k">App-Rolle</span>' +
             '<span class="ms365-auth-menu__persona-value" id="ms365AuthPersonaValue">–</span>' +
             '<p class="ms365-auth-menu__dash-hint" id="ms365AuthPersonaHint" hidden></p>' +
+            '</div>' +
+            '<div class="ms365-auth-menu__ctx-row" id="ms365AuthItAccessSection" hidden>' +
+            '<span class="ms365-auth-menu__ctx-k">IT-Zugriff</span>' +
+            '<span class="ms365-auth-menu__ctx-v" id="ms365AuthItAccessValue">–</span>' +
+            '</div>' +
+            '<div class="ms365-auth-menu__ctx-row" id="ms365AuthPreviewStateSection" hidden>' +
+            '<span class="ms365-auth-menu__ctx-k">Vorschau</span>' +
+            '<span class="ms365-auth-menu__ctx-v">Schüler/in</span>' +
+            '<button type="button" class="ms365-auth-menu__preview-exit" id="ms365AuthPreviewExitBtn">Beenden</button>' +
             '</div>' +
             '</div></div>' +
             '<div class="ms365-auth-menu__section" id="ms365AuthDashViewSection" role="group" aria-label="Bereich" hidden>' +
@@ -1558,7 +1567,7 @@ try {
             wrap &&
             wrap.querySelector('#ms365AuthDropdown') &&
             wrap.querySelector('#ms365AuthDropdown').getAttribute('data-ms365-auth-menu-v');
-        if (!wrap || !wrap.querySelector('#ms365AuthMenu') || menuV !== '13') {
+        if (!wrap || !wrap.querySelector('#ms365AuthMenu') || menuV !== '14') {
             if (wrap && wrap.parentElement) wrap.parentElement.removeChild(wrap);
             wrap = createAuthWidget();
         }

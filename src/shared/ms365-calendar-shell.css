@@ -70,7 +70,7 @@
 }
 
 .ms365-cal__seg-btn.is-active {
-    background: #f1f5f9;
+    background: color-mix(in srgb, var(--brand1, var(--status-ok)) 10%, var(--card));
     color: var(--heading, inherit);
 }
 
@@ -85,7 +85,7 @@
 .ms365-cal__textbtn {
     appearance: none;
     border: 1px solid var(--border, var(--hairline));
-    background: #f8fafc;
+    background: var(--surface-muted, var(--card));
     color: var(--text, inherit);
     font: inherit;
     font-size: 0.82rem;
@@ -181,7 +181,7 @@
     font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var();
+    color: var(--muted);
     margin-right: 2px;
 }
 
@@ -192,7 +192,7 @@
     gap: 7px;
     border: 1px solid var(--border, var(--hairline));
     background: var(--card, var(--card));
-    color: var();
+    color: var(--heading);
     font: inherit;
     font-size: 0.8rem;
     font-weight: 550;
@@ -204,16 +204,16 @@
 
 .ms365-layer.is-on {
     opacity: 1;
-    color: var();
-    background: #f8fafc;
+    color: var(--heading);
+    background: var(--surface-muted, var(--card));
 }
 
 .ms365-layer__swatch {
     width: 10px;
     height: 10px;
     border-radius: 2px;
-    background: var();
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var() 35%, #000);
+    background: var(--th-ev);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-ev) 35%, #000);
 }
 
 .ms365-layer--schul {
@@ -239,11 +239,11 @@
 .ms365-layer--add {
     opacity: 1;
     border-style: dashed;
-    color: var();
+    color: var(--heading);
 }
 
 .ms365-layer--add:hover {
-    color: var();
+    color: var(--heading);
     border-color: color-mix(in srgb, var(--status-info) 35%, var(--border, var(--hairline)));
 }
 
@@ -262,8 +262,8 @@
 .ms365-layer__count {
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
-    color: var();
-    background: #eef2f6;
+    color: var(--heading);
+    background: var(--surface-muted, var(--card));
     border-radius: 4px;
     padding: 1px 5px;
     font-weight: 600;
@@ -283,17 +283,17 @@
 
 .ms365-ev--lehrer {
     --th-ev: var(--status-ok);
-    --th-ev-bg: #ecfdf8;
+    --th-ev-bg: color-mix(in srgb, var(--status-ok) 10%, var(--card));
 }
 
 .ms365-ev--me {
     --th-ev: #475569;
-    --th-ev-bg: #f1f5f9;
+    --th-ev-bg: var(--surface-muted, var(--card));
 }
 
 .ms365-ev--schueler {
     --th-ev: #c2410c;
-    --th-ev-bg: #fff7ed;
+    --th-ev-bg: color-mix(in srgb, #c2410c 12%, var(--card));
 }
 
 .ms365-ev--group {
@@ -310,7 +310,7 @@
     padding: 12px 14px;
     border: 1px solid var(--border, var(--hairline));
     border-radius: 8px;
-    background: #fafbfc;
+    background: var(--surface-muted, var(--card));
     max-width: 640px;
 }
 
@@ -324,7 +324,7 @@
 
 .ms365-group-picker__head span {
     font-size: 0.84rem;
-    color: var();
+    color: var(--muted);
 }
 
 .ms365-group-picker__list {
@@ -357,7 +357,7 @@
 }
 
 .ms365-group-picker__opt small {
-    color: var();
+    color: var(--muted);
     font-weight: 400;
 }
 
@@ -385,8 +385,8 @@
 
 .ms365-week__gutter {
     border-right: 1px solid var(--border, var(--hairline));
-    background: #fafbfc;
-    color: var();
+    background: var(--surface-muted, var(--card));
+    color: var(--muted);
     font-size: 0.7rem;
     font-weight: 600;
 }
@@ -403,7 +403,7 @@
 
 .ms365-week__head {
     border-bottom: 1px solid var(--border, var(--hairline));
-    background: #fafbfc;
+    background: var(--surface-muted, var(--card));
 }
 
 .ms365-week__days,
@@ -419,13 +419,13 @@
     align-items: center;
     gap: 2px;
     padding: 10px 4px 8px;
-    border-left: 1px solid var();
+    border-left: 1px solid var(--hairline);
     min-width: 0;
 }
 
 .ms365-week__dayhead.is-today .ms365-week__dn {
     background: var(--brand1, var(--status-ok));
-    (--on-brand);
+    color: var(--on-brand);
 }
 
 .ms365-week__wd {
@@ -433,7 +433,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var();
+    color: var(--muted);
 }
 
 .ms365-week__dn {
@@ -453,7 +453,7 @@
 }
 
 .ms365-week__allday-col {
-    border-left: 1px solid var();
+    border-left: 1px solid var(--hairline);
     padding: 4px;
     display: flex;
     flex-direction: column;
@@ -464,9 +464,9 @@
 .ms365-week__allday-ev {
     appearance: none;
     border: 0;
-    border-left: 3px solid var();
-    background: var();
-    color: #0f172a;
+    border-left: 3px solid var(--th-ev);
+    background: var(--th-ev-bg);
+    color: var(--heading);
     text-align: left;
     font: inherit;
     font-size: 0.72rem;
@@ -482,7 +482,7 @@
 .ms365-week__more,
 .ms365-month__more {
     font-size: 0.7rem;
-    color: var();
+    color: var(--muted);
     padding: 0 2px;
 }
 
@@ -501,7 +501,7 @@
     font-variant-numeric: tabular-nums;
     font-size: 0.68rem;
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--muted);
 }
 
 .ms365-week__cols {
@@ -511,14 +511,14 @@
         to bottom,
         transparent 0,
         transparent calc(100% / 13 - 1px),
-        #e8edf2 calc(100% / 13 - 1px),
-        #e8edf2 calc(100% / 13)
+        var(--hairline) calc(100% / 13 - 1px),
+        var(--hairline) calc(100% / 13)
     );
 }
 
 .ms365-week__col {
     position: relative;
-    border-left: 1px solid var();
+    border-left: 1px solid var(--hairline);
     min-width: 0;
     min-height: 520px;
 }
@@ -532,16 +532,16 @@
     z-index: 1;
     appearance: none;
     border: 0;
-    border-left: 3px solid var();
-    background: var();
-    color: #0f172a;
+    border-left: 3px solid var(--th-ev);
+    background: var(--th-ev-bg);
+    color: var(--heading);
     text-align: left;
     font: inherit;
     padding: 3px 5px;
     border-radius: 2px;
     cursor: pointer;
     overflow: hidden;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var() 18%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-ev) 18%, transparent);
     display: flex;
     flex-direction: column;
     gap: 1px;
@@ -557,7 +557,7 @@
     font-size: 0.65rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: color-mix(in srgb, var() 80%, #0f172a);
+    color: color-mix(in srgb, var(--th-ev) 65%, var(--heading));
     line-height: 1.1;
 }
 
@@ -589,10 +589,10 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     text-align: center;
-    color: var();
-    background: #fafbfc;
+    color: var(--muted);
+    background: var(--surface-muted, var(--card));
     border-bottom: 1px solid var(--border, var(--hairline));
-    border-left: 1px solid var();
+    border-left: 1px solid var(--hairline);
 }
 
 .ms365-month__head:first-child {
@@ -602,8 +602,8 @@
 .ms365-month__cell {
     min-height: 96px;
     padding: 6px;
-    border-top: 1px solid var();
-    border-left: 1px solid var();
+    border-top: 1px solid var(--hairline);
+    border-left: 1px solid var(--hairline);
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -615,8 +615,8 @@
 }
 
 .ms365-month__cell.is-out {
-    background: #f8fafc;
-    color: #94a3b8;
+    background: var(--surface-muted, var(--card));
+    color: var(--muted);
 }
 
 .ms365-month__cell.is-today {
@@ -625,7 +625,7 @@
 
 .ms365-month__cell.is-today .ms365-month__day {
     background: var(--brand1, var(--status-ok));
-    (--on-brand);
+    color: var(--on-brand);
 }
 
 .ms365-month__day {
@@ -650,9 +650,9 @@
 .ms365-month__ev {
     appearance: none;
     border: 0;
-    border-left: 3px solid var();
+    border-left: 3px solid var(--th-ev);
     background: transparent;
-    color: #0f172a;
+    color: var(--heading);
     text-align: left;
     font: inherit;
     font-size: 0.7rem;
@@ -666,7 +666,7 @@
 }
 
 .ms365-month__ev:hover {
-    background: var();
+    background: var(--th-ev-bg);
 }
 
 @media (max-width: 900px) {
@@ -735,7 +735,7 @@
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
-    color: var();
+    color: var(--muted);
 }
 
 .ms365-agenda__list {
@@ -757,8 +757,8 @@
     align-items: start;
     text-align: left;
     border: 0;
-    border-left: 3px solid var();
-    border-bottom: 1px solid var();
+    border-left: 3px solid var(--th-ev);
+    border-bottom: 1px solid var(--hairline);
     background: transparent;
     padding: 10px 12px;
     cursor: pointer;
@@ -771,14 +771,14 @@
 }
 
 .ms365-agenda__row:hover {
-    background: var();
+    background: var(--th-ev-bg);
 }
 
 .ms365-agenda__time {
     font-size: 0.82rem;
     font-weight: 650;
     font-variant-numeric: tabular-nums;
-    color: color-mix(in srgb, var() 75%, #0f172a);
+    color: color-mix(in srgb, var(--th-ev) 65%, var(--heading));
 }
 
 .ms365-agenda__body {
@@ -796,14 +796,90 @@
 
 .ms365-agenda__source {
     font-size: 0.78rem;
-    color: var();
+    color: var(--muted);
 }
 
 
 /* Status-Töne Schulaktivitäten */
-.ms365-ev--genehmigt { --th-ev: #16a34a; --th-ev-bg: #f0fdf4; }
-.ms365-ev--beantragt { --th-ev: #d97706; --th-ev-bg: #fffbeb; }
-.ms365-ev--nachforderung { --th-ev: #0284c7; --th-ev-bg: #f0f9ff; }
+.ms365-ev--genehmigt { --th-ev: #16a34a; --th-ev-bg: color-mix(in srgb, #16a34a 10%, var(--card)); }
+.ms365-ev--beantragt { --th-ev: #d97706; --th-ev-bg: color-mix(in srgb, #d97706 10%, var(--card)); }
+.ms365-ev--nachforderung { --th-ev: #0284c7; --th-ev-bg: color-mix(in srgb, #0284c7 10%, var(--card)); }
 .ms365-ev--kv_stellungnahme { --th-ev: var(--status-info); --th-ev-bg: color-mix(in srgb, var(--status-info) 10%, var(--card)); }
 .ms365-ev--abgelehnt { --th-ev: #dc2626; --th-ev-bg: color-mix(in srgb, var(--danger1) 10%, var(--card)); }
-.ms365-ev--akt { --th-ev: var(--status-ok); --th-ev-bg: #ecfdf8; }
+.ms365-ev--akt { --th-ev: var(--status-ok); --th-ev-bg: color-mix(in srgb, var(--status-ok) 10%, var(--card)); }
+
+/* Dark Mode: alle Kalenderflächen folgen den zentralen Oberflächen-Tokens. */
+html[data-theme="dark"] .ms365-cal__seg,
+html[data-theme="dark"] .ms365-week,
+html[data-theme="dark"] .ms365-month,
+html[data-theme="dark"] .ms365-agenda__list,
+html[data-theme="dark"] .ms365-group-picker {
+    background: var(--card);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .ms365-cal__seg-btn,
+html[data-theme="dark"] .ms365-cal__iconbtn,
+html[data-theme="dark"] .ms365-cal__textbtn,
+html[data-theme="dark"] .ms365-layer,
+html[data-theme="dark"] .ms365-layer.is-on,
+html[data-theme="dark"] .ms365-layer__count {
+    background: var(--surface-muted);
+    color: var(--heading);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .ms365-cal__seg-btn.is-active,
+html[data-theme="dark"] .ms365-cal__textbtn--primary {
+    background: color-mix(in srgb, var(--brand1) 78%, #000);
+    color: var(--on-brand);
+    border-color: var(--brand1);
+}
+
+html[data-theme="dark"] .ms365-week__gutter,
+html[data-theme="dark"] .ms365-week__head,
+html[data-theme="dark"] .ms365-month__head {
+    background: var(--surface-muted);
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .ms365-week__cols {
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(100% / 13 - 1px),
+        var(--hairline) calc(100% / 13 - 1px),
+        var(--hairline) calc(100% / 13)
+    );
+}
+
+html[data-theme="dark"] .ms365-week__dayhead,
+html[data-theme="dark"] .ms365-week__allday-col,
+html[data-theme="dark"] .ms365-week__col,
+html[data-theme="dark"] .ms365-month__head,
+html[data-theme="dark"] .ms365-month__cell,
+html[data-theme="dark"] .ms365-agenda__row {
+    border-color: var(--hairline);
+}
+
+html[data-theme="dark"] .ms365-month__cell.is-out {
+    background: var(--surface-muted);
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .ms365-week__hourlabel,
+html[data-theme="dark"] .ms365-week__more,
+html[data-theme="dark"] .ms365-month__more,
+html[data-theme="dark"] .ms365-agenda__heading,
+html[data-theme="dark"] .ms365-agenda__source,
+html[data-theme="dark"] .ms365-group-picker__head span,
+html[data-theme="dark"] .ms365-group-picker__opt small {
+    color: var(--muted);
+}
+
+html[data-theme="dark"] .ms365-week__allday-ev,
+html[data-theme="dark"] .ms365-week__event,
+html[data-theme="dark"] .ms365-month__ev,
+html[data-theme="dark"] .ms365-agenda__row {
+    color: var(--heading);
+}

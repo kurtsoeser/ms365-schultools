@@ -78,7 +78,7 @@ describe('Eine globale Menüleiste', () => {
         expect(auth).not.toContain('ms365AuthCtxTenant');
         expect(auth).not.toContain('ms365AuthTenantCopyBtn');
         expect(auth).toContain('Dunkles Design');
-        expect(auth).toContain("data-ms365-auth-menu-v', '13'");
+        expect(auth).toContain("data-ms365-auth-menu-v', '14'");
         expect(auth).toContain('ms365AuthCtxDomain');
         expect(auth).toContain('Schuljahr');
         expect(auth).toContain('Domain');
@@ -90,7 +90,7 @@ describe('Eine globale Menüleiste', () => {
         expect(auth).not.toContain('ms365-auth-btn--icon');
         expect(header).toContain('<input type="search"');
         expect(header).toContain('id="dashSearch"');
-        expect(header).not.toContain('dash-compact-header__search-dash-link');
+        expect(header).toContain('dash-compact-header__search-dash-link');
         expect(headerActions).toContain('auth.parentElement !== container');
         expect(headerActions).toContain('container.appendChild(auth)');
 
@@ -135,5 +135,34 @@ describe('Eine globale Menüleiste', () => {
         expect(quickSearch).toContain('ensureCatalogEntries');
         expect(quickSearch).toContain("fetch(resolveAppRootHref('index.html')");
         expect(quickSearch).toContain('resolveEntryHref');
+    });
+
+    it('hält Kontext kompakt und Kalender Dark Mode token-basiert', () => {
+        const auth = read('src/shared/msal-auth-ui.js');
+        const appRole = read('src/shared/app-role-chrome.js');
+        const shellBoot = read('src/shared/app-shell-boot.js');
+        const portalShell = read('src/shared/portal-workspace-shell.js');
+        const toolChrome = read('src/shared/app-tool-chrome.js');
+        const calendar = read('src/shared/ms365-calendar-shell.css');
+        const calendarTool = read('src/tools/termine-hub/termine-hub.css');
+
+        expect(auth).toContain('ms365AuthItAccessSection');
+        expect(auth).toContain('ms365AuthPersonaSection');
+        expect(auth).toContain('ms365AuthPreviewStateSection');
+        expect(appRole).not.toContain("actions.insertBefore(chip");
+        expect(appRole).not.toContain("chip.textContent = label");
+        expect(shellBoot).not.toContain('ensureWorkspaceContextStatus');
+        expect(portalShell).not.toContain('portalWorkspaceContext');
+        expect(toolChrome).toContain("document.querySelectorAll('.tool-workspace-context')");
+        expect(toolChrome).toContain('ensureToolPairLink');
+
+        expect(calendar).not.toContain('var()');
+        expect(calendar).not.toContain('\n    (--on-brand);');
+        expect(calendar).not.toContain('#f1f5f9');
+        expect(calendar).not.toContain('#f8fafc');
+        expect(calendar).toContain('html[data-theme="dark"]');
+        expect(calendar).toContain('--surface-muted');
+        expect(calendarTool).not.toContain('var()');
+        expect(calendarTool).toContain('html[data-theme="dark"]');
     });
 });

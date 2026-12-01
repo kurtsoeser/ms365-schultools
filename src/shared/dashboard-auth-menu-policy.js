@@ -16,6 +16,7 @@ import {
 import {
     openPortalApplication,
     openItSetup,
+    exitStudentPreview,
     resolveItSetupHrefForAppHref,
     resolvePortalSwitchTarget
 } from './portal-app-link.js';
@@ -82,10 +83,13 @@ export function syncAuthMenuPersonaStatus(personas) {
     const section = document.getElementById('ms365AuthPersonaSection');
     const valueEl = document.getElementById('ms365AuthPersonaValue');
     const hintEl = document.getElementById('ms365AuthPersonaHint');
+    const itSection = document.getElementById('ms365AuthItAccessSection');
+    const itValue = document.getElementById('ms365AuthItAccessValue');
     if (!section || !valueEl) return;
 
     const loggedIn = !!(personas && personas.loggedIn);
     section.hidden = !loggedIn;
+    if (itSection) itSection.hidden = true;
     if (!loggedIn) {
         valueEl.textContent = '–';
         if (hintEl) {
@@ -95,7 +99,14 @@ export function syncAuthMenuPersonaStatus(personas) {
         return;
     }
 
-    const label = primaryPersonaLabel(personas) || '–';
+    let label = '–';
+    try {
+        const appRole = window.__ms365AppRoleLast;
+        label = String((appRole && appRole.roleLabel) || '').trim();
+    } catch {
+        label = '';
+    }
+    if (!label) label = primaryPersonaLabel(personas) || '–';
     valueEl.textContent = label;
     // Hinweise bleiben aus – Kontomenü soll ohne Scroll kompakt bleiben.
     if (hintEl) {
@@ -103,6 +114,27 @@ export function syncAuthMenuPersonaStatus(personas) {
         hintEl.textContent = '';
         const tip = primaryPersonaHint(personas);
         if (tip) valueEl.title = tip;
+    }
+
+    const itAccess = !!(
+        personas &&
+        (personas.isIt ||
+            personas.designatedSchoolIt ||
+            personas.globalAdmin ||
+            personas.operator)
+    );
+    valueEl.dataset.itAccess = itAccess ? '1' : '0';
+    valueEl.dataset.personaLabel = label;
+
+    if (itSection && itValue) {
+        itSection.hidden = !itAccess;
+        if (itAccess) {
+            if (personas.globalAdmin) itValue.textContent = 'Globaler Administrator';
+            else if (personas.operator) itValue.textContent = 'Betreiber';
+            else if (personas.designatedSchoolIt) itValue.textContent = 'Schul-IT';
+            else if (personas.isIt) itValue.textContent = 'Schul-IT';
+            else itValue.textContent = 'Aktiv';
+        }
     }
 }
 
@@ -137,9 +169,20 @@ export function syncAuthMenuDashViewSection(personas, layoutMode) {
         hint.textContent = '';
     }
 
+    const previewSection = document.getElementById('ms365AuthPreviewStateSection');
+    if (previewSection) previewSection.hidden = mode !== 'preview-schueler';
+    const previewExit = document.getElementById('ms365AuthPreviewExitBtn');
+    if (previewExit && previewExit.dataset.bound !== '1') {
+        previewExit.dataset.bound = '1';
+        previewExit.addEventListener('click', function (event) {
+            event.preventDefault();
+            exitStudentPreview();
+        });
+    }
+
     const label = document.getElementById('ms365AuthDashViewLabel');
     if (label && show) {
-        label.textContent = 'Bereich';
+        label.textContent = 'Arbeitsmodus';
     }
 
     const trigger = document.getElementById('ms365AuthBadge');
@@ -390,6 +433,9 @@ export function bootAuthMenuAudiencePolicy() {
     });
     // Nach License/Operator-Nachzug: Bereich Portal/IT erneut einblenden
     window.addEventListener('ms365-license-changed', () => {
+        refreshAuthMenuAudiencePolicy();
+    });
+    window.addEventListener('ms365-app-role-updated', () => {
         refreshAuthMenuAudiencePolicy();
     });
 }

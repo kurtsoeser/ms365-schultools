@@ -174,17 +174,23 @@ body.app-shell-chrome .container.page-card {
 .dash-compact-header__actions .ms365-header-shell-switch__btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 0;
     border: 0;
     border-radius: 0;
     background: #fff;
     color: #1e2440;
     font-size: 0.78rem;
     font-weight: 800;
-    padding: 7px 12px;
+    width: 44px;
+    padding: 7px;
     min-height: 44px;
     cursor: pointer;
     line-height: 1;
+}
+
+.dash-compact-header__actions .ms365-header-shell-switch__label {
+    display: none;
 }
 
 .dash-compact-header__actions .ms365-header-shell-switch__btn + .ms365-header-shell-switch__btn {
@@ -242,11 +248,9 @@ html[data-theme='dark'] .dash-compact-header__actions .ms365-header-shell-switch
 }
 
 @media (max-width: 720px) {
-    .dash-compact-header__actions .ms365-header-shell-switch__label {
-        display: none;
-    }
     .dash-compact-header__actions .ms365-header-shell-switch__btn {
-        padding: 7px 10px;
+        width: 40px;
+        padding: 7px;
     }
 }
 
@@ -680,21 +684,4 @@ body.app-shell-chrome:has(#ms365HeaderSchulregister) .app-tool-subheader .toolba
 
 .dash-compact-header__actions .ms365-backup-panel__status--warn {
     color: #9a3412;
-}
-
-.ms365-app-role-chip {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    height: 28px;
-    padding: 0 12px;
-    margin-right: 10px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 650;
-    line-height: 1;
-    white-space: nowrap;
-    background: color-mix(in srgb, var(--brand1, #5b4bdb) 16%, #fff);
-    color: var(--brand1, #3a2f9a);
-    border: 1px solid color-mix(in srgb, var(--brand1, #5b4bdb) 38%, #fff);
 }

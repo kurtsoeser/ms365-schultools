@@ -22,7 +22,7 @@
 
 .th-link-card span {
     font-size: 0.85rem;
-    color: var();
+    color: var(--muted);
 }
 
 .th-link-grid {
@@ -45,8 +45,8 @@
 .th-source-pill--lehrer,
 .th-source-pill--me,
 .th-source-pill--schueler {
-    background: #eef1f4;
-    color: #334155;
+    background: var(--surface-muted);
+    color: var(--heading);
     border-radius: 4px;
     font-weight: 500;
 }
@@ -71,9 +71,9 @@
     margin: 0 0 12px;
     padding: 10px 12px;
     border-radius: 6px;
-    background: #fbf7f0;
-    border: 1px solid #ead9b8;
-    color: #6b5424;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    color: var(--heading);
     font-size: 0.88rem;
 }
 
@@ -93,7 +93,7 @@
 
 .th-check span {
     font-weight: 400;
-    color: var();
+    color: var(--muted);
     font-size: 0.88rem;
 }
 
@@ -208,9 +208,9 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    background: var();
+    background: var(--th-ev-bg, var(--surface-muted));
     border-bottom: 1px solid var(--border, var(--hairline));
-    border-left: 4px solid var();
+    border-left: 4px solid var(--th-ev, var(--brand1));
 }
 
 .th-drawer__when {
@@ -223,7 +223,7 @@
 
 .th-drawer__when i {
     margin-top: 2px;
-    color: var();
+    color: var(--th-ev, var(--brand1));
 }
 
 .th-drawer__body {
@@ -241,7 +241,7 @@
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var();
+    color: var(--muted);
 }
 
 .th-drawer__section p {
@@ -252,7 +252,7 @@
 .th-drawer__more {
     margin-top: 8px;
     padding-top: 12px;
-    border-top: 1px solid var();
+    border-top: 1px solid var(--border, var(--hairline));
 }
 
 .th-drawer__foot {
@@ -308,7 +308,7 @@
 }
 
 .th-target__hint {
-    color: var();
+    color: var(--muted);
     font-weight: 400;
     font-size: 0.86rem;
 }
@@ -371,7 +371,7 @@
 }
 
 .th-absence__row span {
-    color: var();
+    color: var(--muted);
     font-size: 0.86rem;
 }
 
@@ -387,7 +387,7 @@
     border-radius: 8px;
     padding: 12px 14px;
     margin: 0 0 12px;
-    border-left: 4px solid var();
+    border-left: 4px solid var(--th-ev);
     background: var(--card, var(--card));
 }
 
@@ -420,7 +420,7 @@
 }
 
 .th-source-card__top span {
-    color: var();
+    color: var(--muted);
     font-size: 0.84rem;
 }
 
@@ -434,7 +434,7 @@
 
 .th-source-card__msg {
     font-size: 0.82rem;
-    color: var();
+    color: var(--muted);
 }
 
 .th-switch {
@@ -447,7 +447,7 @@
 }
 
 .th-switch__text {
-    color: var();
+    color: var(--muted);
     font-weight: 550;
 }
 
@@ -471,8 +471,8 @@
 }
 
 .th-status--muted {
-    background: #f1f5f9;
-    color: #64748b;
+    background: var(--surface-muted);
+    color: var(--muted);
 }
 
 .th-errors__label {
@@ -482,4 +482,39 @@
 
 .th-layer__count {
     display: none;
+}
+
+html[data-theme="dark"] .th-link-card,
+html[data-theme="dark"] .th-absence__row,
+html[data-theme="dark"] .th-source-card,
+html[data-theme="dark"] .th-drawer,
+html[data-theme="dark"] .th-drawer__core {
+    background: var(--card);
+    color: var(--heading);
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .th-source-pill--schul,
+html[data-theme="dark"] .th-source-pill--lehrer,
+html[data-theme="dark"] .th-source-pill--me,
+html[data-theme="dark"] .th-source-pill--schueler,
+html[data-theme="dark"] .th-status--muted {
+    background: var(--surface-muted);
+    color: var(--heading);
+}
+
+html[data-theme="dark"] .th-status--ok {
+    color: var(--status-ok);
+}
+
+html[data-theme="dark"] .th-status--bad,
+html[data-theme="dark"] .th-btn-danger {
+    color: var(--status-danger) !important;
+    border-color: color-mix(in srgb, var(--status-danger) 35%, var(--border)) !important;
+}
+
+html[data-theme="dark"] .th-errors {
+    background: var(--surface-muted);
+    color: var(--heading);
+    border-color: var(--border);
 }

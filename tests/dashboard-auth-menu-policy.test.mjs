@@ -272,7 +272,7 @@ describe('Kontomenü v11 / Header Portal-IT-Chip', () => {
 
     it('Auth-Menü-Markup v11 enthält Dunkles Design und keine Tenant-ID mehr', () => {
         const auth = readFileSync(join(projectRoot, 'src/shared/msal-auth-ui.js'), 'utf8');
-        expect(auth).toContain("data-ms365-auth-menu-v', '13'");
+        expect(auth).toContain("data-ms365-auth-menu-v', '14'");
         expect(auth).toContain('Dunkles Design');
         expect(auth).not.toContain('ms365AuthCtxTenant');
         expect(auth).not.toContain('schoolYearAddBtn');

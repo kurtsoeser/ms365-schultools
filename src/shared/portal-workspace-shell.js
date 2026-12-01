@@ -151,7 +151,7 @@ function intranetLinkNeedsRebuild(rail) {
 
 function hideDashboardBackLinks() {
     document.querySelectorAll('a[href]').forEach(function (a) {
-        if (a.closest('.portal-workspace-shell__context, .portal-workspace-shell__rail')) return;
+        if (a.closest('.portal-workspace-shell__rail')) return;
         const href = String(a.getAttribute('href') || '').replace(/\\/g, '/');
         if (!/(?:^|\/)index\.html(?:\?|#|$)/i.test(href) && !/\.\.\/index\.html/i.test(href)) return;
         const label = String(a.textContent || '')
@@ -176,13 +176,11 @@ function restoreDashboardBackLinks() {
 export function unmountPortalWorkspaceShell() {
     if (typeof document === 'undefined' || !document.body) return false;
     const rail = document.getElementById('portalWorkspaceRail');
-    const context = document.getElementById('portalWorkspaceContext');
     unmountWorkspaceNavigationDrawer(rail);
     if (rail) rail.remove();
-    if (context) context.remove();
     document.body.classList.remove('portal-workspace-shell');
     restoreDashboardBackLinks();
-    return !!(rail || context);
+    return !!rail;
 }
 
 /**
@@ -294,44 +292,6 @@ function appendGroup(nav, node, isActive, inTools, loc) {
     nav.appendChild(block);
 }
 
-function buildContextBar(loc, inTools) {
-    const bar = document.createElement('nav');
-    bar.id = 'portalWorkspaceContext';
-    bar.className = 'portal-workspace-shell__context';
-    bar.setAttribute('aria-label', 'Portal-Pfad');
-
-    const back = document.createElement('a');
-    back.className = 'portal-workspace-shell__back';
-    back.href = indexHref(inTools);
-    const sectionLabel = (loc.section && loc.section.label) || 'Portal';
-    back.setAttribute('aria-label', 'Zurück zur Übersicht ' + sectionLabel);
-    const backIcon = document.createElement('i');
-    backIcon.className = 'bi bi-arrow-left';
-    backIcon.setAttribute('aria-hidden', 'true');
-    const backText = document.createElement('span');
-    backText.textContent = sectionLabel;
-    back.appendChild(backIcon);
-    back.appendChild(backText);
-    back.addEventListener('click', function () {
-        rememberPortalSection(loc.section && loc.section.id);
-    });
-
-    const sep = document.createElement('span');
-    sep.className = 'portal-workspace-shell__sep';
-    sep.setAttribute('aria-hidden', 'true');
-    sep.textContent = '/';
-
-    const current = document.createElement('span');
-    current.className = 'portal-workspace-shell__current';
-    current.setAttribute('aria-current', 'page');
-    current.textContent = (loc.tool && loc.tool.label) || '';
-
-    bar.appendChild(back);
-    bar.appendChild(sep);
-    bar.appendChild(current);
-    return bar;
-}
-
 /**
  * @returns {boolean}
  */
@@ -390,15 +350,12 @@ export function mountPortalWorkspaceShell() {
         appendGroup(nav, node, isActive, inTools, picked.loc);
     });
 
-    const context = buildContextBar(picked.loc, inTools);
     const header = container.querySelector(':scope > .header');
     if (header && header.parentElement === container) {
         const after = header.nextSibling;
         container.insertBefore(rail, after);
-        container.insertBefore(context, rail.nextSibling);
     } else {
         container.insertBefore(rail, container.firstChild);
-        container.insertBefore(context, rail.nextSibling);
     }
 
     document.body.classList.add('portal-workspace-shell', 'app-shell-chrome');
