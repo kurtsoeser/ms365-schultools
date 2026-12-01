@@ -6,9 +6,10 @@
     <script src="../access-config.js"></script>
     <script src="../src/shared/pin-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../assets/schooltool-teal.png">
     <meta name="ms365-graph-client-id" content="e1d877c3-004c-4040-8c3b-81a59e0c7050">
     <meta name="ms365-graph-it-client-id" content="a1f27f94-78c2-4503-9603-192c86924842">
-    <title>MS365-Schul-Tools – Elternsprechtag (Bookings)</title>
+    <title>MS365-Schul-Tools – Elternsprechtag Setup</title>
     <link rel="stylesheet" href="../app.css?v=28">
     <link rel="stylesheet" href="../src/shared/design-tokens.css?v=2">
     <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=10">
@@ -18,6 +19,53 @@
     <link rel="stylesheet" href="../src/shared/system-admin-shell.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
+        .es-page .header.app-tool-subheader {
+            min-height: 54px;
+            padding-block: 8px 6px;
+        }
+        .es-page .header.app-tool-subheader > p:not(.header-help-row) {
+            display: none;
+        }
+        .es-page .header.app-tool-subheader .toolbar {
+            margin-top: 0;
+        }
+        .es-page .header-tool-indicator {
+            max-width: 48rem;
+        }
+        @media (max-width: 820px) {
+            .es-page .header.app-tool-subheader {
+                min-height: 48px;
+            }
+            .es-page .header-tool-indicator {
+                max-width: 100%;
+            }
+            .es-page .header-tool-indicator__name {
+                white-space: normal;
+            }
+        }
+        .es-permission-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .es-permission-grid > .tm-panel {
+            min-width: 0;
+        }
+        @media (max-width: 820px) {
+            .es-permission-grid { grid-template-columns: 1fr; }
+        }
+        .es-admin-split {
+            display: grid;
+            grid-template-columns: minmax(14rem, 0.72fr) minmax(18rem, 1.28fr);
+            gap: 12px;
+            align-items: start;
+        }
+        .es-admin-split > .tm-panel {
+            min-width: 0;
+        }
+        @media (max-width: 820px) {
+            .es-admin-split { grid-template-columns: 1fr; }
+        }
         .es-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -96,9 +144,8 @@ button.btn-success {
             <h1>MS365-Schul-Tools</h1>
             <div class="header-tool-indicator" aria-label="Aktuelles Werkzeug">
                 <span class="header-tool-indicator__label">Werkzeug:</span>
-                <span class="header-tool-indicator__name"><i class="bi bi-calendar2-heart"></i>Elternsprechtag (Bookings)</span>
+                <span class="header-tool-indicator__name"><i class="bi bi-calendar2-heart"></i>Elternsprechtag Setup</span>
             </div>
-            <p>Grundanlage für den Elternsprechtag in Microsoft Bookings: eine Buchungsumgebung, <strong>ein neuer Dienst pro Sprechtag</strong>, alle Lehrkräfte als Mitarbeiter – Eltern wählen die Lehrkraft auf der Buchungsseite. Tag und Zeitfenster hier setzen; Feinschliff (Fragen, Branding, einzelne Lehrerzeiten) danach im Bookings-Portal.</p>
             <p class="header-help-row"><a href="../hilfe.html#tool-elternsprechtag-bookings" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
             <div id="ms365AuthWidget" class="header-auth-slot"></div>
             <div class="toolbar">
@@ -111,7 +158,6 @@ button.btn-success {
         <div class="content">
             <section class="es-hero" aria-label="Stand">
                 <h1 class="fb-greet">Elternsprechtag (Bookings)</h1>
-                <p class="fb-sub">Buchungsumgebung, Sprechtags-Dienst und Lehrkräfte – danach Feinschliff im Bookings-Portal.</p>
             </section>
 
             <div class="pw-msg" role="note" aria-label="Status">
@@ -129,12 +175,28 @@ button.btn-success {
                         <p>Buchungsumgebung in Microsoft Bookings – neu anlegen oder eine bestehende nutzen.</p>
                     </div>
                 </header>
+                    <section class="tm-panel" aria-labelledby="es-permission-admin">
+                        <h4 id="es-permission-admin" style="margin:0 0 6px;">Vollzugriff</h4>
+                        <p class="muted" style="margin:0;">Direktion, IT, Sekretariat</p>
+                        <p style="margin:8px 0 0;font-size:.85em;">SharePoint: Full Control</p>
+                    </section>
+                    <section class="tm-panel" aria-labelledby="es-permission-read">
+                        <h4 id="es-permission-read" style="margin:0 0 6px;">Lesende Rechte</h4>
+                        <p class="muted" style="margin:0;">Begrenzte Auswertungs-/Lehrkraftgruppe</p>
+                        <p style="margin:8px 0 0;font-size:.85em;">SharePoint: Read</p>
+                    </section>
+                    <section class="tm-panel" aria-labelledby="es-permission-own">
+                        <h4 id="es-permission-own" style="margin:0 0 6px;">Eigene Zeilen</h4>
+                        <p class="muted" style="margin:0;">Lehrkraft sieht nur eigene Termine</p>
+                        <p style="margin:8px 0 0;font-size:.85em;">Item-Level Read/Write über E-Mail</p>
+                    </section>
+                </div>
                 <div class="es-grid">
                     <div class="tm-field">
                         <label for="esBizMode">Modus</label>
                         <select id="esBizMode">
+                            <option value="existing">Bestehende Umgebung einlesen</option>
                             <option value="new">Neue Umgebung anlegen</option>
-                            <option value="existing">Bestehende Umgebung nutzen</option>
                         </select>
                     </div>
                     <div class="tm-field" id="esBizNewRow">
@@ -156,6 +218,10 @@ button.btn-success {
                             <input type="text" id="esBizIdManual" placeholder="z. B. Elternsprechtag@schule.onmicrosoft.com" style="flex:1;min-width:220px;" spellcheck="false" autocomplete="off">
                             <button type="button" class="fb-btn fb-btn--ghost" id="esBtnVerifyBiz"><i class="bi bi-check2-circle"></i>Prüfen</button>
                         </div>
+                        <div class="pw-msg" id="esBusinessImportStatus" role="status" style="display:none;margin-top:10px;">
+                            <p class="pw-msg__title" id="esBusinessImportStatusTitle">Umgebung eingelesen</p>
+                            <p class="pw-msg__meta" id="esBusinessImportStatusText" style="margin:0;"></p>
+                        </div>
                         <div class="pw-msg" role="note" style="margin-top:10px;">
                             <p class="pw-msg__title">Hinweis zur Suche</p>
                             <p class="pw-msg__meta" style="margin:0;">Die komplette Liste liefert Graph oft mit <code>UnknownError</code>. Besser: Suchbegriff oder die Bookings-Adresse aus dem Portal (Geschäftsinformationen / Kalender-Mail).</p>
@@ -169,7 +235,7 @@ button.btn-success {
                     <span class="ms-sys-card__step">3</span>
                     <div>
                         <h3>Kalender</h3>
-                        <p>Ein Zeitfenster für den Sprechtag; Slotlänge für den gemeinsamen Dienst.</p>
+                        <p>Bestehendes Bookings-Dienstfenster einlesen. Eigene Änderungen nur für einen neuen Dienst.</p>
                     </div>
                 </header>
                 <div class="es-grid">
@@ -193,7 +259,33 @@ button.btn-success {
                         <label for="esDuration">Slotlänge (Minuten)</label>
                         <input type="number" id="esDuration" min="5" max="120" step="5" value="10">
                     </div>
-                    <div class="tm-field">
+                    <div class="tm-field" id="esServiceModeRow" hidden>
+                        <label for="esServiceMode">Dienst wählen</label>
+                        <select id="esServiceMode">
+                            <option value="existing">Bestehenden Dienst übernehmen</option>
+                            <option value="new">Neuen Dienst anlegen</option>
+                        </select>
+                    </div>
+                    <div class="tm-field" id="esExistingServiceRow" hidden>
+                        <label for="esServiceExisting">Bestehender Dienst</label>
+                        <select id="esServiceExisting">
+                            <option value="">— Business zuerst prüfen —</option>
+                        </select>
+                        <div class="pw-msg" id="esServiceImportStatus" role="status" style="display:none;margin-top:8px;">
+                            <p class="pw-msg__title">Dienste eingelesen</p>
+                            <p class="pw-msg__meta" id="esServiceImportStatusText" style="margin:0;"></p>
+                        </div>
+                    </div>
+                    <div class="pw-msg" id="esExistingServiceSummary" role="note" style="display:none;margin-top:12px;">
+                        <p class="pw-msg__title">Eingelesene bestehende Konfiguration</p>
+                        <p class="pw-msg__meta" id="esExistingServiceSummaryText" style="margin:0;"></p>
+                        <p class="pw-msg__meta" id="esExistingServiceCompleteness" style="margin:6px 0 0;"></p>
+                    </div>
+                    <label class="checkbox-label" id="esNewServiceConfirmRow" style="display:none;gap:8px;margin:12px 0 0;align-items:flex-start;">
+                        <input type="checkbox" id="esNewServiceConfirmed">
+                        <span>Ich bestätige ausdrücklich, dass ein neuer Dienst in der bestehenden Umgebung angelegt werden darf.</span>
+                    </label>
+                    <div class="tm-field" id="esNewServiceNameRow">
                         <label for="esServiceName">Name des neuen Dienstes</label>
                         <input type="text" id="esServiceName" value="" maxlength="200" spellcheck="false" placeholder="Termin Elternsprechtag 2026">
                     </div>
@@ -202,9 +294,9 @@ button.btn-success {
                         <input type="text" id="esTimeZone" value="Europe/Vienna" spellcheck="false">
                     </div>
                 </div>
-                <div class="pw-msg" role="note" style="margin-top:12px;">
-                    <p class="pw-msg__title">Ein Tag, neuer Dienst</p>
-                    <p class="pw-msg__meta" style="margin:0;">Der Dienst ist nur an diesem <strong>einen Kalendertag</strong> buchbar. Bei einer <strong>bestehenden Buchungsseite</strong> wird immer ein <strong>neuer Dienst</strong> angelegt (wie „Termin Elternsprechtag 2025“) – ältere Dienste bleiben erhalten.</p>
+                <div class="pw-msg" id="esCalendarModeNote" role="note" style="margin-top:12px;">
+                    <p class="pw-msg__title" id="esCalendarModeTitle">Bestehender Dienst wird eingelesen</p>
+                    <p class="pw-msg__meta" id="esCalendarModeText" style="margin:0;">Bestehende Daten werden read-only eingelesen. Nichts wird überschrieben. Nur ein explizit bestätigter neuer Dienst darf angelegt werden.</p>
                 </div>
                 <label class="checkbox-label" style="display:flex;gap:8px;margin:12px 0 0;align-items:flex-start;">
                     <input type="checkbox" id="esPublish" checked>
@@ -220,6 +312,50 @@ button.btn-success {
                         <p>Lehrkräfte aus den Stammdaten werden Mitarbeiter der Buchungsumgebung. Nur Einträge mit Schul-E-Mail.</p>
                     </div>
                 </header>
+                <div class="ms-sys-health" role="status">
+                    <span class="ms-sys-status ms-sys-status--warn"><span class="ms-sys-status__dot" aria-hidden="true"></span>Vollzugriff: nicht geprüft</span>
+                    <span class="ms-sys-status ms-sys-status--warn"><span class="ms-sys-status__dot" aria-hidden="true"></span>Lesende Rechte: nicht geprüft</span>
+                    <span class="ms-sys-status ms-sys-status--warn"><span class="ms-sys-status__dot" aria-hidden="true"></span>Eigene Zeilen: nicht geprüft</span>
+                </div>
+                <div class="es-permission-grid" style="margin:12px 0;">
+                    <section class="tm-panel" aria-labelledby="es-permission-admin">
+                        <h4 id="es-permission-admin" style="margin:0 0 6px;">Vollzugriff</h4>
+                        <p class="muted" style="margin:0;">Direktion, IT, Sekretariat</p>
+                        <p style="margin:8px 0 0;font-size:.85em;">SharePoint: Full Control</p>
+                    </section>
+                    <section class="tm-panel" aria-labelledby="es-permission-read">
+                        <h4 id="es-permission-read" style="margin:0 0 6px;">Lesende Rechte</h4>
+                        <p class="muted" style="margin:0;">Begrenzte Auswertung / Gesamtübersicht</p>
+                        <p style="margin:8px 0 0;font-size:.85em;">SharePoint: Read</p>
+                    </section>
+                    <section class="tm-panel" aria-labelledby="es-permission-own">
+                        <h4 id="es-permission-own" style="margin:0 0 6px;">Eigene Zeilen</h4>
+                        <p class="muted" style="margin:0;">Lehrkraft sieht nur eigene Termine</p>
+                        <p style="margin:8px 0 0;font-size:.85em;">Lehrkraft-Mail = Listenfeld</p>
+                    </section>
+                </div>
+                <div class="es-grid">
+                    <div class="tm-field">
+                        <label for="esPermAdmin">Vollzugriff (Gruppen oder Personen, eine pro Zeile)</label>
+                        <textarea id="esPermAdmin" rows="4" spellcheck="false" placeholder="Direktion&#10;Sekretariat&#10;it@schule.at"></textarea>
+                    </div>
+                    <div class="tm-field">
+                        <label for="esPermRead">Lesende Rechte (Gruppen oder Personen, eine pro Zeile)</label>
+                        <textarea id="esPermRead" rows="4" spellcheck="false" placeholder="Lehrergruppe&#10;leitung@schule.at"></textarea>
+                    </div>
+                    <div class="tm-field">
+                        <label for="esPermOwn">Eigene Zeilen (optional Lehrkräfte, eine pro Zeile)</label>
+                        <textarea id="esPermOwn" rows="4" spellcheck="false" placeholder="lehrkraft@schule.at"></textarea>
+                    </div>
+                </div>
+                <label class="checkbox-label" style="display:flex;gap:8px;margin:12px 0 0;align-items:flex-start;">
+                    <input type="checkbox" id="esPermOwnItemLevel" checked>
+                    <span>Nur eigene Zeilen für Lehrkräfte auf Listenebene erzwingen</span>
+                </label>
+                <div class="tm-actions" style="margin-top:12px;">
+                    <button type="button" class="fb-btn fb-btn--ghost" id="esPermSave"><i class="bi bi-save"></i>Konfiguration speichern</button>
+                    <button type="button" class="fb-btn" id="esPermApply" disabled><i class="bi bi-shield-check"></i>SharePoint-Rechte anwenden</button>
+                </div>
                 <div class="tm-actions" style="margin-bottom:10px;">
                     <button type="button" class="fb-btn fb-btn--ghost" id="esBtnReloadTeachers"><i class="bi bi-arrow-clockwise"></i>Neu einlesen</button>
                     <button type="button" class="fb-btn fb-btn--ghost" id="esBtnSelectAll">Alle</button>
@@ -245,7 +381,7 @@ button.btn-success {
                     <span class="ms-sys-card__step">4</span>
                     <div>
                         <h3>Wartung</h3>
-                        <p>Stammdaten, Bookings-Portal und Hilfe. Die Grundanlage startest du darunter.</p>
+                        <p>Die Wartung führt nur externe Einstellungen und Nacharbeit aus. Die Buchungsdaten werden hier nicht still geändert oder gelöscht.</p>
                     </div>
                 </header>
                 <div class="ms-sys-links">
@@ -253,6 +389,73 @@ button.btn-success {
                     <a class="fb-btn fb-btn--ghost" href="https://bookings.cloud.microsoft/bookings/homepage" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Bookings</a>
                     <a class="fb-btn fb-btn--ghost" href="../hilfe.html#tool-elternsprechtag-bookings"><i class="bi bi-life-preserver"></i>Hilfe</a>
                 </div>
+                <div class="pw-msg" role="note" style="margin-top:12px;">
+                    <p class="pw-msg__title">Optionaler SharePoint-Spiegel</p>
+                    <p class="pw-msg__meta" style="margin:0;">Erst prüfen oder anlegen, wenn Elternsprechtag-Termine auch in SharePoint sichtbar sein sollen. Bookings bleibt die Datenquelle.</p>
+                </div>
+                <div class="es-admin-split" style="margin-top:14px;">
+                    <section class="tm-panel" aria-labelledby="es-list-heading">
+                        <div class="tm-panel__head">
+                            <div>
+                                <h3 id="es-list-heading">SharePoint-Liste</h3>
+                                <p>Liste prüfen, anlegen und direkt öffnen.</p>
+                            </div>
+                        </div>
+                        <div class="tm-actions" style="margin-top:10px;">
+                            <button type="button" class="fb-btn fb-btn--ghost" id="esBtnListCheck"><i class="bi bi-list-check"></i>Liste prüfen / anlegen</button>
+                            <a class="fb-btn fb-btn--ghost" id="esListOpenLink" href="#" target="_blank" rel="noopener" hidden><i class="bi bi-box-arrow-up-right"></i>Liste öffnen</a>
+                        </div>
+                    </section>
+                    <section class="tm-panel" aria-labelledby="es-preview-heading">
+                        <div class="tm-panel__head">
+                            <div>
+                                <h3 id="es-preview-heading">Buchungen prüfen und Vorschau</h3>
+                                <p>Die Vorschau schreibt nichts. Erst nach Prüfung und ausdrücklicher Bestätigung werden gefundene Buchungen optional übernommen.</p>
+                            </div>
+                        </div>
+                    <div id="esSummary" class="tm-log" style="min-height:48px;margin-bottom:12px;"></div>
+                    <div class="tm-actions">
+                        <button type="button" class="fb-btn" id="esBtnRun"><i class="bi bi-eye"></i>Buchungsdaten einlesen</button>
+                    </div>
+                    <div id="esResultCard" class="es-result" hidden>
+                        <h4 style="margin:0 0 8px;font-size:1.05em;"><i class="bi bi-link-45deg"></i> Buchungsformular</h4>
+                        <p id="esResultHint" class="muted" style="margin:0 0 10px;font-size:0.9em;"></p>
+                        <label for="esPublicUrl" class="muted" style="display:block;font-size:0.85em;margin-bottom:4px;">Öffentlicher Link</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;">
+                            <input type="url" id="esPublicUrl" readonly spellcheck="false" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--input-border, var(--border));border-radius:8px;font:inherit;">
+                            <button type="button" class="fb-btn fb-btn--ghost" id="esBtnCopyUrl" title="Link kopieren"><i class="bi bi-clipboard"></i>Kopieren</button>
+                            <a class="fb-btn" id="esBtnOpenUrl" href="#" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Öffnen</a>
+                        </div>
+                        <p style="margin:10px 0 0;"><a href="https://bookings.cloud.microsoft/bookings/homepage" target="_blank" rel="noopener">Bookings-Portal (Admin)</a></p>
+                    </div>
+                    <div style="margin-top:16px;">
+                        <button type="button" class="fb-btn" id="esBtnSpiegel"><i class="bi bi-search"></i>Buchungen prüfen</button>
+                        <button type="button" class="fb-btn fb-btn--danger" id="esBtnSpiegelApply" hidden><i class="bi bi-cloud-arrow-up"></i>Geprüften Spiegel übernehmen</button>
+                        <div class="pw-msg" role="note" style="margin-top:10px;">
+                            <p class="pw-msg__title">Buchungen auslesen und prüfen</p>
+                            <p class="pw-msg__meta" style="margin:0;">Lädt die Buchungen des gewählten Datums aus Bookings und zeigt Terminzahl, Mitarbeiterzuordnung und mögliche Fehler. Erst nach der Prüfung kann der optionale Spiegel in SharePoint übernommen werden.</p>
+                        </div>
+                        <div id="esSpiegelPreview" class="es-table-wrap" style="display:none;margin-top:12px;max-height:420px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Zeit</th>
+                                        <th>Lehrkraft</th>
+                                        <th>Eltern</th>
+                                        <th>Kind / Klasse</th>
+                                        <th>Hinweis</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="esSpiegelPreviewBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <details class="tm-tech" style="margin-top:14px;" open>
+                        <summary>Protokoll</summary>
+                        <pre id="esLog" class="tm-log" style="margin-top:10px;white-space:pre-wrap;max-height:280px;overflow:auto;"></pre>
+                    </details>
+                    </section>
+                </section>
             </section>
 
             <section class="ms-sys-card ms-sys-card--danger" id="esSysPanel-danger" data-es-sys-panel="danger" hidden>
@@ -266,41 +469,6 @@ button.btn-success {
             </section>
             </div>
 
-            <section class="tm-panel">
-                <div class="tm-panel__head">
-                    <i class="bi bi-4-circle" aria-hidden="true"></i>
-                    <div>
-                        <h3>Ausführen</h3>
-                        <p>Umgebung → Öffnungszeiten → Mitarbeiter → ein Dienst mit Lehrerwahl.</p>
-                    </div>
-                </div>
-                <div id="esSummary" class="tm-log" style="min-height:48px;margin-bottom:12px;"></div>
-                <div class="tm-actions">
-                    <button type="button" class="fb-btn" id="esBtnRun"><i class="bi bi-play-fill"></i>Grundanlage starten</button>
-                </div>
-                <div id="esResultCard" class="es-result" hidden>
-                    <h4 style="margin:0 0 8px;font-size:1.05em;"><i class="bi bi-link-45deg"></i> Buchungsformular</h4>
-                    <p id="esResultHint" class="muted" style="margin:0 0 10px;font-size:0.9em;"></p>
-                    <label for="esPublicUrl" class="muted" style="display:block;font-size:0.85em;margin-bottom:4px;">Öffentlicher Link</label>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;">
-                        <input type="url" id="esPublicUrl" readonly spellcheck="false" style="flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--input-border, var(--border));border-radius:8px;font:inherit;">
-                        <button type="button" class="fb-btn fb-btn--ghost" id="esBtnCopyUrl" title="Link kopieren"><i class="bi bi-clipboard"></i>Kopieren</button>
-                        <a class="fb-btn" id="esBtnOpenUrl" href="#" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Öffnen</a>
-                    </div>
-                    <p style="margin:10px 0 0;"><a href="https://bookings.cloud.microsoft/bookings/homepage" target="_blank" rel="noopener">Bookings-Portal (Admin)</a></p>
-                </div>
-                <div style="margin-top:16px;">
-                    <button type="button" class="fb-btn" id="esBtnSpiegel"><i class="bi bi-cloud-arrow-up"></i>Buchungen übernehmen</button>
-                    <div class="pw-msg" role="note" style="margin-top:10px;">
-                        <p class="pw-msg__title">Spiegel in den Planer</p>
-                        <p class="pw-msg__meta" style="margin:0;">Schreibt die Buchungen dieses Tages in die Liste Elternsprechtag-Termine auf der Planer-Website. Lehrkräfte sehen dort nur die eigene Zeile. Ein erneuter Lauf ersetzt den Tag.</p>
-                    </div>
-                </div>
-                <details class="tm-tech" style="margin-top:14px;" open>
-                    <summary>Protokoll</summary>
-                    <pre id="esLog" class="tm-log" style="margin-top:10px;white-space:pre-wrap;max-height:280px;overflow:auto;"></pre>
-                </details>
-            </section>
         </div>
     </div>
     <script src="../ms365-config.js"></script>

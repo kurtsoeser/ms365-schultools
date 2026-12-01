@@ -174,7 +174,7 @@ export function applyCatalogTabLabels(catalog) {
                 document.body.classList.contains('it-workspace-shell');
             if (itMode) {
                 icon = 'bi-sliders2-vertical';
-                label = 'Einrichten';
+                label = 'Schul-Tools Setup';
             }
         }
         btn.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i>' + label;

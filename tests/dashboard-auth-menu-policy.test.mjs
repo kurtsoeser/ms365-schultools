@@ -10,7 +10,9 @@ import {
     syncHeaderShellSwitch
 } from '../src/shared/dashboard-auth-menu-policy.js';
 import {
-    resolvePortalSwitchTarget
+    resolvePortalSwitchTarget,
+    resolveItSetupHrefForAppHref,
+    setupLabelForAppHref
 } from '../src/shared/portal-app-link.js';
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -211,6 +213,18 @@ describe('Kontomenü v11 / Header Portal-IT-Chip', () => {
             action: 'navigate',
             href: 'tools/freistellung-planer.html'
         });
+        expect(resolveItSetupHrefForAppHref('tools/schulaktivitaeten-planer.html'))
+            .toBe('tools/schulaktivitaeten-setup.html');
+        expect(setupLabelForAppHref('tools/schulaktivitaeten-planer.html'))
+            .toBe('Schulaktivitäten Setup');
+        expect(resolveItSetupHrefForAppHref('tools/lehrer-freistellung-planer.html'))
+            .toBe('tools/lehrer-freistellung-setup.html');
+        expect(setupLabelForAppHref('tools/lehrer-freistellung-planer.html'))
+            .toBe('Lehrer-Freistellungen Setup');
+        expect(resolveItSetupHrefForAppHref('tools/schularbeiten-planer.html'))
+            .toBe('tools/sharepoint-liste-schularbeiten.html');
+        expect(setupLabelForAppHref('tools/schularbeiten-planer.html'))
+            .toBe('Schularbeiten Listen Setup');
         expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/srdp-anmeldung.html').action).toBe('stay');
         expect(resolvePortalSwitchTarget('https://app.ms365.schule/tools/unbekannte-it-einrichtung.html')).toEqual({
             action: 'navigate',

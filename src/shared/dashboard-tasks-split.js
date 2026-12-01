@@ -200,7 +200,7 @@ const NAV_LABELS = {
     dashTaskPersonen: 'Personen',
     dashTaskSchuljahr: 'Schuljahresstart',
     dashTaskIntranet: 'Intranet',
-    dashTaskSchulApps: 'Einrichten',
+    dashTaskSchulApps: 'Schul-Tools Setup',
     dashTaskOrdnung: 'Aufräumen'
 };
 

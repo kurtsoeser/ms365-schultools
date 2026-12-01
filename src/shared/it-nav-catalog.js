@@ -111,15 +111,15 @@ export function itNavCatalog() {
         },
         {
             id: 'dashTaskSchulApps',
-            label: 'Einrichten',
+            label: 'Schul-Tools Setup',
             icon: 'bi bi-window-stack',
             overviewHash: 'schulapps',
             tools: [
                 tool('dashboard-werkzeug-zugriff.html', 'Portal vorbereiten', 'bi bi-sliders2-vertical'),
-                tool('tools/sharepoint-liste-srdp.html', 'sRDP-Liste einrichten', 'bi bi-list-ul'),
-                tool('tools/srdp-mail-setup.html', 'sRDP-Bestätigungsmail', 'bi bi-envelope-check'),
-                tool('tools/playbook-srdp.html', 'Playbook sRDP-Anmeldung', 'bi bi-list-check'),
-                tool('tools/sharepoint-liste-schularbeiten.html', 'Schularbeiten-Listen (IT)', 'bi bi-list-ul'),
+                tool('tools/sharepoint-liste-srdp.html', 'Maturaanmeldung Setup', 'bi bi-list-ul'),
+                tool('tools/srdp-mail-setup.html', 'Maturaanmeldung Mail Setup', 'bi bi-envelope-check'),
+                tool('tools/playbook-srdp.html', 'Maturaanmeldung Playbook', 'bi bi-list-check'),
+                tool('tools/sharepoint-liste-schularbeiten.html', 'Schularbeiten Listen Setup', 'bi bi-list-ul'),
                 tool('tools/schulaktivitaeten-setup.html', 'Schulaktivitäten Setup', 'bi bi-bus-front'),
                 tool('tools/playbook-schulaktivitaeten.html', 'Playbook Schulaktivitäten', 'bi bi-list-check'),
                 tool('tools/freistellung-setup.html', 'Freistellungen Setup', 'bi bi-person-check'),
@@ -127,7 +127,7 @@ export function itNavCatalog() {
                 tool('tools/playbook-freistellungen.html', 'Playbook Freistellungen', 'bi bi-list-check'),
                 tool('tools/playbook-schularbeiten-planer.html', 'Playbook Schularbeiten', 'bi bi-list-check'),
                 tool('tools/playbook-eltern.html', 'Playbook Elternkommunikation', 'bi bi-chat-heart'),
-                tool('tools/elternsprechtag-bookings.html', 'Elternsprechtag (Bookings)', 'bi bi-calendar2-heart'),
+                tool('tools/elternsprechtag-bookings.html', 'Elternsprechtag Setup', 'bi bi-calendar2-heart'),
                 tool('tools/playbook-elternsprechtag.html', 'Playbook Elternsprechtag', 'bi bi-list-check')
             ]
         },

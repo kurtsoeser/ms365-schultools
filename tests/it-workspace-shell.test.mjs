@@ -276,16 +276,16 @@ describe('it-workspace-shell & nav gating', () => {
         expect(app).toBeNull();
         expect(setup).toMatchObject({
             taskId: 'dashTaskSchulApps',
-            areaLabel: 'Einrichten',
-            toolLabel: 'sRDP-Liste einrichten'
+            areaLabel: 'Schul-Tools Setup',
+            toolLabel: 'Maturaanmeldung Setup'
         });
         expect(mail).toMatchObject({
             taskId: 'dashTaskSchulApps',
-            toolLabel: 'sRDP-Bestätigungsmail'
+            toolLabel: 'Maturaanmeldung Mail Setup'
         });
         expect(playbook).toMatchObject({
             taskId: 'dashTaskSchulApps',
-            toolLabel: 'Playbook sRDP-Anmeldung'
+            toolLabel: 'Maturaanmeldung Playbook'
         });
 
         expect(
@@ -324,7 +324,7 @@ describe('it-workspace-shell & nav gating', () => {
             .toContain('data-ms365-open-portal-app="1"');
     });
 
-    it('markiert beim Schulaktivitäten-Setup den Einrichten-Bereich aktiv', () => {
+    it('markiert beim Schulaktivitäten-Setup die Schul-Tools-Setup-Sektion aktiv', () => {
         const tree = itNavCatalog();
         expect(resolveItSetupHrefForAppHref('tools/schulaktivitaeten-planer.html'))
             .toBe('tools/schulaktivitaeten-setup.html');
@@ -342,7 +342,7 @@ describe('it-workspace-shell & nav gating', () => {
         );
         expect(setup).toMatchObject({
             taskId: 'dashTaskSchulApps',
-            areaLabel: 'Einrichten',
+            areaLabel: 'Schul-Tools Setup',
             toolLabel: 'Schulaktivitäten Setup'
         });
     });

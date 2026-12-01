@@ -27,6 +27,10 @@ import {
     syncAuthMenuAudienceUi
 } from './dashboard-auth-menu-policy.js';
 import {
+    openPortalApplication,
+    resolveItSetupHrefForAppHref
+} from './portal-app-link.js';
+import {
     resolveLayoutModeFromPersonas,
     isAppsOnlyLayout,
     catalogViewForLayout,
@@ -886,6 +890,13 @@ function setLayoutMode(mode) {
     if (!itDashboardChrome()) {
         applyDomFilter();
         return;
+    }
+    if (mode === 'full') {
+        const setupHref = resolveItSetupHrefForAppHref(location.pathname);
+        if (setupHref) {
+            openPortalApplication(setupHref);
+            return;
+        }
     }
     if (mode === 'full') writeItPreviewChoice('full');
     else if (mode === 'preview-lehrer') writeItPreviewChoice('preview-lehrer');

@@ -36,6 +36,25 @@ export const IT_APP_SETUP_TARGETS = {
     'tools/krankmeldung.html': 'tools/sharepoint-liste-krankmeldung.html'
 };
 
+/** @type {Record<string, string>} */
+export const IT_APP_SETUP_LABELS = {
+    'tools/srdp-anmeldung.html': 'Maturaanmeldung Setup',
+    'tools/schularbeiten-planer.html': 'Schularbeiten Listen Setup',
+    'tools/freistellung-planer.html': 'Freistellungen Setup',
+    'tools/lehrer-freistellung-planer.html': 'Lehrer-Freistellungen Setup',
+    'tools/schulaktivitaeten-planer.html': 'Schulaktivitäten Setup',
+    'tools/elternsprechtag.html': 'Elternsprechtag Setup',
+    'tools/elternbrief.html': 'Elternbrief Setup',
+    'tools/einsammler.html': 'Einsammler Setup',
+    'tools/krankmeldung.html': 'Krankmeldung Listen Setup'
+};
+
+export function setupLabelForAppHref(href) {
+    const leaf = leafFromHref(href);
+    if (!leaf) return '';
+    return IT_APP_SETUP_LABELS['tools/' + leaf.toLowerCase()] || '';
+}
+
 function leafFromHref(href) {
     try {
         const u = new URL(String(href || ''), typeof location !== 'undefined' ? location.href : 'https://app.ms365.schule/');
