@@ -1068,7 +1068,7 @@ try {
         } catch {
             /* ignore */
         }
-        return 'Lokal-First: Browser-Backup und manuelle IT-Bibliothek. Kein Auto-Abgleich.';
+        return 'Lokal gespeichert: Browser-Backup und IT-Synchronisierung.';
     }
 
     /**

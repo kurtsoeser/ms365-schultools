@@ -1,8 +1,8 @@
-# Stammdaten Lokal-First (Umbau)
+# Stammdaten Lokal-First mit P2-Auto-Sync
 
-**Status:** aktiv (`STAMMDATEN_LOCAL_FIRST = true` in [`src/shared/stammdaten-local-first.js`](../src/shared/stammdaten-local-first.js))  
-**Phase 4:** manuelle IT-Bibliothek freigeschaltet (`STAMMDATEN_IT_MANUAL_BACKUP = true`)  
-**Phase 5:** manueller Intranet-Listen-Export freigeschaltet (`STAMMDATEN_INTRANET_MANUAL_EXPORT = true`)  
+**Status:** P2 aktiv (`STAMMDATEN_LOCAL_FIRST = false`)
+**Phase 4:** IT-Bibliothek und manuelle Aktionen freigeschaltet (`STAMMDATEN_IT_MANUAL_BACKUP = true`)
+**Phase 5:** manueller Intranet-Listen-Export freigeschaltet (`STAMMDATEN_INTRANET_MANUAL_EXPORT = true`)
 **Verwandt:** [schul-struktur-kanon.md](schul-struktur-kanon.md), [stammdaten-v1-sunset.md](stammdaten-v1-sunset.md), **[daten-inventar-landkarte.md](daten-inventar-landkarte.md)** (wo welche Daten liegen)
 
 ## Live-Listen vs. JSON-Backup
@@ -56,10 +56,14 @@ Jeder Speichern-/Import-Pfad schreibt Listen über [`stammdaten-write.js`](../sr
 
 **Semantik:** Listen = Entitäten-Wahrheit; Landkarte = Struktur-/Layout-/M365-Wahrheit. Organigramm-Editoren schreiben Listen nur punktuell zurück (kein voller Reverse-Materializer). Details: [schul-organigramm.md §8.1](schul-organigramm.md), [schul-struktur-kanon.md](schul-struktur-kanon.md).
 
-## Was aus bleibt
+## P2 – Automatisches Speichern
 
-- Auto-Push/Pull SharePoint IT-Bibliothek
-- Konflikt-/Abgleich-Dialoge („Lokal vs. IT prüfen“)
+- Jede lokale Änderung wird sofort als dirty markiert.
+- Nach einer Ruhezeit wird ein vollständiges Browser-Backup erzeugt.
+- Vor dem Push werden Remote-Zeitstempel und Fingerabdruck geprüft.
+- Unterschiedliche lokale und remote Stände werden im Abgleichdialog entschieden.
+- Nach dem Upload wird die SharePoint-Datei nachgeladen und verifiziert.
+- Bei Fehlern bleibt der lokale Stand dirty und sichtbar ausstehend; begrenzte Wiederholungen laufen.
 
 ## Was erlaubt ist
 
@@ -79,11 +83,11 @@ Jeder Speichern-/Import-Pfad schreibt Listen über [`stammdaten-write.js`](../sr
 
 | Flag | Bedeutung |
 |------|-----------|
-| `STAMMDATEN_LOCAL_FIRST` | Auto-Sync gesperrt; kanonisch lokal im Browser |
-| `STAMMDATEN_IT_MANUAL_BACKUP` | Manuelles Einrichten/Sichern/Laden der IT-Bib erlaubt |
+| `STAMMDATEN_LOCAL_FIRST` | `false` = P2-Auto-Sync aktiv; kanonisch lokal im Browser |
+| `STAMMDATEN_IT_MANUAL_BACKUP` | Einrichten sowie bewusste Sichern-/Laden-Aktionen erlaubt |
 | `STAMMDATEN_INTRANET_MANUAL_EXPORT` | Manueller Intranet-Listen-Export (Lehrer, Klassen, …) erlaubt |
 
-Vollständigen Auto-Sync erst freigeben, wenn `STAMMDATEN_LOCAL_FIRST = false`.
+P2-Auto-Sync ist aktiv, solange `STAMMDATEN_LOCAL_FIRST = false`.
 
 ## Entwickler-Hinweise
 

@@ -117,10 +117,10 @@ export function collectRegisterLayerChips() {
             }
             chips.push({
                 icon: spoReady ? 'bi-cloud-check' : 'bi-cloud',
-                label: spoReady ? 'IT-Bibliothek: manuell' : 'IT-Bibliothek: einrichten',
+                label: spoReady ? 'IT-Bibliothek: aktiv' : 'IT-Bibliothek: einrichten',
                 kind: spoReady ? 'ok' : 'warn',
                 title: spoReady
-                    ? 'Manuelles Sichern/Laden in die IT-Sicherungsbibliothek (kein Auto-Abgleich).'
+                    ? 'Lokale Änderungen werden nach kurzer Ruhezeit automatisch mit der IT-Sicherungsbibliothek abgeglichen.'
                     : 'IT-Sicherungsbibliothek noch nicht verknüpft – unter Stammdaten oder Datensicherung einrichten.',
                 href: 'tools/stammdaten-uebergabe.html#setup'
             });
@@ -135,9 +135,9 @@ export function collectRegisterLayerChips() {
         }
         chips.push({
             icon: 'bi-download',
-            label: 'Sicherung: JSON / IT manuell',
+            label: 'Sicherung: JSON / SharePoint',
             kind: 'ok',
-            title: 'Browser-Backup und optional manuelles Sichern in die IT-Bibliothek – ohne Auto-Abgleich.',
+            title: 'Browser-Backup als JSON und automatische Synchronisierung mit der IT-Bibliothek.',
             href: ''
         });
     } else {

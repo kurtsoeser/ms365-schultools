@@ -9,7 +9,7 @@
  *
  * Siehe docs/stammdaten-local-first.md
  */
-export const STAMMDATEN_LOCAL_FIRST = true;
+export const STAMMDATEN_LOCAL_FIRST = false;
 
 /** Manuelles Einrichten/Sichern/Laden in die IT-Bibliothek (ohne Auto-Sync). */
 export const STAMMDATEN_IT_MANUAL_BACKUP = true;
@@ -18,16 +18,16 @@ export const STAMMDATEN_IT_MANUAL_BACKUP = true;
 export const STAMMDATEN_INTRANET_MANUAL_EXPORT = true;
 
 export const LOCAL_FIRST_BANNER = (() => {
-    const parts = ['Lokal-First: Speichern in diesem Browser.'];
+    const parts = ['Lokal speichern.'];
     if (STAMMDATEN_IT_MANUAL_BACKUP) {
-        parts.push('IT-Sicherungsbibliothek: manuell sichern und laden (mit Versionierung).');
+        parts.push('IT-Sicherungsbibliothek: Browserdaten sichern und laden (mit Versionierung).');
     }
     if (STAMMDATEN_INTRANET_MANUAL_EXPORT) {
         parts.push('Intranet-Listen: manuell abgleichen (z. B. „Intranet: Lehrerinnen“).');
     } else {
         parts.push('Intranet-Listen-Export pausiert.');
     }
-    parts.push('Kein Auto-Abgleich.');
+    parts.push('Lokale Änderungen werden nach Anmeldung automatisch synchronisiert.');
     return parts.join(' ');
 })();
 
@@ -58,11 +58,11 @@ export function localFirstStatusMessage() {
 
 export function localFirstShortLabel() {
     if (STAMMDATEN_IT_MANUAL_BACKUP && STAMMDATEN_INTRANET_MANUAL_EXPORT) {
-        return 'Lokal-First · IT + Intranet manuell';
+        return 'Lokal speichern · IT + Intranet';
     }
-    if (STAMMDATEN_IT_MANUAL_BACKUP) return 'Lokal-First · IT manuell';
-    if (STAMMDATEN_INTRANET_MANUAL_EXPORT) return 'Lokal-First · Intranet manuell';
-    return 'Lokal-First: nur Browser';
+    if (STAMMDATEN_IT_MANUAL_BACKUP) return 'Lokal speichern · IT-Synchronisierung';
+    if (STAMMDATEN_INTRANET_MANUAL_EXPORT) return 'Lokal speichern · Intranet manuell';
+    return 'Lokal speichern';
 }
 
 /**

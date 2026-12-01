@@ -530,7 +530,7 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                         </p>
                         <div class="hint" id="datenspeicher">
                             <!-- privacy-copy:help-datenhaltung:start -->
-                            <strong>Datenhaltung:</strong> Sensible Schul- und Schülerdaten liegen im Browser (<code>localStorage</code> / <code>sessionStorage</code>, Anhänge zusätzlich in <code>IndexedDB</code>) und – sobald Sie Online-Werkzeuge nutzen – in <strong>SharePoint / Microsoft&nbsp;365 Ihrer Schule</strong>. Es gibt <strong>keinen</strong> Betreiber-Anwendungsserver für Ihre Stammlisten. Die Lizenzprüfung und optionale Module sind eigene Dienste; dort liegen keine Klassenlisten, einzelne Module können aber Personen- oder Schülerdaten entgegennehmen, wenn die Schule sie einschaltet. Über <strong>Browser-Backup</strong> (Dashboard oder Stammdaten) übertragen Sie lokale App-Daten als JSON. Zusätzlich können Sie denselben Stand in eine <strong>IT-Sicherungsbibliothek auf der schulischen SharePoint-Site</strong> schreiben (<strong>Nach SharePoint</strong> / optionaler Auto-Sync; siehe <a href="#tool-stammdaten-uebergabe">Stammdaten-Übergabe</a>). Die Backup-Datei liegt im Mandanten Ihrer Schule, nicht beim Betreiber. Die Microsoft-Anmeldung ist in beiden Backup-Wegen nicht enthalten und muss neu erfolgen.
+                            <strong>Datenhaltung:</strong> Sensible Schul- und Schülerdaten liegen im Browser (<code>localStorage</code> / <code>sessionStorage</code>, Anhänge zusätzlich in <code>IndexedDB</code>) und – sobald Sie Online-Werkzeuge nutzen – in <strong>SharePoint / Microsoft&nbsp;365 Ihrer Schule</strong>. Es gibt <strong>keinen</strong> Betreiber-Anwendungsserver für Ihre Stammlisten. Die Lizenzprüfung und optionale Module sind eigene Dienste; dort liegen keine Klassenlisten, einzelne Module können aber Personen- oder Schülerdaten entgegennehmen, wenn die Schule sie einschaltet. Über <strong>Browser-Backup</strong> (Dashboard oder Stammdaten) übertragen Sie lokale App-Daten als JSON. Ist die <strong>IT-Sicherungsbibliothek</strong> eingerichtet, werden lokale Änderungen nach kurzer Ruhezeit mit SharePoint abgeglichen; Konflikte werden sichtbar geprüft. Die vollständige Sicherungsdatei liegt im Mandanten Ihrer Schule, nicht beim Betreiber. Microsoft-Anmeldung und PIN-Zugang werden nicht mitgesichert.
                             <!-- privacy-copy:help-datenhaltung:end -->
                         </div>
                         <div class="warn">
@@ -1773,7 +1773,9 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                             (alle lokalen Schlüssel mit Präfix <code>ms365-</code> / <code>webuntis-</code>).
                             Schüler- und Elternstammdaten werden bewusst <strong>nicht</strong> als SharePoint-Listenzeilen abgelegt.
                             Nach der Einrichtung laden Dashboard und relevante Tool-Seiten die Datei nach der Anmeldung automatisch
-                            und sichern lokale Änderungen wieder nach SharePoint (manuelle Buttons bleiben verfügbar).
+                            und sichern lokale Änderungen nach einer kurzen Ruhezeit wieder nach SharePoint.
+                            Vor dem Upload werden Remote-Fingerabdruck und Zeitstempel geprüft. Bei Konflikten entscheidet der Abgleichdialog; Fehler bleiben sichtbar und werden begrenzt wiederholt.
+                            Beim Wiederherstellen gilt die Monolith-Datei als vollständiger Stand: alle bekannten lokalen Schlüssel, Sitzungsdaten und Anhänge werden wiederhergestellt und anschließend verifiziert.
                             Die Verknüpfung (<code>driveId</code>, Site-URL) liegt <strong>nur lokal im Browser</strong>,
                             pro Microsoft-365-Mandant – Login allein reicht auf einem leeren Gerät nicht.
                             Nach dem Login versucht die App: (1)&nbsp;bekannte Site-URLs aus Intranet/Schul-Hub,
@@ -1786,7 +1788,7 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                             <ol>
                                 <li>Intranet-URL und IT-Gruppe (E-Mail oder GUID) eintragen – Vorschlag: Verwaltungsgruppe.</li>
                                 <li><strong>IT-Bibliothek einrichten</strong> (einmalig; braucht SharePoint FullControl).</li>
-                                <li>Einmalig <strong>Jetzt hochladen</strong> – danach hält der Auto-Sync den Stand aktuell; bei Bedarf weiterhin manuell laden/sichern.</li>
+                                <li>Einmalig <strong>Jetzt sichern</strong>. Danach werden lokale Änderungen nach einer kurzen Ruhezeit automatisch synchronisiert; die Buttons <strong>Sichern</strong> und <strong>Laden</strong> bleiben für bewusste Aktionen verfügbar.</li>
                                 <li>Weicht der Stand ab (anderes Gerät, ältere Sicherung), öffnet sich ein <strong>Abgleich-Dialog</strong> mit Zeitstempeln und ausklappbaren Listen der betroffenen Datenbereiche; optional <strong>In neuem Tab öffnen</strong> (
                                     <a href="tools/stammdaten-backup-abgleich.html">Backup-Abgleich</a>). Dort wählen Sie: von SharePoint übernehmen, lokal behalten oder lokal nach SharePoint sichern.</li>
                             </ol>
@@ -1931,7 +1933,7 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                         <div class="faq-body">
                             <p><strong>Variante A – Datei:</strong> Dashboard → <strong>Browser-Backup</strong> → JSON speichern. Am Ziel-PC dieselbe App öffnen → Backup importieren. Danach erneut bei Microsoft anmelden.</p>
                             <p><strong>Variante B – SharePoint:</strong> Wenn die IT-Sicherungsbibliothek eingerichtet ist: am Quell-PC <strong>Nach SharePoint</strong>, am Ziel-PC anmelden. Die App sucht die Bibliothek im Tenant (oder fragt nach der Site-URL) und bietet den Abgleich mit <strong>Vergleichsdialog</strong> an. Auf einem leeren Browser übernimmt sie die SharePoint-Sicherung ohne Rückfrage. Details: <a href="#tool-stammdaten-uebergabe">Stammdaten-Übergabe</a>.</p>
-                            <p>Nicht enthalten: MSAL-Tokens / PIN. Enthalten: Stammdaten, Verknüpfungen, Dashboard-Favoriten und lokale Werkzeugstände mit Präfix <code>ms365-</code> / <code>webuntis-</code>.</p>
+                            <p>Nicht enthalten: MSAL-Anmeldung / PIN. Enthalten: Stammdaten, Schulprofil, Verknüpfungen, Dashboard-Favoriten, lokale Werkzeugstände, wiederherstellbare Sitzungsdaten und bekannte Anhänge in IndexedDB.</p>
                         </div>
                     </details>
 
@@ -1939,6 +1941,19 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                         <summary>Die Stammdaten sind leer – wo sind die Listen?</summary>
                         <div class="faq-body">
                             <p>Häufige Ursachen: privates Fenster, anderer Browser, Websitedaten gelöscht, anderes Gerät. Lösung: anmelden – die App sucht die IT-Sicherungsbibliothek im Tenant bzw. fragt nach der Site-URL; danach <strong>Von SharePoint</strong> bzw. Auto-Sync. Alternativ Browser-Backup importieren. Wenn noch keine Sicherung existiert: Listen erneut einlesen und die Bibliothek unter <a href="#tool-stammdaten-uebergabe">Stammdaten-Übergabe</a> einrichten.</p>
+                        </div>
+                    </details>
+
+                    <details class="help-faq" data-help-faq data-search="speichern lokaler stand autosync sharepoint ruhezeit konflikt wiederholung dirty ausstehend">
+                        <summary>Wie läuft „Speichern“ mit der IT-Sicherungsbibliothek ab?</summary>
+                        <div class="faq-body">
+                            <ol class="faq-list">
+                                <li><strong>Lokal speichern:</strong> Die Änderung wird sofort in <code>localStorage</code> bzw. dem zuständigen Werkzeugspeicher geschrieben und als lokale Änderung markiert.</li>
+                                <li><strong>Ruhezeit:</strong> Nach wenigen Sekunden ohne weitere Eingabe baut die App ein vollständiges Browser-Backup.</li>
+                                <li><strong>Remote prüfen:</strong> Vor dem Hochladen prüft die App Zeitstempel und Fingerabdruck des SharePoint-Standes. Gleicher Inhalt wird nicht doppelt hochgeladen.</li>
+                                <li><strong>Konflikt entscheiden:</strong> Wurden lokal und in SharePoint beide verändert, fragt die App zuerst ab. Keine Seite überschreibt still die andere.</li>
+                                <li><strong>Upload verifizieren:</strong> Erst eine Nachprüfung des vollständigen hochgeladenen JSON-Stands beendet den Sync. Fehler bleiben „ausstehend“ sichtbar und werden begrenzt wiederholt.</li>
+                            </ol>
                         </div>
                     </details>
 
@@ -2051,7 +2066,10 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                             <strong>Browser-Backup:</strong> Export als JSON-Datei auf dem Gerät (Dashboard, Stammdaten, Einrichtung). Damit übertragen Sie den lokalen Stand zwischen Browsern oder PCs. Die Datei liegt in Ihrer Verantwortung und kann Schüler- und Elterndaten enthalten.
                         </p>
                         <p>
-                            <strong>SharePoint (optional):</strong> Nach Einrichtung der IT-Sicherungsbibliothek (<a href="#tool-stammdaten-uebergabe">Stammdaten-Übergabe</a>) schreibt die App denselben vollständigen Stand als JSON in eine Dokumentbibliothek auf der <strong>Intranet-/SharePoint-Site Ihrer Schule</strong> (typisch <code>MS365-IT-Stammdaten</code>, Datei unter <code>Backups/…</code>). Rechte werden auf IT/Verwaltung beschränkt. Die Datei liegt im Mandanten der Schule – nicht beim App-Betreiber. Schüler- und Elternstammdaten werden bewusst <strong>nicht</strong> als SharePoint-Listenzeilen abgelegt, sondern nur in dieser geschützten Backup-Datei (wie im lokalen Speicher).
+                            <strong>SharePoint (optional):</strong> Nach Einrichtung der IT-Sicherungsbibliothek (<a href="#tool-stammdaten-uebergabe">Stammdaten-Übergabe</a>) schreibt die App denselben vollständigen Stand als JSON in eine Dokumentbibliothek auf der <strong>Intranet-/SharePoint-Site Ihrer Schule</strong> (typisch <code>MS365-IT-Stammdaten</code>, Datei unter <code>Backups/…</code>). Rechte werden auf IT/Verwaltung beschränkt. Lokale Änderungen werden nach kurzer Ruhezeit automatisch vorbereitet und vor dem Upload gegen den Remote-Stand geprüft. Bei unterschiedlichen Ständen entscheidet der Abgleichdialog; Uploadfehler bleiben als „ausstehend“ sichtbar und werden begrenzt wiederholt. Die Datei liegt im Mandanten der Schule – nicht beim App-Betreiber.
+                        </p>
+                        <p>
+                            <strong>Wiederherstellung:</strong> Beim Laden aus SharePoint gilt das vollständige Browser-Backup als Monolith. Es stellt alle <code>ms365-</code> / <code>webuntis-</code>-Schlüssel, wiederherstellbare Sitzungsdaten und bekannte IndexedDB-Anhänge wieder her. Erst nach einer lokalen Verifikation gilt die Wiederherstellung als vollständig.
                         </p>
                         <p>
                             <strong>Nach SharePoint</strong> sichert, <strong>Von SharePoint</strong> ersetzt den lokalen Browser-Stand; nach der Anmeldung kann ein Auto-Sync den Stand aktuell halten.

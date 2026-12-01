@@ -19,19 +19,20 @@ import {
 import { V1_MIRROR_WRITE_ENABLED, isV1MirrorWriteEnabled } from '../src/shared/tenant-storage-mirror.js';
 
 describe('stammdaten-local-first', () => {
-    it('Lokal-First bleibt aktiv: Auto-Sync aus', () => {
-        expect(STAMMDATEN_LOCAL_FIRST).toBe(true);
-        expect(isStammdatenLocalFirst()).toBe(true);
-        expect(isSpoNetworkSyncAllowed()).toBe(false);
-        expect(localFirstStatusMessage()).toMatch(/Lokal-First/i);
-        expect(localFirstShortLabel()).toMatch(/Lokal-First/i);
+    it('P2 ist aktiv: lokaler Stand und Auto-Sync', () => {
+        expect(STAMMDATEN_LOCAL_FIRST).toBe(false);
+        expect(isStammdatenLocalFirst()).toBe(false);
+        expect(isSpoNetworkSyncAllowed()).toBe(true);
+        expect(localFirstStatusMessage()).toMatch(/Lokal speichern/i);
+        expect(localFirstStatusMessage()).toMatch(/automatisch synchronisiert/i);
+        expect(localFirstShortLabel()).toMatch(/Lokal speichern/i);
     });
 
     it('Phase 4: manuelle IT-Bibliothek ist freigeschaltet', () => {
         expect(STAMMDATEN_IT_MANUAL_BACKUP).toBe(true);
         expect(isSpoManualBackupAllowed()).toBe(true);
-        expect(localFirstStatusMessage()).toMatch(/manuell/i);
-        expect(localFirstStatusMessage()).toMatch(/kein Auto-Abgleich/i);
+        expect(localFirstStatusMessage()).toMatch(/Browserdaten sichern und laden/i);
+        expect(localFirstStatusMessage()).toMatch(/automatisch synchronisiert/i);
     });
 
     it('Phase 5: manueller Intranet-Listen-Export ist freigeschaltet', () => {

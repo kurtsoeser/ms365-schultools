@@ -2,8 +2,8 @@
  * Buttons: Stammdaten ↔ SharePoint IT-Bibliothek (manuell Upload / Laden / Setup).
  * data-ms365-spo-sync="upload" | "load" | "setup"
  *
- * Phase 4 / Lokal-First: nur manuell, kein Auto-Abgleich.
- * Auto-Sync-Modul startet als No-Op, solange isSpoNetworkSyncAllowed() false ist.
+ * IT-Bibliothek: manuelle Aktionen bleiben verfügbar.
+ * P2 Auto-Sync startet, solange isSpoNetworkSyncAllowed() true ist.
  */
 import {
     isSpoManualBackupAllowed,

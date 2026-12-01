@@ -79,6 +79,9 @@ describe('Hilfe-Seite', () => {
         expect(html).toContain('data-help-article');
         expect(html).toContain('data-help-faq');
         expect(html).toContain('Browser-Backup');
+        expect(html).toContain('Wie läuft „Speichern“ mit der IT-Sicherungsbibliothek ab?');
+        expect(html).toContain('Remote prüfen');
+        expect(html).toContain('Upload verifizieren');
         expect(html).toContain('Verantwortliche im Sinne der DSGVO');
         expect(html).toContain('Mark of the Web');
         expect(html).toContain('privacy-copy:help-core:start');

@@ -182,7 +182,10 @@
           <strong>Browser-Backup:</strong> Export als JSON-Datei auf dem Gerät (Dashboard, Stammdaten, Einrichtung). Damit übertragen Sie den lokalen Stand zwischen Browsern oder PCs. Die Datei liegt in Ihrer Verantwortung und kann Schüler- und Elterndaten enthalten.
         </p>
         <p>
-          <strong>SharePoint (optional):</strong> Nach Einrichtung der IT-Sicherungsbibliothek schreibt die App denselben vollständigen Stand als JSON in eine Dokumentbibliothek auf der <strong>Intranet-/SharePoint-Site Ihrer Schule</strong> (typisch <code>MS365-IT-Stammdaten</code>, Datei unter <code>Backups/…</code>). Rechte werden auf IT/Verwaltung beschränkt. Die Datei liegt im Mandanten der Schule – nicht beim App-Betreiber. Schüler- und Elternstammdaten werden bewusst <strong>nicht</strong> als SharePoint-Listenzeilen abgelegt, sondern nur in dieser geschützten Backup-Datei (wie im lokalen Speicher).
+          <strong>SharePoint (optional):</strong> Nach Einrichtung der IT-Sicherungsbibliothek schreibt die App denselben vollständigen Stand als JSON in eine Dokumentbibliothek auf der <strong>Intranet-/SharePoint-Site Ihrer Schule</strong> (typisch <code>MS365-IT-Stammdaten</code>, Datei unter <code>Backups/…</code>). Rechte werden auf IT/Verwaltung beschränkt. Lokale Änderungen werden nach kurzer Ruhezeit automatisch vorbereitet und vor dem Upload gegen den Remote-Stand geprüft. Bei unterschiedlichen Ständen entscheidet der Abgleichdialog; Uploadfehler bleiben als „ausstehend“ sichtbar und werden begrenzt wiederholt. Die Datei liegt im Mandanten der Schule – nicht beim App-Betreiber.
+        </p>
+        <p>
+          <strong>Wiederherstellung:</strong> Beim Laden aus SharePoint gilt das vollständige Browser-Backup als Monolith. Es stellt alle <code>ms365-</code> / <code>webuntis-</code>-Schlüssel, wiederherstellbare Sitzungsdaten und bekannte IndexedDB-Anhänge wieder her. Erst nach einer lokalen Verifikation gilt die Wiederherstellung als vollständig.
         </p>
       </section>
 

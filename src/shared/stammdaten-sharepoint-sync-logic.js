@@ -1135,7 +1135,7 @@ export function formatSyncStatusDe(state) {
                       : 'Zuletzt manuell';
             bits.push(dir + ': ' + when);
         } else {
-            bits.push('Manuelles Sichern/Laden – kein Auto-Abgleich');
+            bits.push('IT-Sicherungsbibliothek wird automatisch abgeglichen');
         }
     } else if (s.dirty) bits.push('Änderungen ausstehend (Auto-Sync)');
     else if (s.lastAt) {
@@ -1148,7 +1148,7 @@ export function formatSyncStatusDe(state) {
                   : 'Zuletzt synchronisiert';
         bits.push(dir + ': ' + when);
     } else {
-        bits.push('Noch kein Auto-Sync in dieser Sitzung');
+        bits.push('IT-Synchronisierung wird nach der Anmeldung vorbereitet');
     }
     return bits.join(' · ');
 }

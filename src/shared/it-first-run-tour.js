@@ -627,8 +627,8 @@ function itLibraryTipStep(primaryLabel) {
         title: 'Bitte IT-Sicherungsbibliothek anlegen',
         primaryLabel: primaryLabel || 'Verstanden',
         bodyHtml:
-            '<p>Die Daten liegen zuerst <strong>nur in diesem Browser</strong>. Legen Sie bitte die <strong>IT-Sicherungsbibliothek</strong> in SharePoint an – dann können Sie manuell sichern und laden (mit Versionierung).</p>' +
-            '<p>Im Panel: <em>IT-Sicherungsbibliothek einrichten</em>. Die Tool-Listen der Apps sind eine andere Website: Schulprofil → Planer &amp; Apps.</p>' +
+            '<p>Die <strong>IT-Sicherungsbibliothek</strong> ist die geschützte SharePoint-Sicherung Ihrer vollständigen Browserdaten. Dort werden Stammdaten, App-Einstellungen, Werkzeugstände und Anhänge in einer JSON-Datei gehalten.</p>' +
+            '<p>Nach der Anmeldung prüft die App Remote- und lokale Änderungen. Änderungen werden nach einer kurzen Ruhezeit automatisch gesichert; bei Konflikten entscheidet der Abgleich.</p>' +
             FEEDBACK_HINT,
         placement: 'bottom',
         before: async () => {
@@ -648,10 +648,10 @@ function firstSaveTipSteps() {
         {
             id: 'local-save',
             selector: '#tenantSaveBar, #tenantSettingsSave, [data-tenant-action="save"]',
-            title: 'Gespeichert – lokal in diesem Browser',
+            title: 'Gespeichert – lokal und geschützt',
             bodyHtml:
-                '<p><strong>Speichern</strong> schreibt die Stammdaten in <em>diesen</em> Browser (Lokal-First). Andere PCs oder ein geleerter Cache sehen die Daten so noch nicht.</p>' +
-                '<p>Deshalb gleich die Sicherung mitdenken – nicht nur auf den einen Rechner verlassen.</p>',
+                '<p><strong>Speichern</strong> schreibt Ihre Änderungen zuerst zuverlässig in diesen Browser. Damit geht nichts verloren, wenn ein Werkzeug geschlossen oder gewechselt wird.</p>' +
+                '<p>Sind Anmeldung und IT-Sicherungsbibliothek eingerichtet, beginnt danach eine kurze Ruhezeit. Erst danach lädt die App einen möglichen SharePoint-Stand ab und speichert die lokale Änderung automatisch – mit Konfliktprüfung und Wiederholung bei Fehlern.</p>',
             placement: 'top',
             padding: 6
         },
@@ -672,9 +672,10 @@ function firstSaveTipSteps() {
         {
             id: 'browser-backup',
             selector: '#ms365BackupHeader, #tenantSaveBar .ts-register-save-drop, .ts-register-save-drop--header',
-            title: 'Browser-Backup (JSON)',
+            title: 'Zwei Arten der Sicherung',
             bodyHtml:
-                '<p>Über das <strong>Disketten-Symbol</strong> oben oder „Browser-Backup“ können Sie alle lokalen App-Daten als JSON exportieren und auf einem anderen Gerät wieder importieren.</p>',
+                '<p><strong>Browser-Backup:</strong> JSON-Datei für einen PC-/Browser-Wechsel oder eine zusätzliche lokale Kopie. <strong>SharePoint-Sicherung:</strong> geschützte Bibliothek im Schul-Tenant für automatische Synchronisierung und Wiederherstellung.</p>' +
+                '<p>Beide Wege enthalten alle aktuell bekannten lokalen App-Daten und Anhänge; die Anmeldung und der PIN-Zugang werden bewusst nicht mitübertragen.</p>',
             placement: 'bottom',
             before: async () => {
                 ensureBackupPanelOpen();
@@ -693,8 +694,8 @@ function backupHeaderTipSteps() {
             selector: '#ms365BackupHeader, #ms365BackupHeaderBtn',
             title: 'Datensicherung',
             bodyHtml:
-                '<p>Hier sichern Sie Ihre Schuldaten: <strong>Browser-Backup</strong> (JSON) und – empfohlen – die <strong>IT-Sicherungsbibliothek</strong> in SharePoint.</p>' +
-                '<p>Ohne SharePoint-Sicherung bleiben die Daten an diesen Browser gebunden.</p>',
+                '<p>Hier steuern Sie <strong>Browser-Backup</strong> (JSON exportieren/importieren) und die <strong>IT-Sicherungsbibliothek</strong> in SharePoint.</p>' +
+                '<p>Nach einer Änderung prüft der Auto-Sync den Remote-Stand, lädt nur mit Abgleichentscheidung oder sicherem Konfliktresultat und hält den lokalen sowie den SharePoint-Stand auf dem aktuellen Fingerabdruck.</p>',
             placement: 'bottom',
             before: async () => {
                 ensureBackupPanelOpen();
