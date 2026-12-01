@@ -15,8 +15,10 @@
  *   DEPLOY_PORT             optional
  *   DEPLOY_SSH_KNOWN_HOSTS  nur SFTP: known_hosts-Zeile(n) des Servers
  *
- * Es wird nichts auf dem Server gelöscht (kein --delete): Im Ziel können
- * Dateien liegen, die nicht aus diesem Repo stammen.
+ * HTML-Dateien werden erst nach allen Assets, JS-/CSS-Dateien und Rohmodulen
+ * veröffentlicht. Dadurch verweist eine Live-Seite nie auf noch fehlende
+ * Vite-Hash-Chunks. Es wird nichts auf dem Server gelöscht (kein --delete):
+ * Im Ziel können Dateien liegen, die nicht aus diesem Repo stammen.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -41,9 +43,36 @@ export function normalizeRemoteDir(dir) {
     return trimmed.replace(/\/+$/, '') || '/';
 }
 
+export function createHtmlOnlyTree(sourceDir, destinationDir) {
+    const sourceRoot = path.resolve(String(sourceDir || ''));
+    const destinationRoot = path.resolve(String(destinationDir || ''));
+    let copied = 0;
+
+    fs.rmSync(destinationRoot, { recursive: true, force: true });
+    fs.mkdirSync(destinationRoot, { recursive: true });
+
+    function visit(currentSource, currentDestination) {
+        for (const entry of fs.readdirSync(currentSource, { withFileTypes: true })) {
+            const sourcePath = path.join(currentSource, entry.name);
+            const destinationPath = path.join(currentDestination, entry.name);
+            if (entry.isDirectory()) {
+                visit(sourcePath, destinationPath);
+            } else if (entry.isFile() && path.extname(entry.name).toLowerCase() === '.html') {
+                fs.mkdirSync(path.dirname(destinationPath), { recursive: true });
+                fs.copyFileSync(sourcePath, destinationPath);
+                copied += 1;
+            }
+        }
+    }
+
+    visit(sourceRoot, destinationRoot);
+    return copied;
+}
+
 /**
  * @param {{ protocol?: string, host?: string, user?: string, remoteDir?: string,
- *           localDir?: string, port?: string, knownHostsFile?: string }} opts
+ *           localDir?: string, htmlLocalDir?: string, port?: string,
+ *           knownHostsFile?: string }} opts
  * @returns {string} lftp-Skript (enthält kein Passwort)
  */
 export function buildLftpScript(opts) {
@@ -55,14 +84,16 @@ export function buildLftpScript(opts) {
     const user = String(opts.user || '').trim();
     const remoteDir = normalizeRemoteDir(opts.remoteDir);
     const localDir = String(opts.localDir || '').trim().replace(/[\\/]+$/, '');
+    const htmlLocalDir = String(opts.htmlLocalDir || '').trim().replace(/[\\/]+$/, '');
     const port = String(opts.port || '').trim();
 
     if (!/^[A-Za-z0-9.-]+$/.test(host)) throw new Error('DEPLOY_HOST fehlt oder ist kein reiner Servername (ohne ftp:// und ohne Pfad).');
     if (!user) throw new Error('DEPLOY_USER fehlt.');
     if (!remoteDir) throw new Error('DEPLOY_REMOTE_DIR fehlt.');
     if (!localDir) throw new Error('DEPLOY_LOCAL_DIR fehlt.');
+    if (!htmlLocalDir) throw new Error('HTML-Deploy-Verzeichnis fehlt.');
     if (port && !/^\d+$/.test(port)) throw new Error('DEPLOY_PORT muss eine Zahl sein.');
-    for (const value of [user, remoteDir, localDir]) {
+    for (const value of [user, remoteDir, localDir, htmlLocalDir]) {
         if (/[\r\n]/.test(value)) throw new Error('Zeilenumbruch in einer Deploy-Einstellung.');
     }
 
@@ -92,7 +123,8 @@ export function buildLftpScript(opts) {
     const scheme = protocol === 'ftps' ? 'ftp' : 'sftp';
     lines.push(
         `open --env-password -u ${quote(user)}${port ? ` -p ${port}` : ''} ${quote(`${scheme}://${host}`)}`,
-        `mirror --reverse --verbose=1 --parallel=2 --no-perms ${quote(localDir)} ${quote(remoteDir)}`,
+        `mirror --reverse --verbose=1 --parallel=2 --no-perms --exclude-glob ${quote('*.html')} ${quote(localDir)} ${quote(remoteDir)}`,
+        `mirror --reverse --verbose=1 --parallel=2 --no-perms ${quote(htmlLocalDir)} ${quote(remoteDir)}`,
         'bye'
     );
     return `${lines.join('\n')}\n`;
@@ -105,6 +137,9 @@ function main() {
         if (!env.LFTP_PASSWORD) throw new Error('LFTP_PASSWORD (Secret FTP_PASS) fehlt.');
         const localDir = String(env.DEPLOY_LOCAL_DIR || '').trim();
         if (localDir && !fs.existsSync(localDir)) throw new Error(`Lokaler Ordner "${localDir}" existiert nicht.`);
+        const htmlLocalDir = path.join(tmpDir, 'html-only');
+        const htmlCount = localDir ? createHtmlOnlyTree(localDir, htmlLocalDir) : 0;
+        if (!htmlCount) throw new Error(`Lokaler Ordner "${localDir}" enthält keine HTML-Dateien.`);
 
         let knownHostsFile = '';
         const knownHosts = String(env.DEPLOY_SSH_KNOWN_HOSTS || '').trim();
@@ -118,6 +153,7 @@ function main() {
             user: env.DEPLOY_USER,
             remoteDir: env.DEPLOY_REMOTE_DIR,
             localDir,
+            htmlLocalDir,
             port: env.DEPLOY_PORT,
             knownHostsFile
         });

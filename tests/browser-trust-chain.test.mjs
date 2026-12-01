@@ -5,13 +5,14 @@
  * GitHub Actions auf Commit-SHAs gepinnt.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { findCspViolations } from '../scripts/check-csp.mjs';
 import { CSP_DIRECTIVES, buildCspContent, injectCspMeta } from '../scripts/csp-policy.mjs';
-import { buildLftpScript, normalizeRemoteDir } from '../scripts/deploy-upload.mjs';
+import { buildLftpScript, createHtmlOnlyTree, normalizeRemoteDir } from '../scripts/deploy-upload.mjs';
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const rel = (p) => relative(projectRoot, p).replace(/\\/g, '/');
@@ -131,22 +132,52 @@ describe('Deploy und GitHub Actions', () => {
         }
     });
 
-    const base = { host: 'ftp.example.org', user: 'deploy', remoteDir: '/app/', localDir: 'dist' };
+    const base = {
+        host: 'ftp.example.org',
+        user: 'deploy',
+        remoteDir: '/app/',
+        localDir: 'dist',
+        htmlLocalDir: '/tmp/ms365-html-only'
+    };
 
-    it('FTPS erzwingt TLS mit Zertifikatsprüfung und löscht nichts', () => {
+    it('lädt Assets vor HTML und erzwingt FTPS ohne Dateien zu löschen', () => {
         const script = buildLftpScript(base);
         expect(script).toContain('set ftp:ssl-force true');
         expect(script).toContain('set ftp:ssl-protect-data true');
         expect(script).toContain('set ssl:verify-certificate true');
         expect(script).toContain('open --env-password -u "deploy" "ftp://ftp.example.org"');
-        expect(script).toContain('mirror --reverse --verbose=1 --parallel=2 --no-perms "dist" "/app"');
+        const assetUpload = 'mirror --reverse --verbose=1 --parallel=2 --no-perms --exclude-glob "*.html" "dist" "/app"';
+        const htmlUpload = 'mirror --reverse --verbose=1 --parallel=2 --no-perms "/tmp/ms365-html-only" "/app"';
+        expect(script).toContain(assetUpload);
+        expect(script).toContain(htmlUpload);
+        expect(script.indexOf(assetUpload)).toBeLessThan(script.indexOf(htmlUpload));
         expect(script).not.toMatch(/--delete/);
+    });
+
+    it('staged nur HTML-Dateien für den finalen Deploy-Schritt', () => {
+        const tempRoot = mkdtempSync(join(tmpdir(), 'ms365-html-stage-'));
+        try {
+            const source = join(tempRoot, 'dist');
+            const destination = join(tempRoot, 'html-only');
+            mkdirSync(join(source, 'tools'), { recursive: true });
+            writeFileSync(join(source, 'index.html'), '<!doctype html>');
+            writeFileSync(join(source, 'asset.js'), 'console.log("asset")');
+            writeFileSync(join(source, 'tools', 'tool.html'), '<!doctype html>');
+
+            expect(createHtmlOnlyTree(source, destination)).toBe(2);
+            expect(readFileSync(join(destination, 'index.html'), 'utf8')).toBe('<!doctype html>');
+            expect(readFileSync(join(destination, 'tools', 'tool.html'), 'utf8')).toBe('<!doctype html>');
+            expect(readdirSync(destination)).toEqual(['index.html', 'tools']);
+        } finally {
+            rmSync(tempRoot, { recursive: true, force: true });
+        }
     });
 
     it('lehnt unverschlüsseltes FTP und unvollständige Angaben ab', () => {
         expect(() => buildLftpScript({ ...base, protocol: 'ftp' })).toThrow(/kein unverschlüsseltes FTP/);
         expect(() => buildLftpScript({ ...base, host: 'ftp://ftp.example.org' })).toThrow(/DEPLOY_HOST/);
         expect(() => buildLftpScript({ ...base, remoteDir: '' })).toThrow(/DEPLOY_REMOTE_DIR/);
+        expect(() => buildLftpScript({ ...base, htmlLocalDir: '' })).toThrow(/HTML-Deploy-Verzeichnis/);
         expect(() => buildLftpScript({ ...base, protocol: 'sftp' })).toThrow(/DEPLOY_SSH_KNOWN_HOSTS/);
     });
 

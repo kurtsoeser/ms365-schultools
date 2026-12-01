@@ -1,5 +1,15 @@
 [
   {
+    "id": "rn_git_89a4b54b8dac",
+    "at": "2026-11-30T15:04:16+01:00",
+    "title": "share teams application status and counts",
+    "kind": "feature",
+    "source": "github",
+    "gitSha": "89a4b54b8dacee876fc379c80d612f7244765ffb",
+    "bodyHtml": "<p>Co-authored-by: Copilot App &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
     "id": "rn_git_ea5e80454800",
     "at": "2026-11-30T14:52:00+01:00",
     "title": "recognize existing teams and remove failed applications",

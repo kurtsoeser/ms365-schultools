@@ -61,3 +61,9 @@ jobs:
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
           DEPLOY_LOCAL_DIR: dist
         run: node scripts/deploy-upload.mjs
+
+      - name: Live-Build auf fehlende Assets prüfen
+        env:
+          VERIFY_LIVE_ORIGIN: https://app.ms365.schule/
+          VERIFY_LIVE_DIST: dist
+        run: node scripts/verify-live-build.mjs
