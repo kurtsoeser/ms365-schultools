@@ -72,6 +72,21 @@ export function renderAnmeldungDrawer(item, state) {
         </div>
         <button type="button" class="btn" data-srdp-drawer-close aria-label="Schließen"><i class="bi bi-x-lg"></i></button>
       </header>
+      ${
+          staff
+              ? `<nav class="srdp-drawer__toolbar" aria-label="Anmeldungsverwaltung">
+                  <button type="button" class="btn ${nacharbeit ? '' : 'btn-success'}" data-srdp-toggle-nacharbeit="${esc(item.itemId)}">
+                    <i class="bi bi-clipboard-check"></i>${nacharbeit ? 'Aus Prüfungsliste entfernen' : 'In Prüfungsliste übernehmen'}
+                  </button>
+                  <button type="button" class="btn" data-srdp-edit-anmeldung="${esc(item.itemId)}">
+                    <i class="bi bi-pencil"></i>Bearbeiten
+                  </button>
+                  <button type="button" class="btn btn-danger" data-srdp-delete-anmeldung="${esc(item.itemId)}">
+                    <i class="bi bi-trash"></i>Löschen
+                  </button>
+                </nav>`
+              : ''
+      }
       <div class="srdp-drawer__body">
         ${planSplitHtml(item, profileId, state.options && state.options.jahr, state.options && state.options.bfkDatum)}
         ${
@@ -90,24 +105,6 @@ export function renderAnmeldungDrawer(item, state) {
                 : ''
         }
       </div>
-      <footer class="srdp-drawer__foot">
-        ${
-            staff
-                ? `<div class="srdp-drawer__actions">
-                    <button type="button" class="btn ${nacharbeit ? '' : 'btn-success'}" data-srdp-toggle-nacharbeit="${esc(item.itemId)}">
-                      <i class="bi bi-clipboard-check"></i>${nacharbeit ? 'Aus Prüfungsliste entfernen' : 'In Prüfungsliste übernehmen'}
-                    </button>
-                    <button type="button" class="btn" data-srdp-edit-anmeldung="${esc(item.itemId)}">
-                      <i class="bi bi-pencil"></i>Bearbeiten
-                    </button>
-                    <button type="button" class="btn btn-danger" data-srdp-delete-anmeldung="${esc(item.itemId)}">
-                      <i class="bi bi-trash"></i>Löschen
-                    </button>
-                  </div>`
-                : ''
-        }
-        ${staff ? '' : '<button type="button" class="btn" data-srdp-drawer-close>Schließen</button>'}
-      </footer>
     </aside>`;
 }
 

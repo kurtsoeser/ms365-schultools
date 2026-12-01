@@ -958,7 +958,7 @@
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.35);
-    z-index: 80;
+    z-index: 10099;
 }
 
 .srdp-drawer {
@@ -967,7 +967,7 @@
     right: 0;
     width: min(560px, 100%);
     height: 100%;
-    z-index: 81;
+    z-index: 10100;
     background: var(--card);
     border-left: 1px solid var(--border);
     box-shadow: var(--shadow);
@@ -975,8 +975,7 @@
     flex-direction: column;
 }
 
-.srdp-drawer__head,
-.srdp-drawer__foot {
+.srdp-drawer__head {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -987,18 +986,7 @@
 
 .srdp-drawer__head {
     background: color-mix(in srgb, var(--primary) 8%, var(--card));
-}
-
-.srdp-drawer__foot {
-    border-bottom: 0;
-    border-top: 1px solid var(--border);
-    margin-top: auto;
-    flex-wrap: wrap;
     flex: 0 0 auto;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    background: var(--card);
 }
 
 .srdp-drawer__eyebrow {
@@ -1018,14 +1006,20 @@
     flex: 1 1 auto;
 }
 
-.srdp-drawer__actions {
+.srdp-drawer__toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     width: 100%;
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    position: relative;
+    z-index: 10101;
 }
 
-.srdp-drawer__actions .btn {
+.srdp-drawer__toolbar .btn {
     flex: 1 1 150px;
 }
 
@@ -1263,6 +1257,10 @@
     .srdp-nav__role {
         margin-top: 0;
         width: 100%;
+    }
+
+    .srdp-drawer__toolbar .btn {
+        flex-basis: 100%;
     }
 
     .srdp-form-grid {

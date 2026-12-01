@@ -509,5 +509,6 @@ describe('Schülerklasse für die Anmeldung', () => {
         expect(html).toContain('data-srdp-edit-anmeldung="123"');
         expect(html).toContain('data-srdp-delete-anmeldung="123"');
         expect(html).toContain('In Prüfungsliste übernehmen');
+        expect(html).toContain('srdp-drawer__toolbar');
     });
 });
