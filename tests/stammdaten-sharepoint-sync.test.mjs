@@ -79,7 +79,7 @@ describe('stammdaten-sharepoint-sync-logic', () => {
     it('baut Picker-Einträge: aktuell zuerst, dann nach Datum', () => {
         expect(isCurrentBackupFileName(CURRENT_FILE)).toBe(true);
         expect(formatDriveItemSizeDe(2048)).toBe('2 KB');
-        expect(formatDriveItemWhenDe('2026-03-10T12:30:00.000Z')).toContain('2026-03-10');
+        expect(formatDriveItemWhenDe('2026-03-10T12:30:00.000Z')).toMatch(/10\.03\.2026/);
 
         const items = [
             { id: '1', name: 'notes.txt', file: {}, size: 10, lastModifiedDateTime: '2026-03-12T10:00:00Z' },
@@ -122,6 +122,16 @@ describe('stammdaten-sharepoint-sync-logic', () => {
         expect(entries[0].badgeLabel).toBe('aktuell');
         expect(entries[0].subtitle).toContain('KB');
         expect(entries).toHaveLength(3);
+    });
+
+    it('verdrahtet Löschung mehrerer Backups über Checkbox und Graph-DELETE', () => {
+        const ui = readFileSync(join(projectRoot, 'src/tools/stammdaten-uebergabe/stammdaten-uebergabe.js'), 'utf8');
+        const api = readFileSync(join(projectRoot, 'src/shared/stammdaten-sharepoint-sync-api.js'), 'utf8');
+        expect(ui).toContain('suBrowseSelectAll');
+        expect(ui).toContain('suBrowseDeleteSelected');
+        expect(ui).toContain('deleteSelectedBrowseFiles');
+        expect(api).toContain('export async function deleteDriveItem');
+        expect(api).toContain('G.graphJson');
     });
 
     it('sortiert Browse-Spalten mit Richtung', () => {

@@ -15,7 +15,8 @@ import {
     isItLibraryConfigured,
     normalizeDriveListFolder,
     sortDriveBrowserItemsByColumn,
-    isLikelyImportableBackupFileName
+    isLikelyImportableBackupFileName,
+    formatDriveItemWhenDe
 } from '../../shared/stammdaten-sharepoint-sync-logic.js';
 import {
     loadItMeta,
@@ -25,6 +26,7 @@ import {
     listDriveFolder,
     downloadDriveItem,
     downloadDriveItemBlob,
+    deleteDriveItem,
     uploadCurrentBackup,
     requireItLibrary
 } from '../../shared/stammdaten-sharepoint-sync-api.js';
@@ -57,6 +59,8 @@ let suBrowseInFlight = null;
 let suBrowseItems = [];
 /** @type {{ key: 'name'|'modified'|'size', dir: 1|-1 }} */
 let suBrowseSort = { key: 'name', dir: 1 };
+/** @type {Set<string>} */
+const suBrowseSelectedIds = new Set();
 
 /** @type {null | (() => ReturnType<typeof collectFormStateFromDom>)} */
 let externalFormGetter = null;
@@ -339,7 +343,7 @@ function refreshMetaUi() {
         if (m && m.at) {
             bits.push(
                 'Upload: ' +
-                    String(m.at).replace('T', ' ').replace(/\.\d+Z$/, '') +
+                    formatBackupActionWhenDe(m.at) +
                     (m.fileName ? ' · ' + m.fileName : '')
             );
         }
@@ -400,7 +404,7 @@ function updateSuPhaseHint(step) {
         return;
     }
     if (m && m.at) {
-        const when = String(m.at).replace('T', ' ').replace(/\.\d+Z$/, '').slice(0, 19);
+        const when = formatBackupActionWhenDe(m.at);
         el.textContent = 'Schritt 2: Backup verwalten – zuletzt ' + (m.direction === 'pull' ? 'geladen' : 'gesichert') + ' ' + when + '.';
     } else {
         el.textContent = 'Schritt 2: Browser-Backup in die IT-Bibliothek hochladen oder von dort laden.';
@@ -918,6 +922,25 @@ function renderBrowseCrumb(folderPath) {
     });
 }
 
+function formatBackupActionWhenDe(iso) {
+    const s = String(iso || '').trim();
+    if (!s) return '';
+    const d = new Date(s);
+    if (!Number.isFinite(d.getTime())) return s;
+    try {
+        return new Intl.DateTimeFormat('de-AT', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        }).format(d);
+    } catch {
+        return d.toLocaleString('de-AT');
+    }
+}
+
 function formatItemSize(row) {
     if (!row || row.size == null) return row && row.folder ? '—' : '';
     const n = Number(row.size);
@@ -988,19 +1011,133 @@ function wireSuBrowseTableSort() {
             }
         });
     });
+    wireBrowseSelectionToolbar();
+}
+
+function updateBrowseSelectionToolbar() {
+    const toolbar = $('suBrowseSelection');
+    const count = $('suBrowseSelectionCount');
+    const deleteBtn = $('suBrowseDeleteSelected');
+    const n = suBrowseSelectedIds.size;
+    if (toolbar) toolbar.hidden = n === 0;
+    if (count) count.textContent = n + ' ausgewählt';
+    if (deleteBtn) deleteBtn.disabled = n === 0;
+
+    const all = $('suBrowseSelectAll');
+    if (all) {
+        const selectable = suBrowseItems.filter(function (row) {
+            return row && row.file && row.id;
+        });
+        const checked = selectable.length > 0 && selectable.every(function (row) {
+            return suBrowseSelectedIds.has(String(row.id));
+        });
+        all.checked = checked;
+        all.indeterminate =
+            !checked && selectable.some(function (row) {
+                return suBrowseSelectedIds.has(String(row.id));
+            });
+    }
+}
+
+function clearBrowseSelection() {
+    suBrowseSelectedIds.clear();
+    updateBrowseSelectionToolbar();
+}
+
+async function deleteSelectedBrowseFiles() {
+    if (!suBrowseSelectedIds.size) return;
+    const rows = suBrowseItems.filter(function (row) {
+        return row && row.file && suBrowseSelectedIds.has(String(row.id));
+    });
+    if (!rows.length) return;
+
+    const names = rows.map(function (row) {
+        return String(row.name || 'Sicherungsdatei');
+    });
+    const message =
+        names.length === 1
+            ? 'Diese Sicherungsdatei dauerhaft löschen?\n\n„' + names[0] + '“'
+            : names.length + ' Sicherungsdateien dauerhaft löschen?\n\n' + names.slice(0, 8).join('\n') +
+              (names.length > 8 ? '\n…' : '');
+    let ok = false;
+    if (typeof window.ms365AppDialogConfirm === 'function') {
+        ok = await window.ms365AppDialogConfirm(message, {
+            title: 'Sicherungsdateien löschen',
+            okText: 'Löschen',
+            cancelText: 'Abbrechen',
+            kind: 'warning',
+            danger: true
+        });
+    } else {
+        ok = window.confirm(message);
+    }
+    if (!ok) return;
+
+    const it = requireDriveId();
+    const token = await ensureGraphToken();
+    let deleted = 0;
+    const failed = [];
+    for (let i = 0; i < rows.length; i++) {
+        try {
+            await deleteDriveItem(it.driveId, String(rows[i].id), token);
+            deleted += 1;
+        } catch (e) {
+            failed.push(String((e && e.message) || e));
+        }
+    }
+    clearBrowseSelection();
+    await refreshLibraryBrowse({ silent: true });
+    if (failed.length) {
+        toast(deleted + ' gelöscht, ' + failed.length + ' konnte nicht gelöscht werden.', { kind: 'warning' });
+    } else {
+        toast(deleted + ' Sicherungsdatei(en) gelöscht.', { kind: 'success' });
+    }
+}
+
+function wireBrowseSelectionToolbar() {
+    const all = $('suBrowseSelectAll');
+    if (all && all.dataset.selectionBound !== '1') {
+        all.dataset.selectionBound = '1';
+        all.addEventListener('change', function () {
+            suBrowseItems.forEach(function (row) {
+                if (!row || !row.file || !row.id) return;
+                if (all.checked) suBrowseSelectedIds.add(String(row.id));
+                else suBrowseSelectedIds.delete(String(row.id));
+            });
+            renderLibraryBrowseRows(suBrowseItems);
+        });
+    }
+    const del = $('suBrowseDeleteSelected');
+    if (del && del.dataset.selectionBound !== '1') {
+        del.dataset.selectionBound = '1';
+        del.addEventListener('click', function () {
+            void deleteSelectedBrowseFiles();
+        });
+    }
 }
 
 function renderLibraryBrowseRows(items) {
     const body = $('suRemoteBody');
     if (!body) return;
     suBrowseItems = items || [];
+    const availableIds = new Set(
+        suBrowseItems.filter(function (row) {
+            return row && row.file && row.id;
+        }).map(function (row) {
+            return String(row.id);
+        })
+    );
+    Array.from(suBrowseSelectedIds).forEach(function (id) {
+        if (!availableIds.has(id)) suBrowseSelectedIds.delete(id);
+    });
+    wireBrowseSelectionToolbar();
     body.replaceChildren();
     const sorted = sortDriveBrowserItemsByColumn(suBrowseItems, suBrowseSort.key, suBrowseSort.dir);
     updateBrowseSortIndicators();
     if (!sorted.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
-        td.colSpan = 4;
+        td.colSpan = 5;
         td.className = 'muted';
         td.textContent = 'Dieser Ordner ist leer.';
         tr.appendChild(td);
@@ -1012,9 +1149,23 @@ function renderLibraryBrowseRows(items) {
         const tr = document.createElement('tr');
         const isFolder = !!(row.folder && !row.file);
         if (isFolder) tr.classList.add('su-browse__row-folder');
-        const when = row.lastModifiedDateTime
-            ? String(row.lastModifiedDateTime).replace('T', ' ').replace(/\.\d+Z$/, '')
-            : '';
+        const when = formatDriveItemWhenDe(row.lastModifiedDateTime);
+        const selectCell = document.createElement('td');
+        selectCell.className = 'su-browse__select';
+        if (!isFolder) {
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = suBrowseSelectedIds.has(String(row.id));
+            checkbox.setAttribute('aria-label', 'Datei auswählen: ' + String(row.name || 'Backup'));
+            checkbox.dataset.suBrowseId = String(row.id);
+            checkbox.dataset.suBrowseName = String(row.name || '');
+            checkbox.addEventListener('change', function () {
+                if (checkbox.checked) suBrowseSelectedIds.add(String(row.id));
+                else suBrowseSelectedIds.delete(String(row.id));
+                updateBrowseSelectionToolbar();
+            });
+            selectCell.appendChild(checkbox);
+        }
         const nameCell = document.createElement('td');
         if (isFolder) {
             nameCell.innerHTML = '<i class="bi bi-folder2" aria-hidden="true"></i> ' + escapeHtml(row.name || '');
@@ -1050,6 +1201,16 @@ function renderLibraryBrowseRows(items) {
                 runDownloadFile(row.id, row.name).catch(handleActionError);
             });
             actions.appendChild(dlBtn);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-sm alt';
+            delBtn.innerHTML = '<i class="bi bi-trash"></i>Löschen';
+            delBtn.addEventListener('click', function () {
+                suBrowseSelectedIds.clear();
+                suBrowseSelectedIds.add(String(row.id));
+                deleteSelectedBrowseFiles().catch(handleActionError);
+            });
+            actions.appendChild(delBtn);
             if (isLikelyImportableBackupFileName(row.name, { folder: suBrowseFolder })) {
                 const impBtn = document.createElement('button');
                 impBtn.type = 'button';
@@ -1062,12 +1223,14 @@ function renderLibraryBrowseRows(items) {
             }
         }
         actionCell.appendChild(actions);
+        tr.appendChild(selectCell);
         tr.appendChild(nameCell);
         tr.appendChild(whenCell);
         tr.appendChild(sizeCell);
         tr.appendChild(actionCell);
         body.appendChild(tr);
     });
+    updateBrowseSelectionToolbar();
 }
 
 /**
@@ -1294,6 +1457,7 @@ function boot() {
     bindFormDraftPersistence();
     wireSuWizard();
     wireSuBrowseTableSort();
+    wireBrowseSelectionToolbar();
     showSuWizardStep(resolveInitialSuWizardStep());
     const setupBtn = $('suBtnSetupIt');
     if (setupBtn && setupBtn.dataset.bound !== '1') {

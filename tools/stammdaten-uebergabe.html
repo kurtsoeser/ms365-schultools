@@ -114,9 +114,18 @@
                             </div>
                         </div>
                         <div style="overflow:auto;margin-top:8px;">
+                            <div class="su-browse__selection" id="suBrowseSelection" hidden>
+                                <span class="su-browse__selection-count" id="suBrowseSelectionCount">0 ausgewählt</span>
+                                <button type="button" class="btn btn-sm alt" id="suBrowseDeleteSelected">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>Ausgewählte löschen
+                                </button>
+                            </div>
                             <table id="suBrowseTable" class="dash-hygiene-table su-browse-table" style="width:100%;font-size:0.92em;" aria-label="Inhalt der IT-Bibliothek">
                                 <thead>
                                     <tr>
+                                        <th scope="col" class="su-browse__select-col">
+                                            <input type="checkbox" id="suBrowseSelectAll" aria-label="Alle Dateien auswählen">
+                                        </th>
                                         <th scope="col" class="is-sortable" data-su-sort="name" data-sort-label="Datei">Datei</th>
                                         <th scope="col" class="is-sortable" data-su-sort="modified" data-sort-label="Geändert">Geändert</th>
                                         <th scope="col" class="is-sortable" data-su-sort="size" data-sort-label="Größe">Größe</th>
@@ -124,7 +133,7 @@
                                     </tr>
                                 </thead>
                                 <tbody id="suRemoteBody">
-                                    <tr><td colspan="4" class="muted">Noch nicht geladen.</td></tr>
+                                    <tr><td colspan="5" class="muted">Noch nicht geladen.</td></tr>
                                 </tbody>
                             </table>
                         </div>

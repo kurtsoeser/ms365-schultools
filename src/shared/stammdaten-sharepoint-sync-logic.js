@@ -117,7 +117,20 @@ export function formatDriveItemSizeDe(size) {
 export function formatDriveItemWhenDe(iso) {
     const s = String(iso || '').trim();
     if (!s) return '';
-    return s.replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC').replace(/\.\d+Z$/, ' UTC').slice(0, 22);
+    const d = new Date(s);
+    if (!Number.isFinite(d.getTime())) return s;
+    try {
+        return new Intl.DateTimeFormat('de-AT', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        }).format(d);
+    } catch {
+        return d.toLocaleString('de-AT');
+    }
 }
 
 /**
@@ -289,7 +302,7 @@ export function describeRemoteBackup(meta) {
     const bits = [];
     if (m.schoolName) bits.push(String(m.schoolName));
     else if (m.domain) bits.push(String(m.domain));
-    if (m.exportedAt) bits.push(String(m.exportedAt).replace('T', ' ').replace(/\.\d+Z$/, ' UTC'));
+    if (m.exportedAt) bits.push(formatDriveItemWhenDe(m.exportedAt));
     if (m.keyCount != null) bits.push(String(m.keyCount) + ' Schlüssel');
     if (m.inventorySummary) bits.push(String(m.inventorySummary));
     return bits.join(' · ') || 'Backup auf SharePoint';
@@ -581,7 +594,20 @@ function parseIsoMs(iso) {
 function formatWhenDe(iso) {
     const s = String(iso || '').trim();
     if (!s) return '–';
-    return s.replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC').slice(0, 22);
+    const d = new Date(s);
+    if (!Number.isFinite(d.getTime())) return s;
+    try {
+        return new Intl.DateTimeFormat('de-AT', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        }).format(d);
+    } catch {
+        return d.toLocaleString('de-AT');
+    }
 }
 
 /**
@@ -1126,7 +1152,7 @@ export function formatSyncStatusDe(state) {
     else if (phase === 'error' && s.error) bits.push('Sync-Fehler: ' + s.error);
     else if (phase === 'manual') {
         if (s.lastAt) {
-            const when = String(s.lastAt).replace('T', ' ').replace(/\.\d+Z$/, '');
+            const when = formatDriveItemWhenDe(s.lastAt);
             const dir =
                 s.lastDirection === 'pull'
                     ? 'Zuletzt manuell geladen'
@@ -1139,7 +1165,7 @@ export function formatSyncStatusDe(state) {
         }
     } else if (s.dirty) bits.push('Änderungen ausstehend (Auto-Sync)');
     else if (s.lastAt) {
-        const when = String(s.lastAt).replace('T', ' ').replace(/\.\d+Z$/, '');
+        const when = formatDriveItemWhenDe(s.lastAt);
         const dir =
             s.lastDirection === 'pull'
                 ? 'Zuletzt von SharePoint geladen'

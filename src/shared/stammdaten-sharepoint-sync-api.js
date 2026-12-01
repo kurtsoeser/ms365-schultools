@@ -494,6 +494,26 @@ export async function listDriveFolder(driveId, folder, token) {
 }
 
 /**
+ * Löscht genau ein Drive-Item in der IT-Bibliothek.
+ * @param {string} driveId
+ * @param {string} itemId
+ * @param {string} token
+ * @returns {Promise<{ deleted: boolean, itemId: string }>}
+ */
+export async function deleteDriveItem(driveId, itemId, token) {
+    const G = getG();
+    const id = String(itemId || '').trim();
+    if (!id) throw new Error('Keine Datei ausgewählt.');
+    const path =
+        '/drives/' +
+        encodeURIComponent(driveId) +
+        '/items/' +
+        encodeURIComponent(id);
+    const res = await G.graphJson('DELETE', path, token, undefined, 'v1.0');
+    return { deleted: true, itemId: id, result: res || null };
+}
+
+/**
  * @returns {Promise<{ blob: Blob, contentType: string }>}
  */
 export async function downloadDriveItemBlob(driveId, itemId, token) {
@@ -861,6 +881,7 @@ export default {
     requireItLibrary,
     putJsonOnDrive,
     listDriveFolder,
+    deleteDriveItem,
     downloadDriveItemBlob,
     downloadDriveItem,
     uploadCurrentBackup,
