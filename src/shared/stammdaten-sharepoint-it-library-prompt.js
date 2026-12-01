@@ -10,6 +10,7 @@ import {
     loadItMeta
 } from './stammdaten-sharepoint-sync-api.js';
 import { tryAutoLinkItLibrary } from './stammdaten-sharepoint-auto-link.js';
+import { isCurrentItStorageAdmin } from './stammdaten-it-admin-policy.js';
 
 const SESSION_PROMPT_KEY_PREFIX = 'ms365-it-library-prompt-done-v1';
 
@@ -101,6 +102,9 @@ function looksLikeSiteUrl(value) {
  * @returns {Promise<{ linked?: boolean, skipped?: string, meta?: object, via?: string }>}
  */
 export async function promptForMissingItLibrary(linkResult) {
+    if (!isCurrentItStorageAdmin()) {
+        return { linked: false, skipped: 'not-it-admin' };
+    }
     if (wasItLibraryPromptDoneThisSession()) {
         return { linked: false, skipped: 'prompt-already-done' };
     }
@@ -247,6 +251,7 @@ export function shouldShowItLibraryPromptOnThisPage(pathname) {
  */
 export function shouldPromptForMissingItLibrary(linkResult, pathname) {
     if (!linkResult || linkResult.linked) return false;
+    if (!isCurrentItStorageAdmin()) return false;
     if (!shouldShowItLibraryPromptOnThisPage(pathname)) return false;
     if (wasItLibraryPromptDoneThisSession()) return false;
     const s = String(linkResult.skipped || '');

@@ -17,6 +17,22 @@ describe('stammdaten-it-library-prompt', () => {
     });
 
     it('entscheidet Prompt anhand Auto-Link-Ergebnis', () => {
+        globalThis.window = {
+            __ms365DashboardPersonasLast: {
+                loggedIn: true,
+                isLehrer: true
+            },
+            location: { pathname: '/index.html' }
+        };
+        expect(shouldPromptForMissingItLibrary({ skipped: 'no-hints' }, '/index.html')).toBe(false);
+
+        globalThis.window = {
+            __ms365DashboardPersonasLast: {
+                loggedIn: true,
+                isIt: true
+            },
+            location: { pathname: '/index.html' }
+        };
         expect(shouldPromptForMissingItLibrary({ linked: true }, '/index.html')).toBe(false);
         expect(shouldPromptForMissingItLibrary({ skipped: 'no-hints' }, '/index.html')).toBe(true);
         expect(shouldPromptForMissingItLibrary({ skipped: 'library-not-found' }, '/index.html')).toBe(

@@ -20,6 +20,7 @@ import {
 } from './product-tour-logic.js';
 import { openWelcomeTour, startSpotlightTour } from './product-tour.js';
 import { activateStammdatenSetupPane } from './tenant-stammdaten-setup-nav.js';
+import { isCurrentItStorageAdmin } from './stammdaten-it-admin-policy.js';
 
 const FEEDBACK_HINT =
     '<p><strong>Feedback ist erwünscht.</strong> In den Pilotwochen hilft uns jeder Hinweis – über das Fragezeichen unten rechts, Eintrag <em>Feedback</em>.</p>';
@@ -715,6 +716,7 @@ let firstSaveTipInFlight = false;
 export function startFirstSaveTipTour(opts) {
     const force = !!(opts && opts.force);
     const reason = opts && opts.reason != null ? opts.reason : 'manual-save';
+    if (!isCurrentItStorageAdmin()) return false;
     if (
         !shouldShowFirstSaveTip({
             force,
@@ -1011,6 +1013,7 @@ function wireChromeListeners() {
 export function mountItFirstRunTour(opts) {
     const page = (opts && opts.page) || 'dashboard';
     const force = !!(opts && opts.force) || urlForceTour();
+    if (!isCurrentItStorageAdmin()) return;
     wireChromeListeners();
     // Speichern unten (Stammdaten) + Floppy oben (Datensicherung) auf Dashboard/Tenant
     wireFirstSaveTipListener();

@@ -2,6 +2,7 @@
 // diese Datei ungebündelt aus src/shared/ geladen wird (immer als type="module").
 import { loadMsalBrowser } from './msal-loader.js';
 import { pinAuthReturnToThisPage } from './auth-return-url.js';
+import { isCurrentItStorageAdmin } from './stammdaten-it-admin-policy.js';
 
 try {
     pinAuthReturnToThisPage();
@@ -1201,6 +1202,11 @@ try {
 
     function ensureBackupHeaderControl(container) {
         if (!container) return null;
+        if (!isCurrentItStorageAdmin()) {
+            const existing = document.getElementById('ms365BackupHeader');
+            if (existing) existing.remove();
+            return null;
+        }
         let wrap = document.getElementById('ms365BackupHeader');
         if (!wrap) {
             wrap = document.createElement('div');
@@ -2198,6 +2204,9 @@ try {
         });
         window.addEventListener('ms365-auth-state-changed', function () {
             refreshBackupHeaderStatus();
+        });
+        window.addEventListener('ms365-dashboard-persona-ready', function () {
+            ensureHeaderWidget();
         });
     } catch {
         /* ignore */

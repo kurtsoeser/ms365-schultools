@@ -48,6 +48,7 @@ import {
     applySharePointBackupLocally,
     applySharePointSelectiveImportLocally
 } from './stammdaten-sharepoint-pull-apply.js';
+import { isCurrentItStorageAdmin } from './stammdaten-it-admin-policy.js';
 
 const SESSION_PULL_KEY_PREFIX = 'ms365-spo-auto-pull-done-v1';
 const SESSION_LINK_FAIL_TOAST_PREFIX = 'ms365-spo-link-fail-toast-v1';
@@ -72,6 +73,7 @@ let retryTimer = null;
 let retryCount = 0;
 
 function toast(m, opts) {
+    if (!isCurrentItStorageAdmin()) return;
     if (typeof window.ms365ShowToast === 'function') {
         window.ms365ShowToast(m, opts || {});
         return;
@@ -114,6 +116,7 @@ function markLinkFailToastShown() {
  */
 function notifyItLibraryLinkFailure(linkResult) {
     if (!linkResult || linkResult.linked) return;
+    if (!isCurrentItStorageAdmin()) return;
     const skipped = String(linkResult.skipped || '');
     if (
         !skipped ||
@@ -269,6 +272,7 @@ function hasUnsyncedLocalChanges() {
 
 export async function runSessionPull(opts) {
     const options = opts || {};
+    if (!isCurrentItStorageAdmin()) return { skipped: true, reason: 'not-it-admin' };
     if (!isSpoNetworkSyncAllowed()) return { skipped: true, reason: 'local-first' };
     if (!options.force && sessionPullDone()) return { skipped: true, reason: 'session-done' };
     if (!canRunNetworkSync()) return { skipped: true, reason: 'not-ready' };
@@ -589,6 +593,7 @@ async function resolvePushConflict(conflict) {
  */
 export async function runPush(opts) {
     const options = opts || {};
+    if (!isCurrentItStorageAdmin()) return { skipped: true, reason: 'not-it-admin' };
     if (!isSpoNetworkSyncAllowed()) return { skipped: true, reason: 'local-first' };
     if (!canRunNetworkSync()) return { skipped: true, reason: 'not-ready' };
     if (Date.now() < suppressPushUntil) return { skipped: true, reason: 'suppressed' };
@@ -693,6 +698,7 @@ export function flushPush() {
 function onTenantSettingsChanged(ev) {
     const detail = (ev && ev.detail) || {};
     const src = detail.source || detail.reason || '';
+    if (!isCurrentItStorageAdmin()) return;
     if (isAutoSyncIgnoredChangeSource(src)) return;
     if (!canRunNetworkSync()) return;
     schedulePush(PUSH_DEBOUNCE_MS);
@@ -701,6 +707,7 @@ function onTenantSettingsChanged(ev) {
 function onLocalDataChanged(ev) {
     const detail = (ev && ev.detail) || {};
     const src = detail.source || '';
+    if (!isCurrentItStorageAdmin()) return;
     if (isAutoSyncIgnoredChangeSource(src)) return;
     if (!canRunNetworkSync()) return;
     schedulePush(PUSH_DEBOUNCE_MS);
@@ -729,6 +736,7 @@ let authBootstrapInFlight = null;
 function onAuthReady() {
     if (!isLoggedIn()) return;
     if (authBootstrapInFlight) return;
+    if (!isCurrentItStorageAdmin()) return;
     authBootstrapInFlight = (async function () {
         try {
             if (!isItLibraryConfigured(loadItMeta())) {
@@ -828,6 +836,7 @@ export function start() {
     window.addEventListener('ms365-local-data-changed', onLocalDataChanged);
     window.addEventListener('ms365-auth-widget-ready', onAuthReady);
     window.addEventListener('ms365-auth-state-changed', onAuthReady);
+    window.addEventListener('ms365-dashboard-persona-ready', onAuthReady);
     document.addEventListener('visibilitychange', onVisibilityFlush);
     window.addEventListener('pagehide', function () {
         flushPush();
