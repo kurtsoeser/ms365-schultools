@@ -1734,6 +1734,12 @@
                 emitWriteFailed(err);
                 return normalized;
             }
+            try {
+                localStorage.removeItem('ms365-tenant-settings-v1');
+                localStorage.removeItem('ms365-tenant-v1-mirror-disable');
+            } catch {
+                /* Legacy-Entfernung darf den erfolgreichen V2-Write nicht verfälschen */
+            }
             containerCache = normalized;
             lastSaveStatus = { ok: true, message: '', logoDropped: false };
             return normalized;
@@ -2175,6 +2181,11 @@
         const o = obj && typeof obj === 'object' ? obj : null;
         if (!o) throw new Error('Keine gültige JSON.');
         if (o.version >= 2 && o.core && o.structure && o.match) {
+            return saveV2(normalizeContainer(o));
+        }
+        // Aktueller Container kann beim einmaligen Legacy-Import bereits years
+        // enthalten, aber noch kein altes structure/match-Feld haben.
+        if (o.version >= 2 && o.core && o.years && typeof o.years === 'object') {
             return saveV2(normalizeContainer(o));
         }
         // Legacy: treat as tenant-settings-core v1 payload, update only core+current year

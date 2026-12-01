@@ -4187,6 +4187,17 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
 .ms365-bcmp-head {
     margin-bottom: 16px;
 }
+.ms365-bcmp-summary {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--heading);
+}
+.ms365-bcmp-decision {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
 .ms365-bcmp-title {
     margin: 0 0 8px;
     font-size: 1.35rem;
@@ -4332,6 +4343,44 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
 .ms365-bcmp-actions .ms365-bcmp-open-page {
     margin-right: auto;
 }
+.ms365-bcmp-full-import {
+    margin-left: auto;
+}
+.ms365-bcmp-full-import summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    padding: 8px 4px;
+}
+.ms365-bcmp-full-import[open] {
+    flex: 1 1 100%;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+.ms365-bcmp-full-import[open] .btn {
+    margin-top: 8px;
+}
+.ms365-bcmp-technical {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+}
+.ms365-bcmp-technical summary {
+    cursor: pointer;
+    padding: 10px 12px;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+.ms365-bcmp-technical__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 12px 10px;
+}
+.ms365-bcmp-technical__grid p {
+    margin: 0;
+}
 .ms365-bcmp-landing__title {
     margin: 0 0 10px;
     font-size: 1.15rem;
@@ -4396,6 +4445,16 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     margin: 18px 0;
     padding: 14px 0 4px;
     border-top: 1px solid var(--border);
+}
+.ms365-bcmp-selective-empty {
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--success) 28%, var(--border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--success) 8%, var(--card));
+}
+.ms365-bcmp-selective-empty p {
+    margin: 0;
+    color: var(--status-ok-strong);
 }
 .ms365-bcmp-sel-intro {
     margin: 0 0 12px;
@@ -4497,6 +4556,22 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
         justify-self: start;
     }
     .ms365-bcmp-sel-preview__grid {
+        grid-template-columns: 1fr;
+    }
+    .ms365-bcmp-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .ms365-bcmp-actions .btn,
+    .ms365-bcmp-full-import,
+    .ms365-bcmp-full-import[open] {
+        width: 100%;
+        margin-left: 0;
+    }
+    .ms365-bcmp-full-import summary {
+        text-align: left;
+    }
+    .ms365-bcmp-technical__grid {
         grid-template-columns: 1fr;
     }
 }

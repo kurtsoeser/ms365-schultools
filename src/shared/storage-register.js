@@ -47,7 +47,6 @@
                 // core.verwaltungOrganigramm (Legacy), core.administration / adminRoles / admin
                 'ms365-schooltool-data-v2',
                 'ms365-stammdaten-saved-at',
-                'ms365-tenant-settings-v1',
                 'ms365-school-email-domain-v1',
                 'ms365-class-nick-schema-v1'
             ]
@@ -57,6 +56,14 @@
             keys: [
                 'ms365-demo-mode-v1',
                 'ms365-onboarding-welcome-v1',
+                'ms365-onboarding-overlay-open-v2',
+                'ms365-onboarding-profile-verified-v1',
+                'ms365-onboarding-sharepoint-verified-v1',
+                'ms365-onboarding-source-v1',
+                'ms365-onboarding-import-verified-v1',
+                'ms365-onboarding-check-verified-v1',
+                'ms365-onboarding-lists-verified-v1',
+                'ms365-onboarding-backup-verified-v1',
                 'ms365-it-first-run-v1',
                 'ms365-it-first-save-tip-v1',
                 'ms365-lehrer-welcome-v1',
@@ -269,6 +276,7 @@
                 'ms365-teams-antrag-v1',
                 'ms365-teams-antrag-settings-v1',
                 'ms365-teams-antrag-sp-settings-v1',
+                'ms365-teams-antrag-pending-v1',
                 'ms365-diplomarbeiten-state-v1',
                 'ms365-diplomarbeiten-settings-v1',
                 'ms365-raumplan-v1',

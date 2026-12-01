@@ -17,7 +17,6 @@ export const CONFIG_BUNDLE_PARTS = [
         fileName: 'stammdaten-core.json',
         keys: [
             'ms365-schooltool-data-v2',
-            'ms365-tenant-settings-v1',
             'ms365-school-email-domain-v1',
             'ms365-class-nick-schema-v1',
             'ms365-schueler-lehrer-gruppen-v1',

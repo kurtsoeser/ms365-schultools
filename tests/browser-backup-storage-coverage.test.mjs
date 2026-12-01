@@ -74,7 +74,7 @@ function loadRegisterAndBackup() {
  * Präfix-Sweep (nicht als Katalog-Pflicht) gelten – derzeit leer: alles
  * Bekannte steht im Storage-Register.
  */
-const CATALOG_OPTIONAL = new Set([]);
+const CATALOG_OPTIONAL = new Set(['ms365-tenant-settings-v1']);
 
 describe('storage-register + browser-backup coverage', () => {
     const { register, api } = loadRegisterAndBackup();

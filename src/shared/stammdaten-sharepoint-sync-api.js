@@ -643,22 +643,7 @@ export async function uploadCurrentBackup(opts) {
     }
 
     const item = await putJsonOnDrive(it.driveId, currentPath, built.text, token);
-    /** @type {string} */
-    let configManifestFingerprint = '';
-    try {
-        const bundle = await uploadConfigBundle(built.payload, {
-            tenantId: getTenantIdSync(),
-            backupsFolder: folder
-        });
-        configManifestFingerprint = String(
-            (bundle && bundle.manifest && bundle.manifest.contentFingerprint) || ''
-        );
-    } catch (e) {
-        /* Config-Bundle optional – Monolith bleibt maßgeblich */
-        if (typeof console !== 'undefined' && console.warn) {
-            console.warn('Config-Bundle Upload:', e && e.message ? e.message : e);
-        }
-    }
+    const configManifestFingerprint = '';
     let datedName = '';
     if (keepDated && window.ms365BrowserBackup && typeof window.ms365BrowserBackup.backupFilename === 'function') {
         datedName = window.ms365BrowserBackup.backupFilename(new Date());

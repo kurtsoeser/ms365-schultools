@@ -137,10 +137,6 @@ describe('browser-backup', () => {
         expect(payload.keyCount).toBe(6);
         expect(payload.contentFingerprint).toMatch(/^[0-9a-f]+:\d+$/);
         expect(payload.includesNote).toMatch(/Power-Automate/);
-        expect(payload.legacyMirror).toBeTruthy();
-        expect(payload.legacyMirror.writeEnabled).toBe(false);
-        expect(payload.legacyMirror.canonicalKey).toBe('ms365-schooltool-data-v2');
-        expect(payload.legacyMirror.canonicalPresent).toBe(true);
         expect(Object.keys(payload.sessionStorage || {}).sort()).toEqual([
             'ms365-gaeste-verwalten-active-tab-v1',
             'ms365-gast-zugaenge-snapshot-v1'
@@ -239,6 +235,7 @@ describe('browser-backup', () => {
 
     it('schreibt MSAL-Keys aus einer Datei nicht zurück', () => {
         const target = createMemoryStorage();
+        api.importPayload = api.importPayload;
         const result = api.applyBackup(
             {
                 kind: api.KIND,
@@ -260,6 +257,70 @@ describe('browser-backup', () => {
         expect(api.isBackupPayload({ version: 3, core: {}, structure: {}, match: {} })).toBe(false);
         await expect(api.importPayload({ foo: 1 }, store)).rejects.toThrow(/Unbekanntes JSON-Format/);
         expect(() => api.applyBackup({ kind: 'nope', localStorage: {} }, store)).toThrow(/Kein gültiges Browser-Backup/);
+    });
+
+    it('exportiert keinen aktiven v1-Spiegel und behält Legacy-Import als Migration', async () => {
+        store.setItem('ms365-tenant-settings-v1', JSON.stringify({
+            version: 2,
+            schoolName: 'Alte Schule',
+            domain: 'alt.at',
+            subjects: [],
+            classes: [],
+            students: [],
+            core: {}
+        }));
+        const payload = api.buildBackup(store);
+        expect(payload.localStorage['ms365-tenant-settings-v1']).toBeUndefined();
+
+        const target = createMemoryStorage();
+        const sandbox = loadBackup(target, sessionStore);
+        sandbox.ms365AppDataV2 = {
+            importJson(container) {
+                target.setItem(
+                    'ms365-schooltool-data-v2',
+                    JSON.stringify({
+                        version: 4,
+                        core: container.core,
+                        structure: container.structure || { rows: [], memberships: {}, settings: {} },
+                        match: container.match || { links: {} },
+                        years: container.years,
+                        setup: container.setup || {}
+                    })
+                );
+            }
+        };
+        const migrationApi = sandbox.ms365BrowserBackup;
+        migrationApi.collectLocalStorage = api.collectLocalStorage;
+        const imported = await migrationApi.importPayload({
+            version: 3,
+            core: {
+                schoolName: 'Migrierte Schule',
+                domain: 'neu.at',
+                subjects: [],
+                arges: [],
+                teachers: [],
+                administration: []
+            },
+            structure: { rows: [], memberships: {}, settings: {} },
+            match: { links: {} },
+            years: {
+                current: '2026/27',
+                byLabel: {
+                    '2026/27': {
+                        students: [],
+                        classes: [],
+                        guardians: [],
+                        parentLists: [],
+                        studentCouncil: []
+                    }
+                }
+            }
+        }, target);
+        expect(imported.mode).toBe('app-data-v2');
+        expect(JSON.parse(target.getItem('ms365-schooltool-data-v2')).core.schoolName).toBe(
+            'Migrierte Schule'
+        );
+        expect(target.getItem('ms365-tenant-settings-v1')).toBeNull();
     });
 
     it('importPayload spielt ein Backup auf den übergebenen Store', async () => {

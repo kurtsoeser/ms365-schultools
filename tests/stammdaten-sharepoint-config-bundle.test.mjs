@@ -108,7 +108,7 @@ describe('stammdaten-sharepoint-config-bundle', () => {
         expect(merged.core.schoolName).toBe('X');
     });
 
-    it('parst Teil-Datei und merged Patches', () => {
+    it('parst eine alte Teil-Datei als einmalige Migration', () => {
         const slice = { 'ms365-tenant-settings-v1': '{}' };
         const body = {
             bundleKind: 'ms365-spo-config-bundle-v1',

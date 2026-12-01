@@ -850,9 +850,9 @@ export function statusLabelDe(status) {
     const s = String(status || '');
     if (s === 'same') return 'Gleich';
     if (s === 'differs') return 'Unterschiedlich';
-    if (s === 'local-only') return 'Nur lokal';
-    if (s === 'remote-only') return 'Nur SharePoint';
-    return 'Fehlt';
+    if (s === 'local-only') return 'Nur im Browser';
+    if (s === 'remote-only') return 'Nur in SharePoint';
+    return 'Nicht vorhanden';
 }
 
 export default {

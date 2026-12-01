@@ -404,6 +404,7 @@
         if (!store) return out;
         listAppKeys(store).forEach(function (k) {
             try {
+                if (k === 'ms365-tenant-settings-v1') return;
                 const raw = store.getItem(k);
                 if (raw == null) return;
                 out[k] = encodeValue(raw);
@@ -798,33 +799,9 @@
         }
     }
 
-    function buildLegacyMirrorMeta(local) {
-        try {
-            if (
-                window.ms365TenantStorageMirror &&
-                typeof window.ms365TenantStorageMirror.buildLegacyMirrorExportMeta === 'function'
-            ) {
-                return window.ms365TenantStorageMirror.buildLegacyMirrorExportMeta(local);
-            }
-        } catch {
-            /* ignore */
-        }
-        return {
-            key: 'ms365-tenant-settings-v1',
-            role: 'legacy-read-only',
-            writeEnabled: false,
-            canonicalKey: 'ms365-schooltool-data-v2',
-            sunset: '2026-H2',
-            present: !!(local && Object.prototype.hasOwnProperty.call(local, 'ms365-tenant-settings-v1')),
-            canonicalPresent: !!(local && Object.prototype.hasOwnProperty.call(local, 'ms365-schooltool-data-v2')),
-            note: 'Kanonisch ist ms365-schooltool-data-v2; v1 wird nicht mehr automatisch geschrieben.'
-        };
-    }
-
     function finalizeBackupPayload(local, session, indexed, storage, when) {
         const { schoolName, domain } = readSchoolMeta(storage);
         const inventory = buildInventory(local, session, indexed);
-        const legacyMirror = buildLegacyMirrorMeta(local);
         const schooltoolSummary = summarizeSchooltoolForBackup(local);
         const criticalCoverage = buildCriticalCoverage(local, indexed);
         const indexedKeyCount = Object.keys(indexed || {}).length;
@@ -847,10 +824,9 @@
                 return e.name;
             }),
             includesNote:
-                'Vollständiges App-Backup: Stammdaten (kanonisch v2 inkl. Schul-Organigramm, Schulprofil/Schulkennzahl, Verwaltungs-Zielgruppen, Intranet-Listen-Titel, Einrichtungsstand), E-Mail-Muster, optionaler v1-Spiegel (legacyMirror), Dashboard-Zugriff, alle Schul-Apps-Einstellungen (Sites/Rollen/Listen-Titel), Werkzeugstände, Planer, Power-Automate-/Freistellungs-Konfiguration, Anhänge in IndexedDB sowie alle weiteren ms365-/webuntis-Schlüssel im Browser.',
+                'Vollständiges aktuelles App-Backup: Stammdaten (v2 inkl. Schul-Organigramm, Schulprofil/Schulkennzahl, Verwaltungs-Zielgruppen, Intranet-Listen-Titel, Einrichtungsstand), E-Mail-Muster, Dashboard-Zugriff, alle Schul-Apps-Einstellungen, Werkzeugstände, Planer, Power-Automate-/Freistellungs-Konfiguration, Anhänge und alle aktiven ms365-/webuntis-Daten.',
             excludesNote:
                 'Nicht enthalten: Microsoft-Anmeldung (MSAL), PIN-/Admin-Freischaltung in dieser Sitzung, kurzlebige Login-Weiterleitungen sowie die eigentlichen Einträge in SharePoint-Listen (die liegen im Tenant, nicht im Browser).',
-            legacyMirror: legacyMirror,
             localStorage: local,
             sessionStorage: session,
             indexedDB: indexed || {}
@@ -923,7 +899,16 @@
     }
 
     function isLegacyAppDataPayload(obj) {
-        return !!(obj && typeof obj === 'object' && obj.version >= 2 && obj.core && obj.structure && obj.match);
+        return !!(
+            obj &&
+            typeof obj === 'object' &&
+            obj.version >= 2 &&
+            (
+                (obj.core && typeof obj.core === 'object') ||
+                (obj.structure && typeof obj.structure === 'object') ||
+                (obj.match && typeof obj.match === 'object')
+            )
+        );
     }
 
     function notifyBackupApplying() {
