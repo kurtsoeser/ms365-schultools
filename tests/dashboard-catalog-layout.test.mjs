@@ -38,5 +38,9 @@ describe('dashboard-catalog-layout', () => {
             'automationen'
         ]);
         expect(DASHBOARD_TOOL_CLUSTER.schulsprecherwahl).toBe('schulapps');
+        expect(DASHBOARD_TOOL_CLUSTER['srdp-anmeldung']).toBe('schulapps');
+        expect(DASHBOARD_TOOL_CLUSTER['sharepoint-liste-srdp']).toBe('schulapps');
+        expect(DASHBOARD_TOOL_CLUSTER['srdp-mail-setup']).toBe('schulapps');
+        expect(DASHBOARD_TOOL_CLUSTER['playbook-srdp']).toBe('schulapps');
     });
 });

@@ -166,6 +166,42 @@ export function workspaceHrefsMatch(a, b, opts) {
 }
 
 /**
+ * Bestimmt den aktiven IT-Bereich anhand der aktuellen Seiten-URL.
+ * Wird von Shell, Breadcrumb und künftigen Inventaransichten gemeinsam genutzt.
+ * @param {any[]} tree
+ * @param {string} current
+ * @returns {string}
+ */
+export function resolveActiveWorkspaceTaskId(tree, current) {
+    if (!Array.isArray(tree) || !current) return '';
+    if (isTenantWorkspaceHref(current)) {
+        const hasStammdaten = tree.some(function (node) {
+            return node && String(node.id || '') === IT_WORKSPACE_STAMMDATEN_TASK_ID;
+        });
+        if (hasStammdaten) return IT_WORKSPACE_STAMMDATEN_TASK_ID;
+    }
+    for (let i = 0; i < tree.length; i++) {
+        const node = tree[i];
+        const tools = (node && node.tools) || [];
+        for (let j = 0; j < tools.length; j++) {
+            if (workspaceHrefsMatch(tools[j].href, current)) {
+                return String(node.id || '');
+            }
+        }
+    }
+    for (let i = 0; i < tree.length; i++) {
+        const node = tree[i];
+        const tools = (node && node.tools) || [];
+        for (let j = 0; j < tools.length; j++) {
+            if (workspaceHrefsMatch(tools[j].href, current, { looseFile: true })) {
+                return String(node.id || '');
+            }
+        }
+    }
+    return '';
+}
+
+/**
  * @param {HTMLElement} task
  * @returns {{ href: string, label: string, icon: string, expert: boolean }[]}
  */

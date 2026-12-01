@@ -116,6 +116,10 @@ export function itNavCatalog() {
             overviewHash: 'schulapps',
             tools: [
                 tool('dashboard-werkzeug-zugriff.html', 'Portal vorbereiten', 'bi bi-sliders2-vertical'),
+                tool('tools/srdp-anmeldung.html', 'Maturaanmeldung (sRDP)', 'bi bi-mortarboard'),
+                tool('tools/sharepoint-liste-srdp.html', 'sRDP-Liste einrichten', 'bi bi-list-ul', true),
+                tool('tools/srdp-mail-setup.html', 'sRDP-Bestätigungsmail', 'bi bi-envelope-check', true),
+                tool('tools/playbook-srdp.html', 'Playbook sRDP-Anmeldung', 'bi bi-list-check', true),
                 tool('tools/schularbeiten-planer.html', 'Schularbeiten-Planer', 'bi bi-journal-check'),
                 tool('tools/freistellung-planer.html', 'Freistellungen (Schüler)', 'bi bi-calendar2-check'),
                 tool('tools/lehrer-freistellung-planer.html', 'Freistellungen Lehrkräfte', 'bi bi-briefcase'),

@@ -31,6 +31,38 @@ body.app-shell-chrome .container > .header.app-tool-chrome > h1 {
     text-align: left;
 }
 
+.app-tool-chrome__breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 28px 8px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.app-tool-chrome__breadcrumb > .bi {
+    font-size: 0.62rem;
+    opacity: 0.65;
+}
+
+.app-tool-chrome__breadcrumb-area,
+.app-tool-chrome__breadcrumb-current {
+    color: inherit;
+    font-weight: 700;
+}
+
+.app-tool-chrome__breadcrumb-area {
+    text-decoration: none;
+}
+
+.app-tool-chrome__breadcrumb-area:hover {
+    color: var(--brand1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 body.app-shell-chrome .app-tool-chrome .header-tool-indicator {
     display: flex;
     flex-direction: column;
@@ -198,6 +230,9 @@ body.app-shell-chrome:has(#ms365HeaderSchulregister) .app-tool-chrome__nav a[hre
 }
 
 @media (max-width: 640px) {
+    .app-tool-chrome__breadcrumb {
+        margin-inline: 0;
+    }
     body.app-shell-chrome .app-tool-chrome .header-tool-indicator__name {
         font-size: 1.2rem;
     }

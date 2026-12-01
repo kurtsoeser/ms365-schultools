@@ -6,6 +6,107 @@
  * 2) app-tool-chrome__nav – Toolbar; „← Dashboard“ immer als erster Button
  */
 import { markToolSubheader } from './app-header-chrome.js';
+import { itNavCatalog } from './it-nav-catalog.js';
+import {
+    normalizeWorkspaceHref,
+    resolveActiveWorkspaceTaskId,
+    workspaceHrefsMatch
+} from './it-workspace-nav.js';
+
+function currentToolHref() {
+    try {
+        const path = String(location.pathname || '').replace(/\\/g, '/');
+        const leaf = path.split('/').filter(Boolean).pop() || '';
+        let rel = leaf;
+        if (/\/tools\//i.test(path)) rel = 'tools/' + leaf;
+        return normalizeWorkspaceHref(rel + (location.search || '') + (location.hash || ''));
+    } catch {
+        return '';
+    }
+}
+
+/**
+ * Liefert die kanonische IT-Lage aus dem gemeinsamen Werkzeugbaum.
+ * @param {string} [href]
+ * @param {any[]} [tree]
+ * @returns {{ taskId: string, overviewHash: string, areaLabel: string, areaIcon: string, toolLabel: string, toolHref: string }|null}
+ */
+export function resolveToolBreadcrumbContext(href, tree) {
+    const current = normalizeWorkspaceHref(href || currentToolHref());
+    if (!current) return null;
+    const catalog = Array.isArray(tree) ? tree : itNavCatalog();
+    const taskId = resolveActiveWorkspaceTaskId(catalog, current);
+    if (!taskId) return null;
+    const area = catalog.find(function (node) {
+        return String(node && node.id || '') === taskId;
+    });
+    if (!area) return null;
+    let matched = null;
+    (area.tools || []).some(function (tool) {
+        if (workspaceHrefsMatch(tool.href, current)) {
+            matched = tool;
+            return true;
+        }
+        return false;
+    });
+    if (!matched) {
+        (area.tools || []).some(function (tool) {
+            if (workspaceHrefsMatch(tool.href, current, { looseFile: true })) {
+                matched = tool;
+                return true;
+            }
+            return false;
+        });
+    }
+    if (!matched) return null;
+    return {
+        taskId: taskId,
+        overviewHash: String(area.overviewHash || ''),
+        areaLabel: String(area.label || ''),
+        areaIcon: String(area.icon || ''),
+        toolLabel: String(matched.label || ''),
+        toolHref: String(matched.href || '')
+    };
+}
+
+function ensureToolBreadcrumb(sub) {
+    if (!sub) return;
+    let inItContext = false;
+    try {
+        inItContext =
+            document.body.classList.contains('it-workspace-shell') ||
+            document.documentElement.hasAttribute('data-dash-it-shell') ||
+            (window.self !== window.top);
+    } catch {
+        inItContext = document.body.classList.contains('it-workspace-shell');
+    }
+    if (!inItContext) return;
+
+    const context = resolveToolBreadcrumbContext();
+    if (!context) return;
+    let breadcrumb = sub.querySelector('.app-tool-chrome__breadcrumb');
+    if (!breadcrumb) {
+        breadcrumb = document.createElement('nav');
+        breadcrumb.className = 'app-tool-chrome__breadcrumb';
+        breadcrumb.setAttribute('aria-label', 'Standort in der IT-Navigation');
+        const intro = sub.querySelector('.app-tool-chrome__intro');
+        if (intro) intro.insertBefore(breadcrumb, intro.firstChild);
+        else sub.insertBefore(breadcrumb, sub.firstChild);
+    }
+    const overviewHash = context.overviewHash ? '#' + encodeURIComponent(context.overviewHash) : '';
+    breadcrumb.innerHTML =
+        '<span class="app-tool-chrome__breadcrumb-root">Schul-IT</span>' +
+        '<i class="bi bi-chevron-right" aria-hidden="true"></i>' +
+        '<a href="../index.html' +
+        overviewHash +
+        '" class="app-tool-chrome__breadcrumb-area"></a>' +
+        '<i class="bi bi-chevron-right" aria-hidden="true"></i>' +
+        '<span class="app-tool-chrome__breadcrumb-current"></span>';
+    const area = breadcrumb.querySelector('.app-tool-chrome__breadcrumb-area');
+    const current = breadcrumb.querySelector('.app-tool-chrome__breadcrumb-current');
+    if (area) area.textContent = context.areaLabel;
+    if (current) current.textContent = context.toolLabel;
+}
 
 /**
  * @param {HTMLAnchorElement} a
@@ -172,6 +273,8 @@ export function normalizeToolPageChrome(header) {
         if (navExisting) sub.insertBefore(intro, navExisting);
         else sub.appendChild(intro);
     }
+
+    ensureToolBreadcrumb(sub);
 
     sub.querySelectorAll('.app-tool-chrome__wayfind').forEach(function (w) {
         w.remove();

@@ -18,6 +18,11 @@ import {
     workspaceHrefsMatch
 } from '../src/shared/it-workspace-nav.js';
 import { mergeStammdatenWorkspaceTools } from '../src/shared/stammdaten-nav-catalog.js';
+import { itNavCatalog } from '../src/shared/it-nav-catalog.js';
+import {
+    findDuplicateToolNavigationAssignments,
+    findToolIdsMissingFromNavigation
+} from '../src/shared/tool-navigation-inventory.js';
 import {
     mountItWorkspaceShell,
     resolveActiveWorkspaceTaskId,
@@ -29,6 +34,7 @@ import {
     itWorkspaceFrameNeedsSrc,
     trySoftItWorkspaceFrameNavigate
 } from '../src/shared/it-workspace-shell.js';
+import { resolveToolBreadcrumbContext } from '../src/shared/app-tool-chrome.js';
 
 function makeStorage() {
     const map = new Map();
@@ -256,6 +262,61 @@ describe('it-workspace-shell & nav gating', () => {
         expect(resolveActiveWorkspaceTaskId(tree, 'tools/schulaktivitaeten-planer.html')).toBe('dashTaskSchulApps');
         expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html?kind=verwaltung')).toBe('dashTaskGruppen');
         expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html')).toBe('dashTaskGruppen');
+    });
+
+    it('ordnet sRDP-/Matura-Seiten konsistent unter Schul-Apps ein', () => {
+        const tree = itNavCatalog();
+        const application = resolveToolBreadcrumbContext('tools/srdp-anmeldung.html', tree);
+        const setup = resolveToolBreadcrumbContext('tools/sharepoint-liste-srdp.html', tree);
+        const mail = resolveToolBreadcrumbContext('tools/srdp-mail-setup.html', tree);
+        const playbook = resolveToolBreadcrumbContext('tools/playbook-srdp.html', tree);
+
+        expect(application).toMatchObject({
+            taskId: 'dashTaskSchulApps',
+            areaLabel: 'Schul-Apps',
+            toolLabel: 'Maturaanmeldung (sRDP)'
+        });
+        expect(setup).toMatchObject({
+            taskId: 'dashTaskSchulApps',
+            toolLabel: 'sRDP-Liste einrichten'
+        });
+        expect(mail).toMatchObject({
+            taskId: 'dashTaskSchulApps',
+            toolLabel: 'sRDP-Bestätigungsmail'
+        });
+        expect(playbook).toMatchObject({
+            taskId: 'dashTaskSchulApps',
+            toolLabel: 'Playbook sRDP-Anmeldung'
+        });
+
+        expect(
+            findToolIdsMissingFromNavigation(tree, [
+                'srdp-anmeldung',
+                'sharepoint-liste-srdp',
+                'srdp-mail-setup',
+                'playbook-srdp'
+            ])
+        ).toEqual([]);
+
+        const duplicateTree = [
+            {
+                id: 'dashTaskSchulApps',
+                label: 'Schul-Apps',
+                tools: [
+                    { href: 'tools/srdp-anmeldung.html', label: 'Matura App', icon: 'bi' },
+                    { href: 'tools/srdp-anmeldung.html', label: 'Matura Anmeldung', icon: 'bi' }
+                ]
+            }
+        ];
+        expect(findDuplicateToolNavigationAssignments(duplicateTree)).toEqual([
+            {
+                href: 'tools/srdp-anmeldung.html',
+                labels: ['Matura App', 'Matura Anmeldung']
+            }
+        ]);
+        expect(
+            findToolIdsMissingFromNavigation(tree, ['nicht-im-menue'])
+        ).toEqual(['nicht-im-menue']);
     });
 
     it('führt tenant.html immer zur eigenen Stammdaten-Gruppe, nie zu Schuljahresstart', () => {

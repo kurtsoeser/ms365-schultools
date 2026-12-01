@@ -18,14 +18,13 @@ import {
     defaultItWorkspaceTree,
     ensureItWorkspaceNavReady,
     IT_WORKSPACE_FLAG_KEY,
-    IT_WORKSPACE_STAMMDATEN_TASK_ID,
     isItWorkspaceActive,
-    isTenantWorkspaceHref,
     loadItWorkspaceNav,
     canonicalizeWorkspaceHref,
     isItWorkspaceEmbedMode,
     normalizeWorkspaceHref,
     persistItWorkspaceNav,
+    resolveActiveWorkspaceTaskId,
     resolveWorkspaceHrefForPage,
     sanitizeItWorkspaceTree,
     setItWorkspaceEmbedMode,
@@ -42,6 +41,8 @@ import {
     mountWorkspaceNavigationDrawer,
     unmountWorkspaceNavigationDrawer
 } from './workspace-navigation-shell.js';
+
+export { resolveActiveWorkspaceTaskId };
 
 /** @type {ReturnType<typeof setTimeout>|0} */
 let mainSkelSafetyTimer = 0;
@@ -758,43 +759,6 @@ export function shouldMountItWorkspaceShell() {
     }
     if (!isItWorkspaceActive()) return false;
     return true;
-}
-
-/**
- * Bestimmt den aktiven Bereich anhand der aktuellen Seiten-URL.
- * Markiert niemals blind einen veralteten Bereich (z. B. Mitgliedschaften auf Elternbrief).
- * @param {any[]} tree
- * @param {string} current
- * @returns {string}
- */
-export function resolveActiveWorkspaceTaskId(tree, current) {
-    if (!Array.isArray(tree) || !current) return '';
-    // Stammdaten ist eigene Gruppe: tenant.html immer dort, nie unter Schuljahresstart.
-    if (isTenantWorkspaceHref(current)) {
-        const hasStammdaten = tree.some(function (n) {
-            return n && String(n.id || '') === IT_WORKSPACE_STAMMDATEN_TASK_ID;
-        });
-        if (hasStammdaten) return IT_WORKSPACE_STAMMDATEN_TASK_ID;
-    }
-    for (let i = 0; i < tree.length; i++) {
-        const node = tree[i];
-        const tools = (node && node.tools) || [];
-        for (let j = 0; j < tools.length; j++) {
-            if (workspaceHrefsMatch(tools[j].href, current)) {
-                return String(node.id || '');
-            }
-        }
-    }
-    for (let i = 0; i < tree.length; i++) {
-        const node = tree[i];
-        const tools = (node && node.tools) || [];
-        for (let j = 0; j < tools.length; j++) {
-            if (workspaceHrefsMatch(tools[j].href, current, { looseFile: true })) {
-                return String(node.id || '');
-            }
-        }
-    }
-    return '';
 }
 
 /**
