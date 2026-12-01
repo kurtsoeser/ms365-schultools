@@ -1678,14 +1678,28 @@
 
     /** In-memory cache: avoid re-parse/re-normalize/re-write of large student lists on every getSetup/getContainer. */
     let containerCache = null;
+    let lastSaveStatus = { ok: true, message: '', logoDropped: false };
 
     function invalidateCache() {
         containerCache = null;
     }
 
+    function getLastSaveStatus() {
+        return Object.assign({}, lastSaveStatus);
+    }
+
     function saveV2(container) {
         const normalized = normalizeContainer(container);
         function emitWriteFailed(err, extra) {
+            lastSaveStatus = {
+                ok: false,
+                message: err && err.message ? String(err.message) : String(err || 'Quota/Write'),
+                quota: !!(
+                    (err && err.name === 'QuotaExceededError') ||
+                    /quota|speicher|exceeded/i.test(err && err.message ? String(err.message) : '')
+                ),
+                logoDropped: !!(extra && extra.logoDropped)
+            };
             try {
                 if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
                     window.dispatchEvent(
@@ -1706,28 +1720,25 @@
             }
         }
         try {
-            localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(normalized));
+            const serialized = JSON.stringify(normalized);
+            localStorage.setItem(STORAGE_KEY_V2, serialized);
+            let persisted = null;
+            try {
+                persisted = localStorage.getItem(STORAGE_KEY_V2);
+            } catch {
+                persisted = null;
+            }
+            if (persisted !== serialized) {
+                const err = new Error('Speichern konnte nicht verifiziert werden.');
+                err.name = 'StorageVerificationError';
+                emitWriteFailed(err);
+                return normalized;
+            }
             containerCache = normalized;
+            lastSaveStatus = { ok: true, message: '', logoDropped: false };
             return normalized;
         } catch (err) {
-            // Quota: einmal ohne eingebettetes Logo erneut speichern (Rest bleibt)
-            const sp = normalized.setup && normalized.setup.schoolProfile;
-            if (sp && sp.logoDataUrl) {
-                try {
-                    const slim = deepClone(normalized);
-                    slim.setup.schoolProfile.logoDataUrl = '';
-                    localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(slim));
-                    containerCache = slim;
-                    emitWriteFailed(err, { logoDropped: true });
-                    return slim;
-                } catch (err2) {
-                    emitWriteFailed(err2, { logoDropped: true });
-                }
-            } else {
-                emitWriteFailed(err);
-            }
-            // Session-Cache trotzdem setzen (bis Reload sichtbar)
-            containerCache = normalized;
+            emitWriteFailed(err);
             return normalized;
         }
     }
@@ -2674,6 +2685,7 @@
         STORAGE_KEY_V2,
         VERSION,
         invalidateCache,
+        getLastSaveStatus,
         getContainer,
         setContainer,
         exportJson,

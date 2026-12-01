@@ -664,6 +664,50 @@ export async function uploadCurrentBackup(opts) {
         datedName = window.ms365BrowserBackup.backupFilename(new Date());
         await putJsonOnDrive(it.driveId, buildDriveRelativePath(folder, datedName), built.text, token);
     }
+    let verifiedPayload = null;
+    try {
+        verifiedPayload = await getJsonAtDrivePath(it.driveId, currentPath, token);
+    } catch (e) {
+        throw new Error(
+            'Upload abgeschlossen, aber die vollständige Sicherungsdatei konnte nicht verifiziert werden: ' +
+                (e && e.message ? e.message : String(e))
+        );
+    }
+    const localSerialized = JSON.stringify(built.payload);
+    const remoteSerialized = JSON.stringify(verifiedPayload);
+    const remoteFingerprint = String(
+        (verifiedPayload && verifiedPayload.contentFingerprint) || ''
+    ).trim();
+    const localFingerprint = String((built.payload && built.payload.contentFingerprint) || '').trim();
+    if (
+        !verifiedPayload ||
+        remoteSerialized !== localSerialized ||
+        (localFingerprint && remoteFingerprint !== localFingerprint)
+    ) {
+        const err = new Error(
+            'Upload nicht vollständig verifiziert: Die SharePoint-Datei weicht vom erzeugten Browser-Backup ab.'
+        );
+        err.code = 'spo-upload-verification-failed';
+        err.remotePayload = verifiedPayload;
+        throw err;
+    }
+    if (datedName) {
+        try {
+            const verifiedDated = await getJsonAtDrivePath(
+                it.driveId,
+                buildDriveRelativePath(folder, datedName),
+                token
+            );
+            if (!verifiedDated || JSON.stringify(verifiedDated) !== localSerialized) {
+                throw new Error('Datierte Kopie weicht ab.');
+            }
+        } catch (e) {
+            throw new Error(
+                'Aktuelle Sicherung wurde hochgeladen, aber die datierte Kopie konnte nicht verifiziert werden: ' +
+                    (e && e.message ? e.message : String(e))
+            );
+        }
+    }
     const webUrl = (item && item.webUrl) || it.webUrl || '';
     const meta = {
         at: new Date().toISOString(),

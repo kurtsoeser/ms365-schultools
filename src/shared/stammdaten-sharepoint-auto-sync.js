@@ -36,9 +36,7 @@ import {
     setupPageHref,
     getCurrentBackupRemoteInfo,
     downloadCurrentBackup,
-    uploadCurrentBackup,
-    downloadConfigBundle,
-    applyConfigBundleFromSharePoint
+    uploadCurrentBackup
 } from './stammdaten-sharepoint-sync-api.js';
 import { tryAutoLinkItLibrary } from './stammdaten-sharepoint-auto-link.js';
 import {
@@ -70,6 +68,8 @@ let pushTimer = null;
 let pushInFlight = null;
 let pullInFlight = null;
 let suppressPushUntil = 0;
+let retryTimer = null;
+let retryCount = 0;
 
 function toast(m, opts) {
     if (typeof window.ms365ShowToast === 'function') {
@@ -455,35 +455,11 @@ export async function runSessionPull(opts) {
             suppressPushUntil = Date.now() + 5000;
             live.lastPullAt = syncMetaFromRemote.at;
             setLive({ phase: 'idle', error: '', message: 'Schul-/App-Daten von SharePoint übernommen' });
-            toast('Schul-/App-Daten von SharePoint übernommen.');
-
-            let bundleApplied = false;
-            try {
-                const bundle = await downloadConfigBundle();
-                if (bundle.manifest && bundle.parts.length) {
-                    const syncMetaBundle = Object.assign({}, syncMetaFromRemote, {
-                        configBundleAppliedAt: new Date().toISOString(),
-                        configManifestFingerprint: String(bundle.manifest.contentFingerprint || ''),
-                        configPartCount: bundle.parts.length
-                    });
-                    await applyConfigBundleFromSharePoint({
-                        reload: options.reloadOnApply !== false,
-                        syncMeta: syncMetaBundle
-                    });
-                    bundleApplied = true;
-                }
-            } catch (e) {
-                if (typeof console !== 'undefined' && console.warn) {
-                    console.warn('Config-Bundle Pull:', e && e.message ? e.message : e);
-                }
-            }
-
-            if (!bundleApplied) {
-                await applySharePointBackupLocally(payload, syncMetaFromRemote, {
-                    reload: options.reloadOnApply !== false
-                });
-            }
-            return { applied: true, payload: payload, configBundle: bundleApplied };
+            await applySharePointBackupLocally(payload, syncMetaFromRemote, {
+                reload: options.reloadOnApply !== false
+            });
+            toast('Vollständiges Schul-/App-Backup von SharePoint übernommen.');
+            return { applied: true, payload: payload, monolith: true, configBundle: false };
         } catch (e) {
             const msg = e && e.message ? String(e.message) : String(e);
             // Einmal pro Session markieren, damit Login-Seiten nicht in einer Fehler-Schleife landen
@@ -629,6 +605,11 @@ export async function runPush(opts) {
                 force: options.force === true,
                 checkConflict: options.checkConflict !== false
             });
+            retryCount = 0;
+            if (retryTimer) {
+                clearTimeout(retryTimer);
+                retryTimer = null;
+            }
             live.lastPushAt = new Date().toISOString();
             setLive({ phase: 'idle', error: '', message: '' });
             return { ok: true, result: result };
@@ -649,6 +630,17 @@ export async function runPush(opts) {
                     remotePayload: e.remotePayload || null,
                     remoteItem: e.remoteItem || null
                 });
+            }
+            if (!isConflict && retryCount < 3) {
+                retryCount += 1;
+                const delay = 15000 * retryCount;
+                if (retryTimer) clearTimeout(retryTimer);
+                retryTimer = setTimeout(function () {
+                    retryTimer = null;
+                    runPush({ reason: 'retry-' + retryCount, resolveConflict: false }).catch(function () {
+                        /* Fehler bleibt über loadLocalSyncMeta/getStatus sichtbar */
+                    });
+                }, delay);
             }
             if (isConflict) {
                 toast(msg + ' Öffne: Backup-Abgleich.', { kind: 'warning' });

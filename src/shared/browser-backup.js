@@ -237,6 +237,87 @@
         return { written: written, cleared: cleared, errors: errors };
     }
 
+    function stableIndexedValue(value) {
+        if (value == null) return value;
+        try {
+            return JSON.stringify(value);
+        } catch {
+            return String(value);
+        }
+    }
+
+    async function verifyIndexedDb(indexed) {
+        const incoming = indexed && typeof indexed === 'object' && !Array.isArray(indexed) ? indexed : {};
+        const missing = [];
+        const changed = [];
+        const verified = [];
+        const names = Object.keys(incoming);
+
+        for (let i = 0; i < names.length; i++) {
+            const name = names[i];
+            const entry = INDEXED_DB_CATALOG.find(function (row) {
+                return row.name === name;
+            });
+            if (!entry) {
+                missing.push(name + ': Datenbank nicht im bekannten Katalog');
+                continue;
+            }
+            const dump = incoming[name];
+            const expectedStores = dump && dump.stores && typeof dump.stores === 'object'
+                ? dump.stores
+                : {};
+            try {
+                const db = await openIndexedDb(entry.name, entry.stores);
+                if (!db) {
+                    missing.push(name);
+                    continue;
+                }
+                let dbChanged = false;
+                for (let s = 0; s < entry.stores.length; s++) {
+                    const storeName = entry.stores[s];
+                    const actualRows = await readObjectStoreRecords(db, storeName);
+                    const expectedRows = Array.isArray(expectedStores[storeName])
+                        ? expectedStores[storeName]
+                        : [];
+                    const actualByKey = new Map();
+                    actualRows.forEach(function (row) {
+                        actualByKey.set(stableIndexedValue(row.key), row.value);
+                    });
+                    if (actualRows.length !== expectedRows.length) {
+                        dbChanged = true;
+                        continue;
+                    }
+                    for (let r = 0; r < expectedRows.length; r++) {
+                        const expected = expectedRows[r];
+                        const key = stableIndexedValue(expected && expected.key);
+                        if (!actualByKey.has(key)) {
+                            dbChanged = true;
+                            continue;
+                        }
+                        if (stableIndexedValue(actualByKey.get(key)) !== stableIndexedValue(expected.value)) {
+                            dbChanged = true;
+                        }
+                    }
+                }
+                try {
+                    db.close();
+                } catch {
+                    /* ignore */
+                }
+                if (dbChanged) changed.push(name);
+                else verified.push(name);
+            } catch (e) {
+                missing.push(name + ': ' + (e && e.message ? e.message : String(e)));
+            }
+        }
+        return {
+            ok: missing.length === 0 && changed.length === 0,
+            verified: verified,
+            changed: changed,
+            missing: missing
+        };
+    }
+
     async function clearIndexedDbCatalog() {
         const cleared = [];
         for (let i = 0; i < INDEXED_DB_CATALOG.length; i++) {
@@ -1014,8 +1095,85 @@
     /**
      * Wie applyBackup, zusätzlich IndexedDB-Anhänge (Version ≥ 7).
      */
+    function verifyAppliedBackup(payload, storage, opts) {
+        const store = getStore(storage);
+        if (!store) {
+            return { ok: false, errors: ['localStorage ist nicht verfügbar.'], verifiedKeys: 0, missingKeys: [] };
+        }
+        const incoming =
+            payload && payload.localStorage && typeof payload.localStorage === 'object'
+                ? payload.localStorage
+                : {};
+        const incomingSession =
+            payload && payload.sessionStorage && typeof payload.sessionStorage === 'object'
+                ? payload.sessionStorage
+                : {};
+        const missingKeys = [];
+        let verifiedKeys = 0;
+        Object.keys(incoming).forEach(function (k) {
+            if (!isAppStorageKey(k)) return;
+            let actual = null;
+            try {
+                actual = store.getItem(k);
+            } catch {
+                actual = null;
+            }
+            const expected = decodeValue(incoming[k]);
+            if (actual !== expected) missingKeys.push(k);
+            else verifiedKeys += 1;
+        });
+
+        const sessionStore =
+            opts && Object.prototype.hasOwnProperty.call(opts, 'sessionStorage')
+                ? getSessionStore(opts.sessionStorage)
+                : getSessionStore();
+        const missingSessionKeys = [];
+        if (sessionStore) {
+            Object.keys(incomingSession).forEach(function (k) {
+                if (!isRestorableSessionKey(k)) return;
+                let actual = null;
+                try {
+                    actual = sessionStore.getItem(k);
+                } catch {
+                    actual = null;
+                }
+                const expected = decodeValue(incomingSession[k]);
+                if (actual !== expected) missingSessionKeys.push(k);
+                else verifiedKeys += 1;
+            });
+        }
+
+        const replace = !opts || opts.replace !== false;
+        const removedKeys = [];
+        if (replace) {
+            listAppKeys(store).forEach(function (k) {
+                if (!Object.prototype.hasOwnProperty.call(incoming, k)) removedKeys.push(k);
+            });
+        }
+
+        const errors = [];
+        if (missingKeys.length) {
+            errors.push('Lokale Schlüssel fehlen oder weichen ab: ' + missingKeys.slice(0, 8).join(', '));
+        }
+        if (missingSessionKeys.length) {
+            errors.push('Sitzungs-Schlüssel fehlen oder weichen ab: ' + missingSessionKeys.slice(0, 8).join(', '));
+        }
+        if (replace && removedKeys.length) {
+            errors.push('Verwaiste lokale Schlüssel wurden nicht entfernt: ' + removedKeys.slice(0, 8).join(', '));
+        }
+        return {
+            ok: errors.length === 0,
+            errors: errors,
+            verifiedKeys: verifiedKeys,
+            missingKeys: missingKeys,
+            missingSessionKeys: missingSessionKeys,
+            removedKeys: removedKeys
+        };
+    }
+
     async function applyBackupAsync(payload, storage, opts) {
         const result = applyBackup(payload, storage, opts);
+        result.warnings = Array.isArray(result.warnings) ? result.warnings : [];
         const replace = !opts || opts.replace !== false;
         try {
             const idbResult = await applyIndexedDb(payload && payload.indexedDB, { replace: replace });
@@ -1023,16 +1181,54 @@
             result.indexedDbCleared = idbResult.cleared || [];
             if (idbResult.errors && idbResult.errors.length) {
                 result.errors = (result.errors || []).concat(idbResult.errors);
+                result.warnings = result.warnings.concat(
+                    idbResult.errors.map(function (error) {
+                        return 'IndexedDB-Anhänge teilweise nicht wiederhergestellt: ' + error;
+                    })
+                );
             }
         } catch (e) {
-            result.errors = (result.errors || []).concat([
-                'indexedDB: ' + (e && e.message ? e.message : String(e))
-            ]);
+            const message = 'indexedDB: ' + (e && e.message ? e.message : String(e));
+            result.errors = (result.errors || []).concat([message]);
+            result.warnings.push('IndexedDB-Anhänge nicht wiederhergestellt: ' + (e && e.message ? e.message : String(e)));
         }
-        if (result.errors && result.errors.length) {
-            // localStorage ist schon geschrieben. Anhänge dürfen den Reload der
-            // Stammdaten-Listen nicht mehr abbrechen.
-            result.warnings = (result.warnings || []).concat(result.errors);
+        try {
+            const idbVerification = await verifyIndexedDb(payload && payload.indexedDB);
+            result.indexedDbVerification = idbVerification;
+            if (!idbVerification.ok) {
+                result.warnings = result.warnings.concat(
+                    idbVerification.missing.map(function (error) {
+                        return 'IndexedDB-Verifikation fehlt: ' + error;
+                    }),
+                    idbVerification.changed.map(function (name) {
+                        return 'IndexedDB-Verifikation geändert: ' + name;
+                    })
+                );
+            }
+        } catch (e) {
+            result.indexedDbVerification = {
+                ok: false,
+                verified: [],
+                changed: [],
+                missing: [e && e.message ? e.message : String(e)]
+            };
+        }
+        const verification = await verifyAppliedBackup(payload, storage, opts);
+        result.verification = verification;
+        if (!verification.ok) {
+            result.errors = (result.errors || []).concat(verification.errors || []);
+        }
+        if (
+            result.errors &&
+            result.errors.length &&
+            (!result.verification || result.verification.ok !== true)
+        ) {
+            const err = new Error(
+                'Wiederherstellung nicht vollständig verifiziert: ' +
+                    result.errors.slice(0, 3).join('; ')
+            );
+            err.details = result;
+            throw err;
         }
         return result;
     }
@@ -1608,6 +1804,8 @@
         collectLocalStorage: collectLocalStorage,
         collectSessionStorage: collectSessionStorage,
         collectIndexedDb: collectIndexedDb,
+        verifyAppliedBackup: verifyAppliedBackup,
+        verifyIndexedDb: verifyIndexedDb,
         contentFingerprint: contentFingerprint,
         notifyLocalDataChanged: notifyLocalDataChanged,
         buildBackup: buildBackup,
