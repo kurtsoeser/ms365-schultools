@@ -1,7 +1,11 @@
 /**
  * SharePoint-CRUD für sRDP-Anmeldungen.
  */
-import { listTitleCandidates, listTitleForYear } from './srdp-anmeldung-schema.js';
+import {
+    listTitleCandidates,
+    listTitleForYear,
+    requiredColumnNamesForProfile
+} from './srdp-anmeldung-schema.js';
 import { bfkIsoFromColumn } from './srdp-pruefungstermine.js';
 import {
     buildItemTitle,
@@ -10,7 +14,8 @@ import {
     resolveSrdpOwnership,
     assertSrdpOwnership,
     sortTeacherChoiceLabels,
-    preferredSrdpTerminJahr
+    preferredSrdpTerminJahr,
+    normalizeSeminarForWahlfach
 } from './srdp-anmeldung-logic.js';
 
 const SCOPES = [
@@ -35,6 +40,16 @@ const SRDP_TEACHER_CHOICE_FIELDS = [
     'LehrerMuendlich3',
     'LehrerMuendlich'
 ];
+
+export function filterFieldsForProfile(fields, profileId) {
+    const out = fields && typeof fields === 'object' ? fields : {};
+    const allowed = new Set(requiredColumnNamesForProfile(profileId));
+    allowed.add('Title');
+    Object.keys(out).forEach((key) => {
+        if (!allowed.has(key)) delete out[key];
+    });
+    return out;
+}
 
 function G() {
     const api = typeof window !== 'undefined' ? window.ms365SpoGraph : null;
@@ -630,7 +645,10 @@ export async function createAnmeldungItem(ctx, draft, meta) {
         LehrerBKO: String(draft.lehrerBKO || '').trim(),
         LehrerAM: String(draft.lehrerAM || '').trim(),
         WahlfachMuendlich: String(draft.wahlfachMuendlich || '').trim(),
-        Seminar: String(draft.seminar || '').trim(),
+        Seminar: normalizeSeminarForWahlfach(
+            draft.wahlfachMuendlich || draft.wahlfach,
+            draft.seminar
+        ),
         LehrerWahlfach: String(draft.lehrerWahlfach || '').trim(),
         SchwerpunktFach: String(draft.schwerpunktFach || '').trim(),
         LehrerSchwerpunkt: String(draft.lehrerSchwerpunkt || '').trim(),
@@ -662,6 +680,7 @@ export async function createAnmeldungItem(ctx, draft, meta) {
     fields.Bestaetigung = true;
     fields.SchuelerEmail = ownership.schuelerEmail;
     fields.NacharbeitErledigt = false;
+    filterFieldsForProfile(fields, profileId);
 
     const tok = await token();
     const path = G().graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(ctx.list.id) + '/items';
@@ -773,7 +792,10 @@ export async function updateAnmeldungItem(ctx, itemId, draft, meta) {
         LehrerBKO: String(draft.lehrerBKO || '').trim(),
         LehrerAM: String(draft.lehrerAM || '').trim(),
         WahlfachMuendlich: String(draft.wahlfachMuendlich || '').trim(),
-        Seminar: String(draft.seminar || '').trim(),
+        Seminar: normalizeSeminarForWahlfach(
+            draft.wahlfachMuendlich || draft.wahlfach,
+            draft.seminar
+        ),
         LehrerWahlfach: String(draft.lehrerWahlfach || '').trim(),
         SchwerpunktFach: String(draft.schwerpunktFach || '').trim(),
         LehrerSchwerpunkt: String(draft.lehrerSchwerpunkt || '').trim(),
@@ -802,6 +824,7 @@ export async function updateAnmeldungItem(ctx, itemId, draft, meta) {
     fields.Title = validation.title;
     fields.Bestaetigung = true;
     fields.SchuelerEmail = ownership.schuelerEmail;
+    filterFieldsForProfile(fields, profileId);
     const tok = await token();
     const path =
         G().graphPathSite(ctx.siteId) +

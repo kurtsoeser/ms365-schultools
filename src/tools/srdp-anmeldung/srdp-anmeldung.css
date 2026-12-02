@@ -1540,6 +1540,11 @@
     margin-top: 6px;
 }
 
+.srdp-teacher-multi__done {
+    width: 100%;
+    margin-top: 8px;
+}
+
 .srdp-compact-select {
     position: relative;
     width: 100%;

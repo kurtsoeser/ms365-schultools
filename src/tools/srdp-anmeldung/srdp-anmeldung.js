@@ -1114,6 +1114,30 @@ function onClick(ev) {
         return;
     }
 
+    const clearChoice = t.closest('[data-srdp-choice-clear]');
+    if (clearChoice) {
+        const field = clearChoice.getAttribute('data-srdp-choice-clear');
+        if (field) clearCompactChoice(field);
+        return;
+    }
+
+    const clearTeacher = t.closest('[data-srdp-teacher-clear]');
+    if (clearTeacher) {
+        const field = clearTeacher.getAttribute('data-srdp-teacher-clear');
+        if (field) clearTeacherSelection(field);
+        return;
+    }
+
+    const doneTeacher = t.closest('[data-srdp-teacher-done]');
+    if (doneTeacher) {
+        const field = doneTeacher.getAttribute('data-srdp-teacher-done');
+        if (field) syncTeacherHiddenFromChecks(field);
+        state.form = readFormFromDom(state.form);
+        const group = doneTeacher.closest('.srdp-teacher-multi');
+        if (group instanceof HTMLDetailsElement) group.open = false;
+        return;
+    }
+
     if (t.closest('[data-srdp-dismiss-success]')) {
         state.submitSuccess = null;
         paint();
@@ -1499,9 +1523,18 @@ function onChange(ev) {
         const field = t.getAttribute('data-srdp-choice-field');
         if (field) syncCompactChoice(field, String(t.value || '').trim());
         state.form = readFormFromDom(state.form);
+        const compactGroup = t.closest('.srdp-compact-select');
+        if (compactGroup instanceof HTMLDetailsElement) compactGroup.open = false;
         if (field === 'wahlfachMuendlich') {
             const wrap = document.getElementById('srdpSeminarWrap');
             if (wrap) wrap.hidden = !isSeminarWahlfach(state.form.wahlfachMuendlich);
+            if (!isSeminarWahlfach(state.form.wahlfachMuendlich)) {
+                state.form.seminar = '';
+                const seminarText = document.getElementById('srdpSeminarText');
+                if (seminarText) seminarText.value = '';
+                const seminarChoice = document.getElementById('srdpSeminar');
+                if (seminarChoice) seminarChoice.value = '';
+            }
             paint();
         }
         return;
@@ -1582,6 +1615,13 @@ function onChange(ev) {
         const wrap = document.getElementById('srdpSeminarWrap');
         if (wrap && (t.id === 'srdpWahlfach' || t.hasAttribute('data-srdp-wahlfach'))) {
             wrap.hidden = !isSeminarWahlfach(state.form.wahlfachMuendlich);
+            if (!isSeminarWahlfach(state.form.wahlfachMuendlich)) {
+                state.form.seminar = '';
+                const seminarText = document.getElementById('srdpSeminarText');
+                if (seminarText) seminarText.value = '';
+                const seminarChoice = document.getElementById('srdpSeminar');
+                if (seminarChoice) seminarChoice.value = '';
+            }
         }
         if (t.id === 'srdpSeminar') {
             const text = document.getElementById('srdpSeminarText');

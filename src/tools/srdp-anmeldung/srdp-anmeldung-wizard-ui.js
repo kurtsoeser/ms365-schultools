@@ -153,6 +153,9 @@ function teacherMultiHtml(lehrer, selectedCsv, fieldName, idPrefix) {
                   )}">Auswahl leeren</button>`
                 : ''
         }
+        <button type="button" class="srdp-primary-button srdp-teacher-multi__done" data-srdp-teacher-done="${esc(
+            fieldName
+        )}">Auswahl übernehmen</button>
       </div>
       <input type="hidden" id="${esc(idPrefix)}" name="${esc(fieldName)}" value="${esc(selectedCsv || '')}">
     </details>
