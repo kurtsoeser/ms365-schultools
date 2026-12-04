@@ -24,7 +24,11 @@ import {
     STATUS_CHOICES,
     STATUS_LABELS
 } from './foerderkurse-planer-schema.js';
-import { isFkDemoRoleUiEnabled } from './foerderkurse-planer-entra-role.js';
+import {
+    isFkDemoRoleUiEnabled,
+    fkRoleLabel,
+    fkRoleSourceLabel
+} from './foerderkurse-planer-entra-role.js';
 import { renderFkTerminPicker } from './foerderkurse-planer-calendar.js';
 import {
     normalizeSystemTab,
@@ -57,6 +61,11 @@ function viewLead(state) {
 
 function renderWorkspaceHead(state) {
     const role = normalizeRole(state.role);
+    const roleLabel = fkRoleLabel(role);
+    const sourceKey =
+        (state.planerRoleSources && state.planerRoleSources[role]) || state.roleSource || '';
+    const sourceLabel = fkRoleSourceLabel(sourceKey);
+    const chipTitle = sourceLabel ? `App-Rolle · ${roleLabel} · ${sourceLabel}` : `App-Rolle · ${roleLabel}`;
     const canCreate = navSectionsForRole(role).some((sec) =>
         (sec.items || []).some((it) => it.id === 'antrag')
     );
@@ -68,7 +77,9 @@ function renderWorkspaceHead(state) {
           <p class="tool-workspace-head__lead">${esc(viewLead(state))}</p>
         </div>
         <div class="tool-workspace-head__actions">
-          <span class="fk-chip" title="Aktive App-Rolle">App-Rolle · ${esc(role)}</span>
+          <span class="fk-chip" title="${esc(chipTitle)}">App-Rolle · ${esc(roleLabel)}${
+              sourceLabel ? ` · ${esc(sourceLabel)}` : ''
+          }</span>
           <button type="button" class="fb-btn fb-btn--ghost" data-fk-action="reload" title="Aktualisieren">
             <i class="bi bi-arrow-repeat" aria-hidden="true"></i>Aktualisieren
           </button>
@@ -498,7 +509,12 @@ function renderDrawer(state) {
         actions += `<div class="fk-actions"><button type="button" class="btn" data-fk-action="absagen">Absagen</button></div>`;
     }
     if (st === 'genehmigt' || filledTermine(item).length) {
-        actions += `<div class="fk-actions"><button type="button" class="btn" data-fk-action="ics">ICS herunterladen</button></div>`;
+        actions += `<div class="fk-actions">
+        <button type="button" class="btn btn-primary" data-fk-action="outlook-cal" title="Termine in Ihren Outlook-Kalender schreiben">
+          <i class="bi bi-calendar-plus" aria-hidden="true"></i> In meinen Kalender
+        </button>
+        <button type="button" class="btn" data-fk-action="ics">ICS herunterladen</button>
+      </div>`;
     }
     if ((role === 'einreicher' || role === 'admin') && (st === 'entwurf' || st === 'nachforderung')) {
         actions += `<div class="fk-actions"><button type="button" class="btn btn-primary" data-fk-action="resubmit">Erneut absenden</button></div>`;
@@ -513,8 +529,8 @@ function renderDrawer(state) {
         : '';
     const kalHint =
         kal === 'gesendet'
-            ? `<p class="fk-dualpath fk-dualpath--ok" role="status">Kalender bereits gesendet – ICS nur zum Nachladen, keine erneute Einladung über die App.</p>`
-            : '';
+            ? `<p class="fk-dualpath fk-dualpath--ok" role="status">Kalender bereits an Teilnehmende gesendet (Flow). „In meinen Kalender“ trägt nur bei Ihnen ein – ohne erneute Einladungen.</p>`
+            : `<p class="hint">„In meinen Kalender“ schreibt die Termine in Ihren Outlook-Kalender. Offizielle Einladungen an die Gruppe laufen über den Genehmigungs-Flow.</p>`;
 
     return `
     <div class="fk-drawer-backdrop" data-fk-close-detail></div>
@@ -665,18 +681,32 @@ function renderDashboard(state) {
         });
         const tl = all.filter((i) => normalizeStatus(i.status) === 'koordinator_ok');
         const genehmigt = all.filter((i) => normalizeStatus(i.status) === 'genehmigt');
-        const headline = offen.length
-            ? greetCount(offen.length, 'Kurs ohne Koordinations-Entscheidung.', 'ohne Koordinations-Entscheidung.')
-            : greetCount(genehmigt.length, 'genehmigter Förderkurs im Überblick.', 'genehmigte Förderkurse im Überblick.');
-        const sub = offen.length
-            ? 'Zeile öffnet das Detail. Freigabe hier oder in Teams/Approvals – SharePoint gewinnt.'
-            : 'Aktuell wartet nichts auf die Koordination. Genehmigte Kurse siehst du unten.';
+        const abgelehnt = all.filter((i) => normalizeStatus(i.status) === 'abgelehnt');
+        const isAdmin = role === 'admin';
+        const headline = isAdmin
+            ? greetCount(all.length, 'Förderkurs in der Schule.', 'Förderkurse in der Schule.')
+            : offen.length
+              ? greetCount(
+                    offen.length,
+                    'Kurs ohne Koordinations-Entscheidung.',
+                    'ohne Koordinations-Entscheidung.'
+                )
+              : greetCount(
+                    genehmigt.length,
+                    'genehmigter Förderkurs im Überblick.',
+                    'genehmigte Förderkurse im Überblick.'
+                );
+        const sub = isAdmin
+            ? `Überblick für Direktion/Leitung: ${offen.length} offen, ${tl.length} bei TL, ${genehmigt.length} genehmigt, ${abgelehnt.length} abgelehnt.`
+            : offen.length
+              ? 'Zeile öffnet das Detail. Freigabe hier oder in Teams/Approvals – SharePoint gewinnt.'
+              : 'Aktuell wartet nichts auf die Koordination. Genehmigte Kurse siehst du unten.';
         return `<section class="fk-panel fk-panel--calm">
       <h1 class="fb-greet">${headline}</h1>
       <p class="fb-sub">${esc(sub)}</p>
       ${
           offen.length
-              ? `<div class="fb-sec-label">Zur Prüfung</div>${renderRowList(offen.slice(0, 8))}`
+              ? `<div class="fb-sec-label">${isAdmin ? 'Offen / Nachforderung' : 'Zur Prüfung'}</div>${renderRowList(offen.slice(0, 8))}`
               : ''
       }
       ${
@@ -690,9 +720,14 @@ function renderDashboard(state) {
               ? renderRowList(genehmigt.slice(0, 5))
               : renderQuietEmpty('Noch keine genehmigten Förderkurse.')
       }
+      ${
+          isAdmin && abgelehnt.length
+              ? `<div class="fb-sec-label">Abgelehnt</div>${renderRowList(abgelehnt.slice(0, 4))}`
+              : ''
+      }
       <div class="fb-actions-row">
-        <button type="button" class="fb-btn" data-fk-view-jump="inbox_koord">Prüfung öffnen</button>
-        <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="liste">Alle Kurse</button>
+        <button type="button" class="fb-btn" data-fk-view-jump="liste">Alle Kurse</button>
+        <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="inbox_koord">Prüfung öffnen</button>
         <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="antrag">Kurs beantragen</button>
       </div>
     </section>`;

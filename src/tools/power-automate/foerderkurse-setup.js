@@ -620,6 +620,26 @@ async function ensureList() {
                 (e && e.message ? e.message : e)
         );
     }
+    try {
+        const { publishFkRoleConfigToSite } = await import(
+            '../foerderkurse-planer/foerderkurse-remote-config.js'
+        );
+        const pub = await publishFkRoleConfigToSite(cfg.siteUrl, {
+            emailKoordinator: cfg.emailKoordinator,
+            listId: cfg.listId,
+            listName: cfg.listName,
+            perms: permOpts
+        });
+        if (pub && pub.ok) {
+            log('Rollen-Config für alle Geräte veröffentlicht (' + (pub.driveLabel || 'Site') + ').');
+        }
+    } catch (e) {
+        log(
+            'Hinweis Rollen-Config (SharePoint): ' +
+                (e && e.message ? e.message : e) +
+                ' – Koordinator/Vollzugriff ggf. nur lokal in diesem Browser.'
+        );
+    }
 
     await probeListenStatus({ silent: true });
     log('Liste bereit: ' + cfg.listId);
@@ -640,12 +660,27 @@ async function reapplyPerms() {
     if (!cfg.listId && !cfg.listName) throw new Error('Liste zuerst anlegen.');
     persistFkPickersToStorage();
     log('Rechte nachziehen…');
+    const permOpts = permsOptsFromForm(cfg);
     await reapplyFoerderkurseListPermissions(
         cfg.siteUrl,
         cfg.listName || 'Foerderkurse',
-        permsOptsFromForm(cfg),
+        permOpts,
         (m) => log(m)
     );
+    try {
+        const { publishFkRoleConfigToSite } = await import(
+            '../foerderkurse-planer/foerderkurse-remote-config.js'
+        );
+        await publishFkRoleConfigToSite(cfg.siteUrl, {
+            emailKoordinator: cfg.emailKoordinator,
+            listId: cfg.listId,
+            listName: cfg.listName,
+            perms: permOpts
+        });
+        log('Rollen-Config aktualisiert.');
+    } catch (e) {
+        log('Hinweis Rollen-Config: ' + (e && e.message ? e.message : e));
+    }
     updateGlanceValues(cfg);
     toast('Rechte nachgezogen (inkl. Lesen auf Klassen/Fächer für Antragsteller:innen).');
 }

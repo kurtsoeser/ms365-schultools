@@ -14,7 +14,8 @@ import {
     normalizeFkPermissionsConfig,
     loadFkPermissionsConfig,
     saveFkPermissionsConfig,
-    fkAudienceHasGrant
+    fkAudienceHasGrant,
+    withKoordinatorAsAdmin
 } from './foerderkurse-permissions-ui.js';
 import { LIST_TITLE_DEFAULT } from './foerderkurse-planer-schema.js';
 import {
@@ -22,29 +23,12 @@ import {
     defaultStammdatenSpoListTitles
 } from '../../shared/school-stammdaten-spo-lists.js';
 
+export { withKoordinatorAsAdmin };
+
 function G() {
     const api = typeof window !== 'undefined' ? window.ms365SpoGraph : null;
     if (!api) throw new Error('SharePoint-Graph-Hilfen nicht geladen (spo-graph-shared).');
     return api;
-}
-
-/**
- * @param {ReturnType<typeof normalizeFkPermissionsConfig>} cfg
- * @param {string} [koordinatorEmail]
- */
-export function withKoordinatorAsAdmin(cfg, koordinatorEmail) {
-    const next = normalizeFkPermissionsConfig(cfg);
-    const mail = String(koordinatorEmail || '')
-        .trim()
-        .toLowerCase();
-    if (!mail.includes('@')) return next;
-    const users = normalizePlannerUsers(next.adminUsers);
-    if (users.some((u) => String(u.mail || '').toLowerCase() === mail)) return next;
-    next.adminUsers = [
-        ...users,
-        { mail, displayName: mail, userPrincipalName: mail }
-    ];
-    return next;
 }
 
 /**

@@ -54,6 +54,7 @@ Beide Wege dürfen denselben Status setzen. **Wer zuerst gültig schreibt, gewin
 |---------------------|-------------|
 | **Einreicher:in** | Eigene Anträge; Status; Nachbessern bei Nachforderung |
 | **Teilnehmer:in** (auch ohne selbst eingereicht) | Kurse, in denen die eigene Mail in Teilnehmenden steht („ich mache mit“) |
+| **Direktion / Leitung (App-Rolle `admin`)** | Übersicht aller Kurse + Status (offen/genehmigt/abgelehnt); Quelle: Vollzugriff-Gruppen/Personen, Freistellungs-Direktion, Stammdaten-Schulleitung, Demo-Direktor – nicht die Portal-Persona |
 | **Koordination** | Inbox Prüfung; genehmigen / nachfordern / ablehnen (App **und** Approvals); Gesamtliste |
 | **Trainingslehrer:in** | Inbox Bestätigung; Termine pflegen; genehmigen / ablehnen (App **und** Approvals) |
 | **Direktion / Admin** | Übersicht genehmigt / offen / abgelehnt; Filter; kein Pflicht-Klick in der Kette |

@@ -12,6 +12,7 @@ import {
     mergeLegacyEntraGroup,
     formatEntraGroupsSummary
 } from '../../shared/entra-group-normalize.js';
+import { loadKoordinatorEmails } from './foerderkurse-planer-state.js';
 
 export const FK_PERMS_STORAGE_KEY = 'ms365-fk-list-perms-v1';
 
@@ -134,10 +135,30 @@ export function loadFkPermissionsConfig() {
     }
 }
 
+/**
+ * Setup-Koordinator immer als Vollzugriff-Person mitführen (wie bei SPO-Rechte setzen).
+ * @param {ReturnType<typeof normalizeFkPermissionsConfig>} cfg
+ * @param {string} [koordinatorEmail]
+ */
+export function withKoordinatorAsAdmin(cfg, koordinatorEmail) {
+    const next = normalizeFkPermissionsConfig(cfg);
+    const mail = String(koordinatorEmail || '')
+        .trim()
+        .toLowerCase();
+    if (!mail.includes('@')) return next;
+    const users = normalizePlannerUsers(next.adminUsers);
+    if (users.some((u) => String(u.mail || '').toLowerCase() === mail)) return next;
+    next.adminUsers = [
+        ...users,
+        { mail, displayName: mail, userPrincipalName: mail }
+    ];
+    return next;
+}
+
 export function loadEffectiveFkPermissionsConfig() {
     const saved = loadFkPermissionsConfig();
     const aud = loadSchoolAudienceGroups();
-    const next = { ...saved };
+    let next = { ...saved };
     if (!next.leserGroups.length && aud.groupLehrerId) {
         next.leserGroups = mergeLegacyEntraGroup(
             [],
@@ -146,6 +167,14 @@ export function loadEffectiveFkPermissionsConfig() {
         );
         next.groupLeserId = next.leserGroups[0] ? next.leserGroups[0].groupId : '';
         next.groupLeser = next.leserGroups[0] ? next.leserGroups[0].groupLabel : '';
+    }
+    try {
+        const koords = loadKoordinatorEmails();
+        for (let i = 0; i < koords.length; i++) {
+            next = withKoordinatorAsAdmin(next, koords[i]);
+        }
+    } catch {
+        /* ignore */
     }
     return normalizeFkPermissionsConfig(next);
 }

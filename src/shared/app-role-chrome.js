@@ -14,6 +14,17 @@ export const SCHOOL_APP_CHROME = [
     { id: 'schularbeiten', title: 'Schularbeiten', file: 'schularbeiten-planer.html', roles: { admin: 'Verwaltung', lehrer: 'Lehrkraft', schueler: 'Schüler/in' } },
     { id: 'projektwochen', title: 'Projektwochen', file: 'projektwochen.html', roles: { admin: 'Leitung', lehrer: 'Lehrkraft', schueler: 'Schüler/in' } },
     { id: 'srdp', title: 'sRDP-Anmeldung', file: 'srdp-anmeldung.html', roles: { admin: 'Direktion', lehrer: 'Lehrkraft', schueler: 'Schüler/in' } },
+    {
+        id: 'foerderkurse',
+        title: 'Förderkurse',
+        file: 'foerderkurse-planer.html',
+        roles: {
+            admin: 'Direktion / Leitung',
+            koordinator: 'Koordination',
+            trainingslehrer: 'Trainingslehrer:in',
+            einreicher: 'Einreicher:in'
+        }
+    },
     { id: 'wahlfach', title: 'Wahlfach-Zuteilung', file: 'wahlfach-zuteilung.html', roles: { admin: 'Direktion', kv: 'Klassenvorstand', lehrer: 'Lehrkraft' } },
     { id: 'wahlfach-anmeldung', title: 'Wahlfach-Anmeldung', file: 'wahlfach-anmeldung.html', roles: { schueler: 'Schüler/in' }, portalOnly: true },
     { id: 'schulsprecherwahl', title: 'Schulsprecherwahl', file: 'schulsprecherwahl.html', portalOnly: true },
@@ -59,6 +70,13 @@ export function appRoleSourceLabel(source) {
     if (s === 'stammdaten-kv') return 'Klassenvorstand (Stammdaten)';
     if (s === 'stammdaten') return 'Stammdaten';
     if (s === 'direktion-user') return 'Direktion (Person)';
+    if (s === 'setup-koordinator') return 'Koordination (Setup)';
+    if (s === 'fk-admin-user') return 'Vollzugriff (Person)';
+    if (s === 'fk-admin-group') return 'Vollzugriff (Gruppe)';
+    if (s === 'fk-leser-user') return 'Gesamtliste (Person)';
+    if (s === 'fk-leser-group') return 'Gesamtliste (Gruppe)';
+    if (s === 'spo-list-visibility') return 'Liste sichtbar (SharePoint)';
+    if (s === 'remote-config') return 'Site-Konfiguration';
     if (s === 'admin-user') return 'Verwaltung (Person)';
     if (s === 'lehrer-user') return 'Lehrkraft (Person)';
     if (s === 'schueler-user') return 'Schüler/in (Person)';

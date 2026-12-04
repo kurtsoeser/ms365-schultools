@@ -212,6 +212,7 @@
                 'ms365-lfr-outlook-event-v1',
                 'ms365-fk-setup-v1',
                 'ms365-fk-setup-step-v2',
+                'ms365-fk-personal-cal-v1',
                 'ms365-fk-planer-site-v1',
                 'ms365-fk-planer-role-v1',
                 'ms365-fk-demo-items-v1',

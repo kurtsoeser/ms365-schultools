@@ -34,7 +34,10 @@ import {
     normalizeTermine,
     toggleTerminAt,
     removeTermin,
-    occupiedTermineFromItems
+    occupiedTermineFromItems,
+    itemOwnedByAccount,
+    itemHasParticipant,
+    filledTermine
 } from './foerderkurse-planer-logic.js';
 import { newAntragId } from './foerderkurse-planer-schema.js';
 import {
@@ -55,12 +58,17 @@ import {
     readSetupFromDom
 } from './foerderkurse-planer-ui.js';
 import { buildIcsForItem, downloadIcs } from './foerderkurse-planer-calendar.js';
+import { syncFkItemToMyCalendar } from './foerderkurse-planer-calendar-sync.js';
 import {
-    applyFkRoleFromSetup,
+    applyFkRoleFromEntra,
     isFkDemoRoleUiEnabled,
     readDemoRoleOverrideFromUrl
 } from './foerderkurse-planer-entra-role.js';
-import { announcePlannerState } from '../../shared/app-role-chrome.js';
+import {
+    syncFkRoleConfigFromSite,
+    refineFkRoleFromVisibleItems
+} from './foerderkurse-remote-config.js';
+import { announcePlannerState, waitForAuthAccountRead } from '../../shared/app-role-chrome.js';
 import { toolRemoteSoftError } from '../../shared/tool-remote-status.js';
 import { normalizeSystemTab } from '../../shared/system-admin-shell.js';
 import { bindPortalApplicationLinks } from '../../shared/portal-app-link.js';
@@ -327,15 +335,41 @@ function currentAccount() {
     return { email: '', name: '' };
 }
 
-function syncAccount() {
+async function syncAccount() {
     const a = currentAccount();
     state.accountEmail = String(a.email || '')
         .trim()
         .toLowerCase();
     state.accountName = String(a.name || '').trim();
     state.stammdaten = loadStammdaten();
+    try {
+        const { ensureSignedInMs365DemoPortalAccountInLocalStammdaten } = await import(
+            '../../shared/demo-portal-teacher.js'
+        );
+        ensureSignedInMs365DemoPortalAccountInLocalStammdaten();
+    } catch {
+        /* ignore */
+    }
+    // Rollen-Config von SharePoint (Koordinator/Vollzugriff) – nicht nur localStorage dieses Browsers
+    try {
+        if (state.siteUrl) await syncFkRoleConfigFromSite(state.siteUrl);
+    } catch {
+        /* offline / noch keine Datei */
+    }
     state.koordinatorEmails = loadKoordinatorEmails();
-    applyFkRoleFromSetup(state, state.accountEmail);
+    await applyFkRoleFromEntra(state, state.accountEmail);
+    refineFkRoleFromVisibleItems(state, {
+        itemOwnedByAccount,
+        itemParticipating: itemHasParticipant
+    });
+    if (state.role && state.role !== 'einreicher') {
+        try {
+            persistRole(state.role);
+        } catch {
+            /* ignore */
+        }
+    }
+    state.authSettled = true;
     if (!state.form.antragstellerEmail && state.accountEmail) {
         state.form.antragstellerEmail = state.accountEmail;
         state.form.antragstellerName = state.accountName;
@@ -346,6 +380,14 @@ function syncAccount() {
 }
 
 async function waitForAuthAccount() {
+    try {
+        const snap = await waitForAuthAccountRead({ timeoutMs: 3500 });
+        if (snap && snap.email) {
+            return { email: snap.email, name: snap.name || '' };
+        }
+    } catch {
+        /* ignore */
+    }
     try {
         if (typeof window.ms365AuthEnsureInitialized === 'function') {
             await window.ms365AuthEnsureInitialized();
@@ -510,6 +552,24 @@ async function reloadFromSpo() {
         state.localDemoOnly = false;
         clearDemoItems();
         await hydrateLiveStammdaten(state.ctx.siteId);
+        try {
+            await syncFkRoleConfigFromSite(state.siteUrl);
+        } catch {
+            /* ignore */
+        }
+        state.koordinatorEmails = loadKoordinatorEmails();
+        await applyFkRoleFromEntra(state, state.accountEmail);
+        refineFkRoleFromVisibleItems(state, {
+            itemOwnedByAccount,
+            itemParticipating: itemHasParticipant
+        });
+        if (state.role && state.role !== 'einreicher') {
+            try {
+                persistRole(state.role);
+            } catch {
+                /* ignore */
+            }
+        }
     } catch (e) {
         const msg = e && e.message ? e.message : String(e);
         state.softError = toolRemoteSoftError(e);
@@ -601,6 +661,48 @@ async function runDetailAction(action) {
         downloadIcs(ics, 'foerderkurs-' + (cached.antragId || 'kurs') + '.ics');
         if (normalizeKalenderStatus(cached.kalenderStatus) === 'gesendet') {
             toast('ICS heruntergeladen. Kalender wurde bereits gesendet (kein erneutes Einladen).');
+        }
+        return;
+    }
+
+    if (action === 'outlook-cal') {
+        const item = { ...cached, ...patch };
+        if (!filledTermine(item).length) return toast('Keine Termine zum Eintragen.');
+        if (!state.accountEmail) return toast('Bitte anmelden – Kalender braucht Ihr Microsoft-Konto.');
+        state.loading = true;
+        paint();
+        try {
+            const res = await syncFkItemToMyCalendar(item, {
+                accountEmail: state.accountEmail
+            });
+            if (res.ok && !res.fail) {
+                toast(
+                    res.created
+                        ? res.ok +
+                              ' Termin' +
+                              (res.ok === 1 ? '' : 'e') +
+                              ' in Ihren Outlook-Kalender eingetragen.'
+                        : res.ok +
+                              ' Termin' +
+                              (res.ok === 1 ? '' : 'e') +
+                              ' in Outlook aktualisiert.'
+                );
+            } else if (res.ok) {
+                toast(
+                    res.ok +
+                        ' von ' +
+                        res.total +
+                        ' Terminen eingetragen. ' +
+                        (res.errors[0] || '')
+                );
+            } else {
+                toast(res.errors[0] || 'Kalender-Eintrag fehlgeschlagen.');
+            }
+        } catch (e) {
+            toast(e && e.message ? e.message : String(e));
+        } finally {
+            state.loading = false;
+            paint();
         }
         return;
     }
@@ -978,11 +1080,16 @@ function bind() {
 async function boot() {
     root = document.getElementById('fkApp');
     if (!root) return;
+    state.authRolePending = true;
+    state.authSettled = false;
     await waitForAuthAccount();
-    syncAccount();
+    await syncAccount();
     if (isFkDemoRoleUiEnabled() && readDemoRoleOverrideFromUrl()) {
         state.role = normalizeRole(readDemoRoleOverrideFromUrl());
         state.demoRoleOverride = true;
+        state.planerRoles = [state.role];
+        state.planerRoleSources = { [state.role]: 'demo' };
+        state.roleSource = 'demo';
     }
     const deep = (() => {
         try {
