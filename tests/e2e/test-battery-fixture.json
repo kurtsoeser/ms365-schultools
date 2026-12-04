@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "personas": [
+    {
+      "id": "it",
+      "label": "IT-Admin",
+      "storageState": "it.json",
+      "liveRoutes": ["/index.html", "/tenant.html"]
+    },
+    {
+      "id": "direktion",
+      "label": "Direktion",
+      "storageState": "direktion.json",
+      "liveRoutes": [
+        "/index.html",
+        "/tools/freistellung-planer.html",
+        "/tools/schularbeiten-planer.html",
+        "/tools/schulaktivitaeten-planer.html"
+      ]
+    },
+    {
+      "id": "verwaltung",
+      "label": "Verwaltung",
+      "storageState": "verwaltung.json",
+      "liveRoutes": [
+        "/index.html",
+        "/tools/elternbrief.html",
+        "/tools/krankmeldung.html",
+        "/tools/ausgaben.html",
+        "/tools/termine-hub.html"
+      ]
+    },
+    {
+      "id": "lehrer",
+      "label": "Lehrkraft",
+      "storageState": "lehrer.json",
+      "liveRoutes": [
+        "/index.html",
+        "/tools/freistellung-planer.html",
+        "/tools/srdp-anmeldung.html",
+        "/tools/termine-hub.html"
+      ]
+    },
+    {
+      "id": "schueler",
+      "label": "Schüler/in",
+      "storageState": "schueler.json",
+      "liveRoutes": [
+        "/index.html",
+        "/tools/freistellung-planer.html",
+        "/tools/schularbeiten-planer.html",
+        "/tools/srdp-anmeldung.html"
+      ]
+    }
+  ],
+  "viewports": {
+    "desktop": { "width": 1440, "height": 900, "deviceScaleFactor": 1 },
+    "mobile": { "width": 390, "height": 844, "deviceScaleFactor": 1 }
+  }
+}
