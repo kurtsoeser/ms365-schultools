@@ -21,7 +21,7 @@
         },
         "provisioningMethod": "FromDefinition",
         "failureAlertSubscription": true,
-        "clientLastModifiedTime": "2026-12-04T11:36:58.126Z",
+        "clientLastModifiedTime": "2026-12-04T15:27:31.521Z",
         "lastModifiedBy": "6e10495e-96cc-4c09-8e84-482253313c42",
         "clientCreatedTime": "2023-11-21T09:05:27.3488198Z",
         "connectionKeySavedTimeKey": "2026-09-24T09:55:06.7563094Z",
@@ -153,9 +153,9 @@
                   "inputs": {
                     "parameters": {
                       "approvalType": "Basic",
-                      "WebhookApprovalCreationInput/title": "Ein Foerderkurs wurde angefragt",
+                      "WebhookApprovalCreationInput/title": "Ein Förderkurs wurde angefragt",
                       "WebhookApprovalCreationInput/assignedTo": "@body('Koordination_hat_genehmigt')?['TrainingslehrerEmail']",
-                      "WebhookApprovalCreationInput/details": "Hallo!\nEs wurde eine Anfrage für einen Foerderkurs im Fach @{body('Koordination_hat_genehmigt')?['Fach']} von der Klasse @{body('Koordination_hat_genehmigt')?['Klasse']} erstellt.\n\nWunschtermine (Spiegel Termin1–3; vollständige Liste in TermineJson / App):\nTermin 1: @{body('Koordination_hat_genehmigt')?['Termin1Start']}\nTermin 2: @{body('Koordination_hat_genehmigt')?['Termin2Start']}\nTermin 3: @{body('Koordination_hat_genehmigt')?['Termin3Start']}\n\n1) Termine in der Förderkurse-App prüfen/anpassen (1–n).\n2) Hier genehmigen ODER in der App bestätigen. SharePoint-Status gewinnt; Kalender nur wenn noch nicht gesendet.\n\nAblehnen, wenn der Kurs nicht machbar ist.",
+                      "WebhookApprovalCreationInput/details": "Hallo!\nEs wurde eine Anfrage für einen Förderkurs im Fach @{body('Koordination_hat_genehmigt')?['Fach']} von der Klasse @{body('Koordination_hat_genehmigt')?['Klasse']} erstellt.\n\nFolgende Termine wurden gewünscht (ggf. in der App angepasst – SharePoint zählt):\nTermin 1: @if(empty(body('Koordination_hat_genehmigt')?['Termin1Start']), '—', formatDateTime(convertTimeZone(body('Koordination_hat_genehmigt')?['Termin1Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))\nTermin 2: @if(empty(body('Koordination_hat_genehmigt')?['Termin2Start']), '—', formatDateTime(convertTimeZone(body('Koordination_hat_genehmigt')?['Termin2Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))\nTermin 3: @if(empty(body('Koordination_hat_genehmigt')?['Termin3Start']), '—', formatDateTime(convertTimeZone(body('Koordination_hat_genehmigt')?['Termin3Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))\n\nWICHTIG: Termine in der Förderkurse-App prüfen/ändern, dann hier genehmigen.\nDu bekommst die Termine als Kalendereinladung, sobald der Kurs genehmigt ist.\n\n-> Kurs nicht machbar? Bitte ablehnen.",
                       "WebhookApprovalCreationInput/itemLink": "@body('Koordination_hat_genehmigt')?['{Link}']",
                       "WebhookApprovalCreationInput/itemLinkDescription": "Formular Foerderkurs",
                       "WebhookApprovalCreationInput/requestor": "@body('Koordination_hat_genehmigt')?['Author']?['Email']",
@@ -275,7 +275,7 @@
                               {
                                 "not": {
                                   "equals": [
-                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin1Start'], body('Trainingslehrer_hat_genehmigt')?['Termin1Start'], '')",
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin1Start'], body('Aktueller_Stand_vor_TL')?['Termin1Start'], '')",
                                     ""
                                   ]
                                 }
@@ -291,8 +291,8 @@
                               "type": "Expression",
                               "kind": "ConvertTimeZone",
                               "inputs": {
-                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin1Start']",
-                                "sourceTimeZone": "W. Europe Standard Time",
+                                "baseTime": "@body('Aktueller_Stand_vor_TL')?['Termin1Start']",
+                                "sourceTimeZone": "UTC",
                                 "destinationTimeZone": "W. Europe Standard Time",
                                 "formatString": "o"
                               }
@@ -305,8 +305,8 @@
                               },
                               "type": "Expression",
                               "inputs": {
-                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin1Ende']",
-                                "sourceTimeZone": "W. Europe Standard Time",
+                                "baseTime": "@body('Aktueller_Stand_vor_TL')?['Termin1Ende']",
+                                "sourceTimeZone": "UTC",
                                 "destinationTimeZone": "W. Europe Standard Time",
                                 "formatString": "o"
                               },
@@ -328,12 +328,12 @@
                               "inputs": {
                                 "parameters": {
                                   "table": "AAMkAGIzNjY1MTg0LWU4MDEtNDllOC1hMTVhLWFjNzBkM2FjM2I1NQBGAAAAAAA0MCaKjeYESL9SmLkj0vt9BwCp_AwxJzt5Qpg-nVzw7W3BAAAAPk6qAAAWD8Q_JYF7Tba3YnoXFGdRAAmy16w9AAA=",
-                                  "item/subject": "@concat('Foerderkurs ', body('Trainingslehrer_hat_genehmigt')?['Klasse'], ' – ', body('Trainingslehrer_hat_genehmigt')?['Fach'], ' · Termin 1')",
+                                  "item/subject": "@concat('Förderkurs ', body('Aktueller_Stand_vor_TL')?['Klasse'], ' – ', body('Aktueller_Stand_vor_TL')?['Fach'], ' · Termin 1')",
                                   "item/start": "@body('Beginnzeit_Termin_1')",
                                   "item/end": "@body('Endezeit_Termin_1')",
                                   "item/timeZone": "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
-                                  "item/requiredAttendees": "@join(createArray(body('Trainingslehrer_hat_genehmigt')?['TrainingslehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['FachlehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['AntragstellerEmail']), ';')",
-                                  "item/body": "<p>Foerderkurs @{body('Trainingslehrer_hat_genehmigt')?['Klasse']} – @{body('Trainingslehrer_hat_genehmigt')?['Fach']}</p><p>@{body('Trainingslehrer_hat_genehmigt')?['Bemerkungen']}</p>"
+                                  "item/requiredAttendees": "@trim(replace(replace(concat(coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['FachlehrerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['AntragstellerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['TeilnehmendeEmails'], triggerBody()?['TeilnehmendeEmails'], '')), ';;', ';'), '; ', ';'))",
+                                  "item/body": "<p><strong>Förderkurs</strong> @{coalesce(body('Aktueller_Stand_vor_TL')?['Klasse'], '')} – @{coalesce(body('Aktueller_Stand_vor_TL')?['Fach'], '')}</p><p>@{coalesce(body('Aktueller_Stand_vor_TL')?['Bemerkungen'], '')}</p><p><em>Termine aus SharePoint · Einladung per Power Automate</em></p>"
                                 },
                                 "host": {
                                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
@@ -372,7 +372,7 @@
                               {
                                 "not": {
                                   "equals": [
-                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin2Start'], body('Trainingslehrer_hat_genehmigt')?['Termin2Start'], '')",
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin2Start'], body('Aktueller_Stand_vor_TL')?['Termin2Start'], '')",
                                     ""
                                   ]
                                 }
@@ -388,8 +388,8 @@
                               "type": "Expression",
                               "kind": "ConvertTimeZone",
                               "inputs": {
-                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin2Start']",
-                                "sourceTimeZone": "W. Europe Standard Time",
+                                "baseTime": "@body('Aktueller_Stand_vor_TL')?['Termin2Start']",
+                                "sourceTimeZone": "UTC",
                                 "destinationTimeZone": "W. Europe Standard Time",
                                 "formatString": "o"
                               }
@@ -402,8 +402,8 @@
                               },
                               "type": "Expression",
                               "inputs": {
-                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin2Ende']",
-                                "sourceTimeZone": "W. Europe Standard Time",
+                                "baseTime": "@body('Aktueller_Stand_vor_TL')?['Termin2Ende']",
+                                "sourceTimeZone": "UTC",
                                 "destinationTimeZone": "W. Europe Standard Time",
                                 "formatString": "o"
                               },
@@ -425,12 +425,12 @@
                               "inputs": {
                                 "parameters": {
                                   "table": "AAMkAGIzNjY1MTg0LWU4MDEtNDllOC1hMTVhLWFjNzBkM2FjM2I1NQBGAAAAAAA0MCaKjeYESL9SmLkj0vt9BwCp_AwxJzt5Qpg-nVzw7W3BAAAAPk6qAAAWD8Q_JYF7Tba3YnoXFGdRAAmy16w9AAA=",
-                                  "item/subject": "@concat('Foerderkurs ', body('Trainingslehrer_hat_genehmigt')?['Klasse'], ' – ', body('Trainingslehrer_hat_genehmigt')?['Fach'], ' · Termin 2')",
+                                  "item/subject": "@concat('Förderkurs ', body('Aktueller_Stand_vor_TL')?['Klasse'], ' – ', body('Aktueller_Stand_vor_TL')?['Fach'], ' · Termin 2')",
                                   "item/start": "@body('Beginnzeit_Termin_2')",
                                   "item/end": "@body('Endezeit_Termin_2')",
                                   "item/timeZone": "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
-                                  "item/requiredAttendees": "@join(createArray(body('Trainingslehrer_hat_genehmigt')?['TrainingslehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['FachlehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['AntragstellerEmail']), ';')",
-                                  "item/body": "<p>Foerderkurs @{body('Trainingslehrer_hat_genehmigt')?['Klasse']} – @{body('Trainingslehrer_hat_genehmigt')?['Fach']}</p><p>@{body('Trainingslehrer_hat_genehmigt')?['Bemerkungen']}</p>"
+                                  "item/requiredAttendees": "@trim(replace(replace(concat(coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['FachlehrerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['AntragstellerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['TeilnehmendeEmails'], triggerBody()?['TeilnehmendeEmails'], '')), ';;', ';'), '; ', ';'))",
+                                  "item/body": "<p><strong>Förderkurs</strong> @{coalesce(body('Aktueller_Stand_vor_TL')?['Klasse'], '')} – @{coalesce(body('Aktueller_Stand_vor_TL')?['Fach'], '')}</p><p>@{coalesce(body('Aktueller_Stand_vor_TL')?['Bemerkungen'], '')}</p><p><em>Termine aus SharePoint · Einladung per Power Automate</em></p>"
                                 },
                                 "host": {
                                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
@@ -469,7 +469,7 @@
                               {
                                 "not": {
                                   "equals": [
-                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin3Start'], body('Trainingslehrer_hat_genehmigt')?['Termin3Start'], '')",
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin3Start'], body('Aktueller_Stand_vor_TL')?['Termin3Start'], '')",
                                     ""
                                   ]
                                 }
@@ -485,8 +485,8 @@
                               "type": "Expression",
                               "kind": "ConvertTimeZone",
                               "inputs": {
-                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin3Start']",
-                                "sourceTimeZone": "W. Europe Standard Time",
+                                "baseTime": "@body('Aktueller_Stand_vor_TL')?['Termin3Start']",
+                                "sourceTimeZone": "UTC",
                                 "destinationTimeZone": "W. Europe Standard Time",
                                 "formatString": "o"
                               }
@@ -499,8 +499,8 @@
                               },
                               "type": "Expression",
                               "inputs": {
-                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin3Ende']",
-                                "sourceTimeZone": "W. Europe Standard Time",
+                                "baseTime": "@body('Aktueller_Stand_vor_TL')?['Termin3Ende']",
+                                "sourceTimeZone": "UTC",
                                 "destinationTimeZone": "W. Europe Standard Time",
                                 "formatString": "o"
                               },
@@ -522,12 +522,12 @@
                               "inputs": {
                                 "parameters": {
                                   "table": "AAMkAGIzNjY1MTg0LWU4MDEtNDllOC1hMTVhLWFjNzBkM2FjM2I1NQBGAAAAAAA0MCaKjeYESL9SmLkj0vt9BwCp_AwxJzt5Qpg-nVzw7W3BAAAAPk6qAAAWD8Q_JYF7Tba3YnoXFGdRAAmy16w9AAA=",
-                                  "item/subject": "@concat('Foerderkurs ', body('Trainingslehrer_hat_genehmigt')?['Klasse'], ' – ', body('Trainingslehrer_hat_genehmigt')?['Fach'], ' · Termin 3')",
+                                  "item/subject": "@concat('Förderkurs ', body('Aktueller_Stand_vor_TL')?['Klasse'], ' – ', body('Aktueller_Stand_vor_TL')?['Fach'], ' · Termin 3')",
                                   "item/start": "@body('Beginnzeit_Termin_3')",
                                   "item/end": "@body('Endezeit_Termin_3')",
                                   "item/timeZone": "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
-                                  "item/requiredAttendees": "@join(createArray(body('Trainingslehrer_hat_genehmigt')?['TrainingslehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['FachlehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['AntragstellerEmail']), ';')",
-                                  "item/body": "<p>Foerderkurs @{body('Trainingslehrer_hat_genehmigt')?['Klasse']} – @{body('Trainingslehrer_hat_genehmigt')?['Fach']}</p><p>@{body('Trainingslehrer_hat_genehmigt')?['Bemerkungen']}</p>"
+                                  "item/requiredAttendees": "@trim(replace(replace(concat(coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['FachlehrerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['AntragstellerEmail'], ''), ';',coalesce(body('Aktueller_Stand_vor_TL')?['TeilnehmendeEmails'], triggerBody()?['TeilnehmendeEmails'], '')), ';;', ';'), '; ', ';'))",
+                                  "item/body": "<p><strong>Förderkurs</strong> @{coalesce(body('Aktueller_Stand_vor_TL')?['Klasse'], '')} – @{coalesce(body('Aktueller_Stand_vor_TL')?['Fach'], '')}</p><p>@{coalesce(body('Aktueller_Stand_vor_TL')?['Bemerkungen'], '')}</p><p><em>Termine aus SharePoint · Einladung per Power Automate</em></p>"
                                 },
                                 "host": {
                                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
@@ -661,9 +661,9 @@
                           "inputs": {
                             "parameters": {
                               "emailMessage/MailboxAddress": "foerderkurse@ms365.schule",
-                              "emailMessage/To": "@triggerBody()?['Author/Email']",
+                              "emailMessage/To": "@coalesce(triggerBody()?['Author/Email'], triggerBody()?['Author']?['Email'], triggerBody()?['AntragstellerEmail'])",
                               "emailMessage/Subject": "Förderkurs genehmigt",
-                              "emailMessage/Body": "<p>Guten Tag @{triggerBody()?['Author/DisplayName']}!</p><p>Dein Antrag auf einen Förderkurs wurde genehmigt.</p><p><strong>Klasse:</strong> @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Klasse'], triggerBody()?['Klasse'])}<br><strong>Fach:</strong> @{outputs('Trainingslehrer_hat_genehmigt')?['body/Fach']}<br><strong>Trainingslehrer:in:</strong> @{outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerName']} (@{outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerEmail']})</p><p><strong>Termine (soweit gesetzt):</strong><br>Termin 1: @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Termin1Start'], '—')}<br>Termin 2: @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Termin2Start'], '—')}<br>Termin 3: @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Termin3Start'], '—')}<br><em>Weitere Termine ggf. in der Förderkurse-App / Kalender-Einladung.</em></p><p>Den aktuellen Stand siehst du in der Förderkurse-App. Kalendereinladungen kommen separat, sofern Termine gesetzt waren.</p><p><em>Bitte nicht auf diese Mail antworten – das Postfach wird nicht überwacht.</em></p>",
+                              "emailMessage/Body": "<div style=\"font-family:Segoe UI,Calibri,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:560px\"><p style=\"margin:0 0 12px\">Guten Tag @{coalesce(triggerBody()?['Author/DisplayName'], triggerBody()?['Author']?['DisplayName'], 'Schüler:in')}!</p><p style=\"margin:0 0 16px\">Dein Antrag auf einen <strong>Förderkurs</strong> wurde genehmigt.</p><table style=\"border-collapse:collapse;width:100%;margin:0 0 16px\" role=\"presentation\"><tr><td style=\"padding:6px 12px 6px 0;color:#5b6b66;vertical-align:top;white-space:nowrap\">Klasse</td><td style=\"padding:6px 0;font-weight:600\">@{coalesce(body('Aktueller_Stand_vor_TL')?['Klasse'], triggerBody()?['Klasse'], '')}</td></tr><tr><td style=\"padding:6px 12px 6px 0;color:#5b6b66;vertical-align:top;white-space:nowrap\">Fach</td><td style=\"padding:6px 0;font-weight:600\">@{coalesce(body('Aktueller_Stand_vor_TL')?['Fach'], triggerBody()?['Fach'], '')}</td></tr><tr><td style=\"padding:6px 12px 6px 0;color:#5b6b66;vertical-align:top;white-space:nowrap\">Trainingslehrer:in</td><td style=\"padding:6px 0;font-weight:600\">@{coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerName'], '—')}</td></tr><tr><td style=\"padding:6px 12px 6px 0;color:#5b6b66;vertical-align:top;white-space:nowrap\">E-Mail TL</td><td style=\"padding:6px 0;font-weight:600\">@{coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerEmail'], '—')}</td></tr></table><p style=\"margin:0 0 8px\"><strong>Termine</strong> (Stand SharePoint nach TL-Bestätigung):</p><ul style=\"margin:0 0 16px;padding-left:18px\"><li>Termin 1: @if(empty(body('Aktueller_Stand_vor_TL')?['Termin1Start']), '—', formatDateTime(convertTimeZone(body('Aktueller_Stand_vor_TL')?['Termin1Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))</li><li>Termin 2: @if(empty(body('Aktueller_Stand_vor_TL')?['Termin2Start']), '—', formatDateTime(convertTimeZone(body('Aktueller_Stand_vor_TL')?['Termin2Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))</li><li>Termin 3: @if(empty(body('Aktueller_Stand_vor_TL')?['Termin3Start']), '—', formatDateTime(convertTimeZone(body('Aktueller_Stand_vor_TL')?['Termin3Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))</li></ul><p style=\"margin:0 0 8px\">Kalendereinladungen gehen parallel an dich und die Lehrkräfte, sofern Termine gesetzt waren.</p><p style=\"margin:0\">Den aktuellen Stand siehst du jederzeit in der Förderkurse-App.</p><p style=\"margin-top:24px;font-size:12px;color:#666\"><em>Bitte nicht auf diese E-Mail antworten – das Postfach wird nicht überwacht.</em></p></div>",
                               "emailMessage/Importance": "Normal"
                             },
                             "host": {
@@ -684,9 +684,9 @@
                           "inputs": {
                             "parameters": {
                               "emailMessage/MailboxAddress": "foerderkurse@ms365.schule",
-                              "emailMessage/To": "@outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerEmail']",
-                              "emailMessage/Subject": "Förderkurs fixiert – bitte Termine beachten",
-                              "emailMessage/Body": "<p>Guten Tag @{outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerName']}!</p><p>Danke, dass du den Förderkurs <strong>@{outputs('Trainingslehrer_hat_genehmigt')?['body/Klasse']} – @{outputs('Trainingslehrer_hat_genehmigt')?['body/Fach']}</strong> hältst.</p><p>Wenn Termine gesetzt waren, erhältst du Kalendereinladungen. Den Gesamtstand und die Teilnehmenden findest du in der Förderkurse-App (bzw. im SharePoint-Eintrag):<br><a href=\"@{outputs('Trainingslehrer_hat_genehmigt')?['body/{Link}']}\">Eintrag öffnen</a></p><p><strong>Teilnehmende</strong></p><p>@{join(variables('ListeSchueler'), '<br>')}</p><p>Bitte die Anwesenheit bei den Terminen manuell prüfen.</p><p><em>Bitte nicht auf diese Mail antworten.</em></p>",
+                              "emailMessage/To": "@coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerEmail'], triggerBody()?['TrainingslehrerEmail'])",
+                              "emailMessage/Subject": "Förderkurs fixiert – Kalender prüfen",
+                              "emailMessage/Body": "<div style=\"font-family:Segoe UI,Calibri,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:560px\"><p style=\"margin:0 0 12px\">Guten Tag @{coalesce(body('Aktueller_Stand_vor_TL')?['TrainingslehrerName'], 'Kolleg:in')}!</p><p style=\"margin:0 0 16px\">Danke, dass du den Förderkurs <strong>@{coalesce(body('Aktueller_Stand_vor_TL')?['Klasse'], triggerBody()?['Klasse'])} – @{coalesce(body('Aktueller_Stand_vor_TL')?['Fach'], triggerBody()?['Fach'])}</strong> hältst.</p><p style=\"margin:0 0 8px\"><strong>Fixierte Termine</strong></p><ul style=\"margin:0 0 16px;padding-left:18px\"><li>Termin 1: @if(empty(body('Aktueller_Stand_vor_TL')?['Termin1Start']), '—', formatDateTime(convertTimeZone(body('Aktueller_Stand_vor_TL')?['Termin1Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))</li><li>Termin 2: @if(empty(body('Aktueller_Stand_vor_TL')?['Termin2Start']), '—', formatDateTime(convertTimeZone(body('Aktueller_Stand_vor_TL')?['Termin2Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))</li><li>Termin 3: @if(empty(body('Aktueller_Stand_vor_TL')?['Termin3Start']), '—', formatDateTime(convertTimeZone(body('Aktueller_Stand_vor_TL')?['Termin3Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))</li></ul><p style=\"margin:0 0 12px\">Kalendereinladungen wurden (bei gesetzten Terminen) an dich und die Beteiligten gesendet.</p><p style=\"margin:0 0 8px\"><a href=\"@{coalesce(body('Aktueller_Stand_vor_TL')?['{Link}'], triggerBody()?['{Link}'])}\">Eintrag in SharePoint öffnen</a></p><p style=\"margin:16px 0 8px\"><strong>Teilnehmende</strong></p><p style=\"margin:0\">@{join(variables('ListeSchueler'), '<br>')}</p><p style=\"margin-top:24px;font-size:12px;color:#666\"><em>Bitte nicht auf diese E-Mail antworten – das Postfach wird nicht überwacht.</em></p></div>",
                               "emailMessage/Importance": "Normal"
                             },
                             "host": {
@@ -1103,9 +1103,9 @@
           "inputs": {
             "parameters": {
               "approvalType": "Basic",
-              "WebhookApprovalCreationInput/title": "Anfrage für einen Foerderkurs",
+              "WebhookApprovalCreationInput/title": "Anfrage für einen Förderkurs",
               "WebhookApprovalCreationInput/assignedTo": "koordinator@ms365.schule",
-              "WebhookApprovalCreationInput/details": "Hallo!\n\nEin neuer Foerderkurs wurde von @{triggerBody()?['Author']?['DisplayName']} angefragt:\n\nKlasse: @{triggerBody()?['Klasse']}\nAnzahl Personen: @{triggerBody()?['AnzahlTeilnehmende']}\nFach: @{triggerBody()?['Fach']}\nFach-Lehrer:in: @{triggerBody()?['FachlehrerName']} - @{triggerBody()?['FachlehrerEmail']}\nTraining bei: @{triggerBody()?['TrainingslehrerName']}\nTermine (Wunsch, auch TermineJson/App-Kalender): T1 @{triggerBody()?['Termin1Start']} | T2 @{triggerBody()?['Termin2Start']} | T3 @{triggerBody()?['Termin3Start']}\n\n1) Liste prüfen, Trainingslehrer:in setzen (App oder SharePoint).\n2) Hier in Approvals genehmigen ODER in der Förderkurse-App entscheiden (Doppelweg: SharePoint-Status gewinnt).\n\nErst nach Koordination-OK geht es an die Trainingslehrer:in.",
+              "WebhookApprovalCreationInput/details": "Hallo!\n\nEin neuer Förderkurs wurde von @{triggerBody()?['Author']?['DisplayName']} angefragt:\n\nKlasse: @{triggerBody()?['Klasse']}\nAnzahl Personen: @{triggerBody()?['AnzahlTeilnehmende']}\nFach: @{triggerBody()?['Fach']}\nFachlehrer:in: @{triggerBody()?['FachlehrerName']} (@{triggerBody()?['FachlehrerEmail']})\nTraining bei: @{coalesce(triggerBody()?['TrainingslehrerName'], 'noch offen')}\n\nWunschtermine:\nTermin 1: @if(empty(triggerBody()?['Termin1Start']), '—', formatDateTime(convertTimeZone(triggerBody()?['Termin1Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))\nTermin 2: @if(empty(triggerBody()?['Termin2Start']), '—', formatDateTime(convertTimeZone(triggerBody()?['Termin2Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))\nTermin 3: @if(empty(triggerBody()?['Termin3Start']), '—', formatDateTime(convertTimeZone(triggerBody()?['Termin3Start'], 'UTC', 'W. Europe Standard Time'), 'dd.MM.yyyy HH:mm'))\n\n1) In der Förderkurse-App prüfen und Trainingslehrer:in setzen.\n2) Hier genehmigen ODER in der App entscheiden (SharePoint-Status gewinnt).\n\nErst nach Koordination-OK geht es an die Trainingslehrer:in.",
               "WebhookApprovalCreationInput/itemLink": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse/Lists/Foerderkurse%20202324/AllItems.aspx?viewid=d0884157%2Dff71%2D4a0e%2Db13e%2Dde2cb96082e4",
               "WebhookApprovalCreationInput/itemLinkDescription": "Link zur Liste",
               "WebhookApprovalCreationInput/requestor": "@triggerBody()?['Author/Email']",

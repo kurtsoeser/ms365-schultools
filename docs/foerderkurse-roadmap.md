@@ -1,7 +1,7 @@
 # Förderkurse – Zielbild & Roadmap
 
 **Stand:** 2026-12-04  
-**Status:** Wellen A–F umgesetzt (Hybrid v2, 2026-12-04).  
+**Status:** Wellen A–G umgesetzt (Hybrid v2 + UX/Mails, 2026-12-04).  
 **Entscheidung:** Hybrid – Power Automate bleibt **Hauptfreigabe** (Teams/Mail/Approvals), die App ist der **schönere Arbeitsplatz** (mitentscheiden + alles sehen).
 
 Verwandt: `docs/foerderkurse-planer.md` (Ist-Stand Technik).
@@ -202,6 +202,14 @@ Jeder Schritt ist allein deploybar; erst abnehmen, dann weiter.
 - Docs/IT-Setup: Hybrid-Ablauf + Stammdaten-Pflicht; App-Systemhinweise und Zusammenschau-Copy.
 
 **Abnahme:** Ablauf für die Schule erklärbar: „Listen → Antrag im Tool → Approvals in Teams → Übersicht in der App“.
+
+### Welle G – UX Top-Tabs, Meine Kurse, HTML-Mails & Kalender-SPO ✅ 2026-12-04
+
+- App: **Top-Tabs** (tool-view-navigation) statt zweiter linker Sidebar; Systemadministration **nur** App-Rolle `admin`.
+- Ansicht **Meine Kurse** (TL/Fachlehrer); Detail-Drawer zeigt **Termine** lesbar formatiert.
+- PA: HTML-Bestätigungsmails mit Klasse/TL/Terminen aus **`Aktueller_Stand_vor_TL`**; Approvals mit `dd.MM.yyyy HH:mm` (UTC→W. Europe); Kalender-Events aus SharePoint-Terminen inkl. TeilnehmendeEmails.
+
+**Abnahme:** Flow-ZIP neu importieren; Koordination sieht kein Systemadmin; Genehmigungsmail zeigt Klasse + Termine.
 
 ### Nachzug – IT-Setup Rechte (wie sRDP) ✅ 2026-12-04
 

@@ -450,6 +450,11 @@ export function filterItems(items, filters, scope) {
             ) {
                 return false;
             }
+        } else if (scopeMode === 'mine_lehrer') {
+            // Lehrkraft: Kurse als TL oder Fachlehrer:in (nicht nur Schüler-Mitwirkung)
+            if (!itemIsTrainingslehrer(it, email) && !itemIsFachlehrer(it, email)) {
+                return false;
+            }
         } else if (scopeMode === 'inbox_koord') {
             if (!isKoord && scope.role !== 'admin' && scope.role !== 'koordinator') return false;
             const st = normalizeStatus(it.status);

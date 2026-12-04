@@ -18,12 +18,14 @@ export const FK_SITE_KIND = 'foerderkurse';
 export const VIEWS = [
     { id: 'dashboard', label: 'Übersicht', icon: 'bi-house', roles: ['einreicher', 'koordinator', 'trainingslehrer', 'admin'] },
     { id: 'meine', label: 'Meine Anträge', icon: 'bi-person', roles: ['einreicher', 'koordinator', 'trainingslehrer', 'admin'] },
+    { id: 'meine_kurse', label: 'Meine Kurse', icon: 'bi-journal-bookmark', roles: ['einreicher', 'koordinator', 'trainingslehrer', 'admin'] },
     { id: 'mitwirkung', label: 'Ich mache mit', icon: 'bi-people', roles: ['einreicher', 'koordinator', 'trainingslehrer', 'admin'] },
     { id: 'antrag', label: 'Kurs beantragen', icon: 'bi-plus-lg', roles: ['einreicher', 'koordinator', 'admin'] },
     { id: 'inbox_koord', label: 'Prüfung Koordination', icon: 'bi-inbox', roles: ['koordinator', 'admin'] },
     { id: 'inbox_tl', label: 'Bestätigung TL', icon: 'bi-check2-square', roles: ['trainingslehrer', 'koordinator', 'admin'] },
     { id: 'liste', label: 'Alle Kurse', icon: 'bi-list-ul', roles: ['koordinator', 'admin'] },
-    { id: 'einrichtung', label: 'Systemadministration', icon: 'bi-gear', roles: ['admin', 'koordinator'] }
+    /** Nur Vollzugriff / Direktion – nicht Koordination oder Gesamtliste-Leser */
+    { id: 'einrichtung', label: 'Systemadministration', icon: 'bi-gear', roles: ['admin'] }
 ];
 
 function viewById(id) {
@@ -35,7 +37,7 @@ function viewById(id) {
  */
 export function navSectionsForRole(role) {
     const r = normalizeRole(role);
-    if (r === 'koordinator' || r === 'admin') {
+    if (r === 'admin') {
         return [
             {
                 id: 'arbeit',
@@ -45,6 +47,7 @@ export function navSectionsForRole(role) {
                     viewById('inbox_koord'),
                     viewById('inbox_tl'),
                     viewById('liste'),
+                    viewById('meine_kurse'),
                     viewById('antrag'),
                     viewById('meine'),
                     viewById('mitwirkung')
@@ -57,6 +60,24 @@ export function navSectionsForRole(role) {
             }
         ].filter((s) => (s.items || []).length);
     }
+    if (r === 'koordinator') {
+        return [
+            {
+                id: 'arbeit',
+                label: 'Arbeit',
+                items: [
+                    viewById('dashboard'),
+                    viewById('inbox_koord'),
+                    viewById('inbox_tl'),
+                    viewById('liste'),
+                    viewById('meine_kurse'),
+                    viewById('antrag'),
+                    viewById('meine'),
+                    viewById('mitwirkung')
+                ].filter(Boolean)
+            }
+        ];
+    }
     if (r === 'trainingslehrer') {
         return [
             {
@@ -65,6 +86,7 @@ export function navSectionsForRole(role) {
                 items: [
                     viewById('dashboard'),
                     viewById('inbox_tl'),
+                    viewById('meine_kurse'),
                     viewById('meine'),
                     viewById('mitwirkung'),
                     viewById('antrag')
@@ -78,6 +100,7 @@ export function navSectionsForRole(role) {
             label: '',
             items: [
                 viewById('dashboard'),
+                viewById('meine_kurse'),
                 viewById('meine'),
                 viewById('mitwirkung'),
                 viewById('antrag')
@@ -281,11 +304,12 @@ export function scopeFromState(state) {
     if (state.view === 'inbox_koord') scope = 'inbox_koord';
     else if (state.view === 'inbox_tl') scope = 'inbox_tl';
     else if (state.view === 'meine') scope = 'mine_owned';
+    else if (state.view === 'meine_kurse') scope = 'mine_lehrer';
     else if (state.view === 'mitwirkung') scope = 'mine_participant';
     else if (state.view === 'liste') scope = 'all';
     else if (state.view === 'dashboard') {
         if (role === 'koordinator' || role === 'admin') scope = 'all';
-        else if (role === 'trainingslehrer') scope = 'mine';
+        else if (role === 'trainingslehrer') scope = 'mine_lehrer';
         else scope = 'mine';
     }
     return {

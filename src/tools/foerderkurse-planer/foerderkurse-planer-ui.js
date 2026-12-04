@@ -35,10 +35,13 @@ import {
     renderSystemTabBar,
     systemPanelHiddenAttr
 } from '../../shared/system-admin-shell.js';
+import { renderToolViewNavigation } from '../../shared/tool-view-navigation.js';
+
 function viewTitle(state) {
     const view = String((state && state.view) || '');
     if (view === 'antrag') return 'Kurs beantragen';
     if (view === 'meine') return 'Meine Anträge';
+    if (view === 'meine_kurse') return 'Meine Kurse';
     if (view === 'mitwirkung') return 'Ich mache mit';
     if (view === 'liste') return 'Alle Kurse';
     if (view === 'inbox_koord') return 'Prüfung Koordination';
@@ -51,6 +54,8 @@ function viewLead(state) {
     const view = String((state && state.view) || '');
     if (view === 'antrag') return 'Antrag in vier Schritten – Stammdaten aus den Schul-Listen.';
     if (view === 'meine') return 'Anträge, die Sie selbst eingereicht haben.';
+    if (view === 'meine_kurse')
+        return 'Kurse, in denen Sie als Trainings- oder Fachlehrer:in eingetragen sind.';
     if (view === 'mitwirkung') return 'Kurse, in denen Sie als Teilnehmer:in eingetragen sind.';
     if (view === 'liste') return 'Gesamtliste nach Rolle und Filtern.';
     if (view === 'inbox_koord') return 'Offene Anträge für die Koordination.';
@@ -106,21 +111,44 @@ function chip(status) {
 }
 
 function renderNav(state) {
-    const sections = navSectionsForRole(state.role);
-    return `<nav class="fk-nav" aria-label="Förderkurse Navigation">${sections
-        .map((sec) => {
-            const label = sec.label
-                ? `<div class="fk-nav__label">${esc(sec.label)}</div>`
-                : '';
-            const items = (sec.items || [])
-                .map((v) => {
-                    const active = state.view === v.id ? ' is-active' : '';
-                    return `<button type="button" data-fk-nav="${esc(v.id)}" class="${active}"><i class="bi ${esc(v.icon)}"></i>${esc(v.label)}</button>`;
-                })
-                .join('');
-            return `<div class="fk-nav__section">${label}${items}</div>`;
-        })
-        .join('')}</nav>`;
+    return renderToolViewNavigation({
+        sections: navSectionsForRole(state.role),
+        activeView: state.view,
+        dataViewAttribute: 'data-fk-nav',
+        label: 'Förderkurse-Ansichten',
+        prefix: 'fk',
+        primaryActionIds: ['antrag'],
+        overflowViewIds: ['meine', 'mitwirkung']
+    });
+}
+
+/** Lesbare Ortszeit ohne ISO-Z und ohne rohe Offset-Reste. */
+function formatTerminSlot(start, ende) {
+    const fmt = (raw) => {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        const d = new Date(s);
+        if (!Number.isNaN(d.getTime())) {
+            try {
+                return new Intl.DateTimeFormat('de-AT', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }).format(d);
+            } catch {
+                /* fall through */
+            }
+        }
+        return s.replace('T', ' ').replace(/Z$/i, '').replace(/\.\d{3}/, '').slice(0, 16);
+    };
+    const a = fmt(start);
+    if (!a) return '';
+    const b = fmt(ende);
+    if (!b) return a;
+    const timeOnly = b.includes(',') ? b.split(',').pop().trim() : b.slice(-5);
+    return a + ' – ' + timeOnly;
 }
 
 function subjectLabels(state) {
@@ -150,7 +178,7 @@ function statusPillMod(status) {
 function formatTerminKurz(item) {
     const slots = filledTermine(item);
     if (!slots.length) return 'Termine offen';
-    const first = String(slots[0].start || '').replace('T', ' ');
+    const first = formatTerminSlot(slots[0].start, slots[0].ende) || 'Termin';
     if (slots.length === 1) return first;
     return first + ' · +' + (slots.length - 1);
 }
@@ -304,12 +332,33 @@ function formatTerminSummary(form) {
     const slots = filledTermine(form);
     if (!slots.length) return 'noch keine (optional beim Antrag)';
     return slots
-        .map((t) => {
-            const start = String(t.start || '').replace('T', ' ');
-            const ende = String(t.ende || '').replace('T', ' ');
-            return start + (ende ? ' – ' + ende.slice(11) : '');
+        .map((t, i) => {
+            const label = formatTerminSlot(t.start, t.ende) || '—';
+            return (i + 1) + '. ' + label;
         })
         .join('; ');
+}
+
+function renderTermineBlock(item) {
+    const slots = filledTermine(item);
+    if (!slots.length) {
+        return `<div class="fk-termine-block" role="status">
+      <h3 class="fk-termine-block__title">Termine</h3>
+      <p class="hint">Noch keine Termine hinterlegt (SharePoint / App).</p>
+    </div>`;
+    }
+    return `<div class="fk-termine-block">
+      <h3 class="fk-termine-block__title">Termine (${slots.length})</h3>
+      <ol class="fk-termine-list">
+        ${slots
+            .map(
+                (t) =>
+                    `<li><strong>Termin ${esc(String(t.index || ''))}</strong>
+            <span>${esc(formatTerminSlot(t.start, t.ende) || '—')}</span></li>`
+            )
+            .join('')}
+      </ol>
+    </div>`;
 }
 
 function renderWizard(state) {
@@ -548,9 +597,23 @@ function renderDrawer(state) {
       ${dualPath}
       ${kalHint}
       <p class="fk-card__meta">${esc(item.klasse)} · ${esc(item.fach)} · ${esc(String(item.anzahlTeilnehmende || 0))} TN</p>
-      <p>${esc(item.bemerkungen || '')}</p>
+      ${item.bemerkungen ? `<p>${esc(item.bemerkungen)}</p>` : ''}
+      <dl class="fk-detail-meta">
+        <div><dt>Antragsteller:in</dt><dd>${esc(item.antragstellerName || item.antragstellerEmail || '—')}</dd></div>
+        <div><dt>Koordination</dt><dd>${esc(item.genehmigtVonKoordinator || item.bemerkungKoordinator || '—')}</dd></div>
+        <div><dt>Trainingslehrer:in</dt><dd>${esc(
+            item.trainingslehrerName || item.trainingslehrerEmail || '—'
+        )}${
+            item.trainingslehrerName && item.trainingslehrerEmail
+                ? ` <span class="muted">&lt;${esc(item.trainingslehrerEmail)}&gt;</span>`
+                : ''
+        }</dd></div>
+        <div><dt>Kalender</dt><dd>${esc(
+            kal === 'gesendet' ? 'gesendet' : kal === 'storniert' ? 'storniert' : 'offen'
+        )}</dd></div>
+      </dl>
+      ${renderTermineBlock(item)}
       <ul class="fk-timeline">${timeline}</ul>
-      <p class="hint">Antragsteller:in: ${esc(item.antragstellerName || item.antragstellerEmail)}</p>
       <p class="hint">Teilnehmende:<br>${esc(item.teilnehmendeText || item.teilnehmendeEmails || '—')}</p>
       ${actions}
     </aside>`;
@@ -764,7 +827,7 @@ function renderDashboard(state) {
       }
       <div class="fb-actions-row">
         <button type="button" class="fb-btn" data-fk-view-jump="inbox_tl">Bestätigung TL</button>
-        <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="meine">Meine Anträge</button>
+        <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="meine_kurse">Meine Kurse</button>
       </div>
     </section>`;
     }
@@ -839,6 +902,29 @@ function renderMitwirkung(state) {
               ? renderRowList(items)
               : renderQuietEmpty('Aktuell keine Mitwirkung an einem Förderkurs.')
       }
+    </section>`;
+}
+
+function renderMeineKurse(state) {
+    const items = filteredItems(state);
+    const headline = greetCount(
+        items.length,
+        'Kurs betrifft Sie als Lehrkraft.',
+        'Kurse betreffen Sie als Lehrkraft.'
+    );
+    return `<section class="fk-panel fk-panel--calm fk-panel--list">
+      <h1 class="fb-greet">${headline}</h1>
+      <p class="fb-sub">Als Trainingslehrer:in oder Fachlehrer:in zugeordnet – Termine und Status auf einen Blick.</p>
+      ${renderFilters(state)}
+      ${
+          items.length
+              ? renderRowList(items)
+              : renderQuietEmpty('Aktuell keine Kurse, in denen Sie als Lehrkraft eingetragen sind.')
+      }
+      <div class="fb-actions-row">
+        <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="inbox_tl">Bestätigung TL</button>
+        <button type="button" class="fb-btn fb-btn--ghost" data-fk-view-jump="mitwirkung">Ich mache mit</button>
+      </div>
     </section>`;
 }
 
@@ -933,6 +1019,7 @@ export function renderApp(state, root) {
     else if (state.view === 'einrichtung') main = renderSetup(state);
     else if (state.view === 'dashboard') main = renderDashboard(state);
     else if (state.view === 'meine') main = renderMeine(state);
+    else if (state.view === 'meine_kurse') main = renderMeineKurse(state);
     else if (state.view === 'mitwirkung') main = renderMitwirkung(state);
     else if (state.view === 'liste') main = renderListe(state);
     else if (state.view === 'inbox_koord') main = renderInbox(state, 'koord');
@@ -940,17 +1027,19 @@ export function renderApp(state, root) {
     else main = renderMeine(state);
 
     root.innerHTML = `
-    ${renderWorkspaceHead(state)}
-    ${demoBar}
-    ${
-        state.loading
-            ? '<p class="fk-loading-hint" role="status"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Aktualisiere…</p>'
-            : ''
-    }
-    ${state.error && state.view !== 'einrichtung' ? `<p class="error">${esc(state.error)}</p>` : ''}
-    <div class="fk-layout">
-      ${renderNav(state)}
-      <div class="fk-main">${main}</div>
+    <div class="fk-shell tool-shell-single">
+      <div class="fk-main">
+        ${renderWorkspaceHead(state)}
+        ${renderNav(state)}
+        ${demoBar}
+        ${
+            state.loading
+                ? '<p class="fk-loading-hint" role="status"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Aktualisiere…</p>'
+                : ''
+        }
+        ${state.error && state.view !== 'einrichtung' ? `<p class="error">${esc(state.error)}</p>` : ''}
+        ${main}
+      </div>
     </div>
     ${renderDrawer(state)}`;
 }

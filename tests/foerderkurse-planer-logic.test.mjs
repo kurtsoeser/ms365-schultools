@@ -308,4 +308,33 @@ describe('foerderkurse logic', () => {
         expect(owned.map((i) => i.itemId)).toEqual(['1']);
         expect(part.map((i) => i.itemId)).toEqual(['2']);
     });
+
+    it('mine_lehrer scope keeps TL and Fachlehrer courses', () => {
+        const items = [
+            {
+                itemId: 'tl',
+                trainingslehrerEmail: 'me@schule.at',
+                fachlehrerEmail: 'other@schule.at',
+                status: 'genehmigt'
+            },
+            {
+                itemId: 'fach',
+                trainingslehrerEmail: 'x@schule.at',
+                fachlehrerEmail: 'me@schule.at',
+                status: 'beantragt'
+            },
+            {
+                itemId: 'other',
+                trainingslehrerEmail: 'a@schule.at',
+                fachlehrerEmail: 'b@schule.at',
+                antragstellerEmail: 'me@schule.at',
+                status: 'genehmigt'
+            }
+        ];
+        const mine = filterItems(items, {}, {
+            scope: 'mine_lehrer',
+            accountEmail: 'me@schule.at'
+        });
+        expect(mine.map((i) => i.itemId).sort()).toEqual(['fach', 'tl']);
+    });
 });

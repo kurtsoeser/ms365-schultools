@@ -14,6 +14,7 @@ import {
     clearDemoItems,
     loadKoordinatorEmails,
     normalizeRole,
+    viewsForRole,
     syncTeilnehmendeFields,
     teilnehmendeFromForm,
     stammdatenHealth
@@ -128,7 +129,18 @@ function destroyTnPicker() {
     tnPickerApi = null;
 }
 
+function ensureViewAllowed() {
+    const allowed = new Set(viewsForRole(state.role).map((v) => v.id));
+    if (!allowed.has(state.view)) {
+        state.view = allowed.has('dashboard') ? 'dashboard' : [...allowed][0] || 'dashboard';
+    }
+    if (state.view === 'einrichtung' && normalizeRole(state.role) !== 'admin') {
+        state.view = 'dashboard';
+    }
+}
+
 function paint() {
+    ensureViewAllowed();
     if (!root) return;
     destroyTnPicker();
     try {

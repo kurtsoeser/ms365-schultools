@@ -144,6 +144,23 @@ describe('foerderkurse PA package', () => {
         expect(raw).not.toMatch(/hältst \./);
     });
 
+    it('Welle G: HTML-Mails + formatierte Termine + Kalender aus SharePoint-Stand', () => {
+        const raw = fs.readFileSync(
+            path.join(base, 'Microsoft.Flow/flows', FLOW_ID, 'definition.json'),
+            'utf8'
+        );
+        expect(raw).toMatch(/font-family:Segoe UI/);
+        expect(raw).toMatch(/dd\.MM\.yyyy HH:mm/);
+        expect(raw).toMatch(/convertTimeZone\([^]*?'UTC',\s*'W\. Europe Standard Time'/);
+        expect(raw).toMatch(/body\('Aktueller_Stand_vor_TL'\)\?\['Termin1Start'\]/);
+        expect(raw).toMatch(/TeilnehmendeEmails/);
+        expect(raw).toMatch(/Termine aus SharePoint/);
+        // Kalenderzeiten nicht mehr aus dem Patch-/Approval-Body ohne Listenfelder
+        expect(raw).not.toMatch(
+            /Beginnzeit_Termin_1[\s\S]{0,400}body\('Trainingslehrer_hat_genehmigt'\)\?\['Termin1Start'\]/
+        );
+    });
+
     it('Welle E: GetItem guards, status checks, termin conditions, no personal names', () => {
         const raw = fs.readFileSync(
             path.join(base, 'Microsoft.Flow/flows', FLOW_ID, 'definition.json'),
