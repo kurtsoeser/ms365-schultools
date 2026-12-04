@@ -17,9 +17,11 @@ import { SCREEN_PERSONAS } from './landing-screens-data.mjs';
 const ROOT = path.resolve(process.cwd());
 const DIST_ROOT = path.join(ROOT, 'dist');
 const PORT = Number(process.env.TEST_BATTERY_PORT || 4181);
-const ORIGIN = `http://localhost:${PORT}`;
+const PREVIEW_ORIGIN = `http://localhost:${PORT}`;
+const LIVE_ORIGIN = (process.env.TEST_BATTERY_LIVE_BASE || 'http://localhost:5174').replace(/\/$/, '');
 const modeArg = process.argv.slice(2).find((arg) => arg.startsWith('--mode='));
 const MODE = modeArg ? modeArg.slice('--mode='.length) : 'all';
+const ORIGIN = MODE === 'live' ? LIVE_ORIGIN : PREVIEW_ORIGIN;
 const runStamp = new Date().toISOString().replace(/[:.]/g, '-');
 const OUT_ROOT = path.join(ROOT, 'test-results', 'multiview', runStamp);
 
@@ -50,10 +52,10 @@ async function listPages(dir, out = []) {
   return out;
 }
 
-async function waitForServer() {
+async function waitForServer(origin) {
   for (let i = 0; i < 60; i += 1) {
     try {
-      const response = await fetch(`${ORIGIN}/index.html`);
+      const response = await fetch(`${origin}/index.html`);
       if (response.ok) return;
     } catch {
       // Server startet noch.
@@ -136,7 +138,7 @@ async function clickFirst(page, labels) {
   return false;
 }
 
-function attachDiagnostics(page, record) {
+function attachDiagnostics(page, record, origin = ORIGIN) {
   page.on('pageerror', (error) => {
     const stack = String(error?.stack || error?.message || error)
       .split('\n')
@@ -151,13 +153,13 @@ function attachDiagnostics(page, record) {
     }
   });
   page.on('response', (response) => {
-    if (response.url().startsWith(ORIGIN) && response.status() >= 400) {
-      record.httpErrors.push(`${response.status()} ${response.url().slice(ORIGIN.length)}`);
+    if (response.url().startsWith(origin) && response.status() >= 400) {
+      record.httpErrors.push(`${response.status()} ${response.url().slice(origin.length)}`);
     }
   });
 }
 
-async function runSmoke(browser) {
+async function runSmoke(browser, origin = PREVIEW_ORIGIN) {
   const pages = (await listPages(DIST_ROOT)).sort();
   const context = await browser.newContext({
     viewport: fixture.viewports.desktop
@@ -181,9 +183,9 @@ async function runSmoke(browser) {
         screenshots: []
       };
       const page = await context.newPage();
-      attachDiagnostics(page, record);
+      attachDiagnostics(page, record, origin);
       try {
-        await page.goto(`${ORIGIN}/${rel}`, { waitUntil: 'load', timeout: 30000 });
+        await page.goto(`${origin}/${rel}`, { waitUntil: 'load', timeout: 30000 });
         await page.waitForTimeout(1000);
         await clearOverlays(page);
         const bodyLength = await page.evaluate(
@@ -225,7 +227,7 @@ async function prepareVisualPage(page, prepare) {
   await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
 }
 
-async function runVisual(browser) {
+async function runVisual(browser, origin = PREVIEW_ORIGIN) {
   const results = [];
   for (const persona of SCREEN_PERSONAS) {
     const context = await browser.newContext({
@@ -248,9 +250,9 @@ async function runVisual(browser) {
         screenshots: []
       };
       const page = await context.newPage();
-      attachDiagnostics(page, record);
+      attachDiagnostics(page, record, origin);
       try {
-        await page.goto(`${ORIGIN}${shot.captureUrl}`, {
+        await page.goto(`${origin}${shot.captureUrl}`, {
           waitUntil: 'load',
           timeout: 30000
         });
@@ -292,7 +294,7 @@ async function runVisual(browser) {
   return results;
 }
 
-async function runLive(browser) {
+async function runLive(browser, origin = LIVE_ORIGIN) {
   const results = [];
   const authDir = path.join(ROOT, '.auth');
   await fsPromises.mkdir(authDir, { recursive: true });
@@ -336,9 +338,9 @@ async function runLive(browser) {
         screenshots: []
       };
       const page = await context.newPage();
-      attachDiagnostics(page, record);
+      attachDiagnostics(page, record, origin);
       try {
-        await page.goto(`${ORIGIN}${route}`, { waitUntil: 'load', timeout: 30000 });
+        await page.goto(`${origin}${route}`, { waitUntil: 'load', timeout: 30000 });
         await page.waitForTimeout(1200);
         await clearOverlays(page);
         const state = await page.evaluate(() => {
@@ -482,26 +484,38 @@ async function main() {
   if (MODE !== 'smoke' && MODE !== 'visual' && MODE !== 'live' && MODE !== 'all') {
     throw new Error(`Unbekannter Modus: ${MODE}`);
   }
-  if (!fs.existsSync(DIST_ROOT)) {
+  const needsPreview = MODE === 'smoke' || MODE === 'visual' || MODE === 'all';
+  const needsLive = MODE === 'live' || MODE === 'all';
+  if (needsPreview && !fs.existsSync(DIST_ROOT)) {
     throw new Error('dist/ fehlt. Zuerst npm run build ausführen.');
   }
 
-  const server = spawn(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'],
-    { cwd: ROOT, stdio: 'ignore' }
-  );
+  let server = null;
+  if (needsPreview) {
+    server = spawn(
+      process.execPath,
+      ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort'],
+      { cwd: ROOT, stdio: 'ignore' }
+    );
+  }
   let browser;
   const results = [];
   try {
-    await waitForServer();
+    if (needsPreview) await waitForServer(PREVIEW_ORIGIN);
+    if (needsLive) await waitForServer(LIVE_ORIGIN);
     browser = await chromium.launch({ headless: true });
-    if (MODE === 'smoke' || MODE === 'all') results.push(...await runSmoke(browser));
-    if (MODE === 'visual' || MODE === 'all') results.push(...await runVisual(browser));
-    if (MODE === 'live' || MODE === 'all') results.push(...await runLive(browser));
+    if (MODE === 'smoke' || MODE === 'all') {
+      results.push(...await runSmoke(browser, PREVIEW_ORIGIN));
+    }
+    if (MODE === 'visual' || MODE === 'all') {
+      results.push(...await runVisual(browser, PREVIEW_ORIGIN));
+    }
+    if (MODE === 'live' || MODE === 'all') {
+      results.push(...await runLive(browser, LIVE_ORIGIN));
+    }
   } finally {
     if (browser) await browser.close();
-    server.kill();
+    if (server) server.kill();
   }
 
   await writeReport(results);

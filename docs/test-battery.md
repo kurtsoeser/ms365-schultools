@@ -16,6 +16,7 @@ npm run test:battery
 ```
 
 Die Befehle für Smoke und Visual bauen zuerst die App. Der Bericht wird unter `test-results/multiview/<timestamp>/index.html` abgelegt.
+Für `test:roles:live` und `test:battery` muss zuerst `npm run dev` auf Port 5174 laufen. Smoke und Visual verwenden separat den Preview-Port 4181.
 
 ## Live-Sitzungen
 
