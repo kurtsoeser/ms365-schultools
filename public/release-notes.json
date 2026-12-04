@@ -1,5 +1,15 @@
 [
   {
+    "id": "rn_release_2026-12-04",
+    "at": "2026-12-04T14:00:00.000Z",
+    "title": "Förderkurse, einfachere App-Freigabe und ruhigerer Alltag",
+    "kind": "feature",
+    "source": "manual",
+    "audience": "all",
+    "bodyHtml": "<p>Seit dem letzten Release ist wieder einiges dazugekommen: ein neues Werkzeug für den Schulalltag, ein klarerer Einstieg für die Schul-IT und viele kleine Verbesserungen an Portal und Planern.</p><p><strong>Neu: Förderkurse-Planer</strong></p><ul><li><strong>Förderkurse planen und begleiten:</strong> Kurse, Termine und der Ablauf liegen in einem eigenen Werkzeug – inklusive IT-Setup und Power-Automate-Paket.</li><li><strong>Passt zu den anderen Planern:</strong> dieselbe ruhige Oberfläche, SharePoint als Datenort der Schule, Rechte über die Einrichtung.</li></ul><p><strong>Für die Schul-IT: App einmal für die ganze Schule freigeben</strong></p><ul><li><strong>Neuer Blaupause-Schritt:</strong> In der Ersten Einrichtung gibt es jetzt „App für die ganze Schule freigeben“ – mit kurzer Erklärung, wofür die Rechte sind.</li><li><strong>Weniger Entra-Klickerei:</strong> Global Admins bestätigen Portal- und IT-App in zwei Microsoft-Dialogen. Persönliches „Zustimmen“ allein reicht oft nicht – danach können Lehrkräfte ohne Admin-Hinweis arbeiten.</li><li><strong>Hinweis bleibt wichtig:</strong> Listen anlegen braucht weiterhin Websitebesitzer-Rechte auf der Tool-Site.</li></ul><p><strong>Für Lehrkräfte und den Schulalltag</strong></p><ul><li><strong>Mobile Surface:</strong> Alltagsflächen wirken auf dem Handy klarer und ruhiger.</li><li><strong>sRDP und Planer:</strong> Anmeldung und Felder stabiler; Kalender- und Shell-Feinheiten in Dark Mode und Navigation.</li><li><strong>Personenwahl:</strong> Entra-Suche und Auswahl in den Werkzeugen zuverlässiger.</li></ul><p>Neuigkeiten lesen Sie in der App unter <a href=\"https://app.ms365.schule/neuigkeiten.html\">Neuigkeiten</a> und öffentlich unter <a href=\"https://ms365.schule/neuigkeiten.html\">ms365.schule/neuigkeiten</a>.</p>",
+    "images": []
+  },
+  {
     "id": "rn_git_0bada7176c61",
     "at": "2026-11-30T15:44:48+01:00",
     "title": "share portal and IT navigation shell",
