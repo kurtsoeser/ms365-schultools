@@ -258,7 +258,9 @@ export function teacherAdminConsentHint(pathname) {
 
 /**
  * Startet Portal-Consent und merkt sich Ketten-Flow + Rückkehrziel.
- * @param {{ chainIt?: boolean, returnHref?: string, env?: object, session?: Storage }} [opts]
+ * Öffnet immer im Haupt-Tab (top), damit der Microsoft-Login nicht in
+ * eingebetteten Frames (IT-Workspace / iframe) blockiert wird.
+ * @param {{ chainIt?: boolean, returnHref?: string, env?: object, session?: Storage, assignUrl?: (url: string) => void }} [opts]
  */
 export function startOrgAdminConsentFlow(opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
@@ -274,8 +276,22 @@ export function startOrgAdminConsentFlow(opts) {
         }
     }
     const url = buildOrgAdminConsentUrl({ app: 'portal', env });
-    if (typeof window !== 'undefined' && window.location) {
-        window.location.assign(url);
+    if (typeof options.assignUrl === 'function') {
+        options.assignUrl(url);
+        return url;
+    }
+    if (typeof window !== 'undefined') {
+        try {
+            if (window.top && window.top.location && typeof window.top.location.assign === 'function') {
+                window.top.location.assign(url);
+            } else if (window.location && typeof window.location.assign === 'function') {
+                window.location.assign(url);
+            }
+        } catch {
+            if (window.location && typeof window.location.assign === 'function') {
+                window.location.assign(url);
+            }
+        }
     }
     return url;
 }

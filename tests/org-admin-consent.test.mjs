@@ -13,6 +13,7 @@ import {
     orgConsentScopesForApp,
     parseOrgConsentState,
     resolvePlaybookConsentHref,
+    startOrgAdminConsentFlow,
     teacherAdminConsentHint
 } from '../src/shared/org-admin-consent.js';
 
@@ -117,6 +118,21 @@ describe('org-admin-consent', () => {
         expect(result.ok).toBe(true);
         expect(result.status.complete).toBe(true);
         expect(assigned[0]).toBe('tools/playbook-daten-import-verknuepfen.html#consent');
+    });
+
+    it('startet Consent-Navigation im Haupt-Tab (assign callback)', () => {
+        const session = memoryStorage();
+        const assigned = [];
+        const url = startOrgAdminConsentFlow({
+            env,
+            session,
+            assignUrl: (u) => assigned.push(u),
+            chainIt: true,
+            returnHref: 'tools/playbook-daten-import-verknuepfen.html#consent'
+        });
+        expect(assigned.length).toBe(1);
+        expect(assigned[0]).toBe(url);
+        expect(String(session.getItem('ms365-org-consent-chain-v1'))).toBe('1');
     });
 
     it('erkennt Admin-Consent-Fehler und liefert Lehrer-Hinweis', () => {
