@@ -253,10 +253,14 @@ export function bootOnboardingOverlay() {
             '</header>' +
             '<div class="ms365-onboarding-overlay__progress" aria-label="' +
             done +
-            ' von 6 Schritten erledigt">' +
+            ' von ' +
+            STEP_IDS.length +
+            ' Schritten erledigt">' +
             '<span>' +
             done +
-            ' von 6</span>' +
+            ' von ' +
+            STEP_IDS.length +
+            '</span>' +
             '<div class="ms365-onboarding-overlay__bar"><span style="width:' +
             Math.round((done / STEP_IDS.length) * 100) +
             '%"></span></div>' +
@@ -315,9 +319,12 @@ export function bootOnboardingOverlay() {
                 return !!readyState[id];
             }).length;
             if (typeof window.ms365ToastOrAlert === 'function') {
-                window.ms365ToastOrAlert('Status geprüft: ' + done + ' von 6 Schritten erledigt.', {
-                    kind: done === STEP_IDS.length ? 'success' : 'info'
-                });
+                window.ms365ToastOrAlert(
+                    'Status geprüft: ' + done + ' von ' + STEP_IDS.length + ' Schritten erledigt.',
+                    {
+                        kind: done === STEP_IDS.length ? 'success' : 'info'
+                    }
+                );
             }
         });
     }
