@@ -121,29 +121,18 @@ export function resolveOrgConsentRedirectUri(env) {
 }
 
 /**
- * @param {'portal'|'it'} app
- * @param {{ MS365_LICENSE_API?: { scope?: string }, MS365_ELECTION_API?: { scope?: string, fallbackScope?: string }, MS365_KURSTEAMS_API?: { scope?: string } }} [env]
+ * Admin-Consent-Scopes: nur Graph `/.default`.
+ * Entra verbietet AADSTS70011: `.default` darf nicht mit resource-spezifischen
+ * Scopes (License.Access, Election.Access, Kursteams.Create, …) gemischt werden.
+ * Mit `/.default` stimmt der Admin allen in der App-Registrierung hinterlegten
+ * Berechtigungen zu (wie v1 Admin-Consent) – inkl. konfigurierter Custom-APIs.
+ *
+ * @param {'portal'|'it'} _app
+ * @param {unknown} [_env]
  * @returns {string[]}
  */
-export function orgConsentScopesForApp(app, env) {
-    const e = env || (typeof window !== 'undefined' ? window : {});
-    const scopes = ['openid', 'profile', 'offline_access', 'https://graph.microsoft.com/.default'];
-    if (app === 'portal') {
-        const license = String((e.MS365_LICENSE_API && e.MS365_LICENSE_API.scope) || '').trim();
-        const election = String((e.MS365_ELECTION_API && e.MS365_ELECTION_API.scope) || '').trim();
-        const electionFallback = String(
-            (e.MS365_ELECTION_API && e.MS365_ELECTION_API.fallbackScope) || ''
-        ).trim();
-        if (license) scopes.push(license);
-        if (election) scopes.push(election);
-        if (electionFallback && electionFallback !== election && electionFallback !== license) {
-            scopes.push(electionFallback);
-        }
-        return scopes;
-    }
-    const kursteams = String((e.MS365_KURSTEAMS_API && e.MS365_KURSTEAMS_API.scope) || '').trim();
-    if (kursteams) scopes.push(kursteams);
-    return scopes;
+export function orgConsentScopesForApp(_app, _env) {
+    return ['https://graph.microsoft.com/.default'];
 }
 
 /**
