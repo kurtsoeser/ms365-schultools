@@ -243,13 +243,26 @@
     }
 }
 
+/* Über der Portal-Nav-Bottom-Pill (≤900px) */
+@media (max-width: 900px) {
+    .ms365-setup-overlay {
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+        max-height: calc(100vh - 160px);
+    }
+
+    .ms365-onboarding-overlay__toggle {
+        right: 12px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
 @media (max-width: 640px) {
     .ms365-setup-overlay {
         left: 10px;
         right: 10px;
-        bottom: 66px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
         width: auto;
-        max-height: calc(100vh - 132px);
+        max-height: calc(100vh - 160px);
     }
 
     .ms365-onboarding-overlay__step-status {
@@ -258,7 +271,7 @@
 
     .ms365-onboarding-overlay__toggle {
         right: 10px;
-        bottom: 66px;
+        bottom: calc(78px + env(safe-area-inset-bottom, 0px));
     }
 }
 

@@ -1,5 +1,9 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { searchEntraUsers, formatUserOptionLabel } from '../src/shared/entra-user-picker.js';
+import {
+    searchEntraUsers,
+    formatUserOptionLabel,
+    expandEntraGroupMembersToUsers
+} from '../src/shared/entra-user-picker.js';
 
 describe('searchEntraUsers', () => {
     const orig = globalThis.window;
@@ -108,5 +112,62 @@ describe('searchEntraUsers', () => {
         const list = await searchEntraUsers('kurt@schule.at');
         expect(list).toHaveLength(1);
         expect(list[0].mail).toBe('kurt@schule.at');
+    });
+});
+
+describe('expandEntraGroupMembersToUsers', () => {
+    const orig = globalThis.window;
+
+    beforeEach(() => {
+        globalThis.window = {
+            ms365GraphUnifiedGroups: {
+                getGraphToken: vi.fn().mockResolvedValue('tok'),
+                graphJson: vi.fn()
+            }
+        };
+    });
+
+    afterEach(() => {
+        globalThis.window = orig;
+    });
+
+    it('nimmt nur Benutzer mit Mail und dedupliziert', async () => {
+        const json = globalThis.window.ms365GraphUnifiedGroups.graphJson;
+        json.mockResolvedValue({
+            value: [
+                {
+                    '@odata.type': '#microsoft.graph.user',
+                    id: 'u1',
+                    displayName: 'Anna',
+                    mail: 'anna@schule.at',
+                    userPrincipalName: 'anna@schule.at'
+                },
+                {
+                    '@odata.type': '#microsoft.graph.user',
+                    id: 'u2',
+                    displayName: 'Anna Dup',
+                    mail: 'anna@schule.at',
+                    userPrincipalName: 'anna@schule.at'
+                },
+                {
+                    '@odata.type': '#microsoft.graph.group',
+                    id: 'g1',
+                    displayName: 'Untergruppe',
+                    mail: 'ug@schule.at'
+                },
+                {
+                    '@odata.type': '#microsoft.graph.user',
+                    id: 'u3',
+                    displayName: 'Ben',
+                    mail: '',
+                    userPrincipalName: 'ben@schule.at'
+                }
+            ]
+        });
+
+        const list = await expandEntraGroupMembersToUsers('grp-1', 'tok');
+        expect(list).toHaveLength(2);
+        expect(list.map((x) => x.mail).sort()).toEqual(['anna@schule.at', 'ben@schule.at']);
+        expect(String(json.mock.calls[0][1])).toContain('/groups/grp-1/members');
     });
 });

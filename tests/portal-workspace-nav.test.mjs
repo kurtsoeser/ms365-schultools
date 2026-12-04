@@ -265,12 +265,26 @@ describe('portal-workspace-nav', () => {
 
     it('hängt das Schüler-Formular an die Schüler-Leiste, auch aus der Lehrkraft-Vorschau', () => {
         expect(portalShellViewOrder('lehrer')).toEqual(['lehrer', 'schueler']);
-        expect(portalShellViewOrder('schueler')[0]).toBe('schueler');
+        expect(portalShellViewOrder('schueler')).toEqual(['schueler']);
         expect(resolvePortalLocation(buildDefaultPortalTree('lehrer'), 'tools/wahlfach-anmeldung.html')).toBeNull();
         const loc = resolvePortalLocation(
             buildDefaultPortalTree('schueler'),
             'tools/wahlfach-anmeldung.html'
         );
         expect(loc && loc.tool && loc.tool.id).toBe('wahlfach-anmeldung');
+    });
+
+    it('Schüler-Portal fällt nicht auf Lehrer-Leiste für Lehrer-only-Apps', () => {
+        expect(portalShellViewOrder('schueler')).not.toContain('lehrer');
+        const schuelerTree = buildDefaultPortalTree('schueler');
+        expect(
+            resolvePortalLocation(schuelerTree, 'tools/lehrer-freistellung-planer.html')
+        ).toBeNull();
+        expect(
+            resolvePortalLocation(
+                buildDefaultPortalTree('lehrer'),
+                'tools/lehrer-freistellung-planer.html'
+            )?.tool?.id
+        ).toBe('lehrer-freistellung-planer');
     });
 });

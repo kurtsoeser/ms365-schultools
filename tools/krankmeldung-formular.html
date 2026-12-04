@@ -51,8 +51,10 @@ button.btn-success {
     <script src="../src/tools/sharepoint/spo-graph-shared.js"></script>
     <script type="module">
         import { mountPublicForm } from '../src/tools/krankmeldung/krankmeldung-public-ui.js';
+        import { bootMobileSurface } from '../src/shared/mobile-surface.js';
         function boot() {
             mountPublicForm(document.getElementById('kmPublicApp'));
+            bootMobileSurface();
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
         else boot();

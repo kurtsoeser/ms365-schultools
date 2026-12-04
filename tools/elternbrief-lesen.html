@@ -50,8 +50,10 @@ button.btn-success {
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
     <script type="module">
         import { mountPublicLesen } from '../src/tools/elternbrief/elternbrief-public-ui.js';
+        import { bootMobileSurface } from '../src/shared/mobile-surface.js';
         function boot() {
             mountPublicLesen(document.getElementById('ebPublicApp'));
+            bootMobileSurface();
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
         else boot();

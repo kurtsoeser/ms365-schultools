@@ -425,6 +425,27 @@
     try {
         applyStored(document.documentElement);
         applyItShellHint(document.documentElement);
+        window.addEventListener('pageshow', function (ev) {
+            if (!ev || !ev.persisted) return;
+            try {
+                applyStored(document.documentElement);
+                applyItShellHint(document.documentElement);
+                setTimeout(function () {
+                    try {
+                        if (
+                            document.documentElement.hasAttribute('data-ms365-it-fouc') &&
+                            document.body.classList.contains('it-workspace-shell')
+                        ) {
+                            clearItShellSkeleton();
+                        }
+                    } catch (ePersisted) {
+                        /* ignore */
+                    }
+                }, 50);
+            } catch (ePageShow) {
+                /* ignore */
+            }
+        });
         setTimeout(function () {
             try {
                 if (!document.documentElement.hasAttribute('data-ms365-app-chrome-ready')) {

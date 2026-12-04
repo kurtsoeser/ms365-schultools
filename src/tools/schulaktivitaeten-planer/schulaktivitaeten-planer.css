@@ -3138,11 +3138,25 @@ label.btn.akt-import-btn {
 }
 
 .akt-panel--wizard {
-    max-width: 1040px;
+    max-width: min(1040px, 100%);
 }
 
 .akt-form--wizard {
-    max-width: 920px;
+    max-width: min(920px, 100%);
+}
+
+@media (max-width: 720px) {
+    .akt-panel--wizard,
+    .akt-form--wizard,
+    .akt-form-grid--focus,
+    .akt-wizard-actions {
+        max-width: none;
+        width: 100%;
+    }
+
+    .akt-form-grid--focus {
+        grid-template-columns: 1fr;
+    }
 }
 
 .akt-wizard-head {
@@ -4086,6 +4100,24 @@ label.btn.akt-import-btn {
     .akt-control--sm,
     .akt-control--md {
         max-width: none;
+    }
+    .akt-page .content,
+    .akt-main {
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+    .akt-filters,
+    .akt-filter-bar,
+    .akt-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .akt-form input,
+    .akt-form select,
+    .akt-form textarea,
+    .akt-control {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
     }
     .akt-table-wrap {
         overflow: visible;

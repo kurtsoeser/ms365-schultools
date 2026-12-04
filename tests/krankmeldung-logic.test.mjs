@@ -206,12 +206,13 @@ describe('krankmeldung-store actor', () => {
             removeItem: (k) => mem.delete(k)
         };
         store.clearAll();
+        const today = new Date().toISOString().slice(0, 10);
         const created = store.upsertMeldung({
             id: 'km-actor-1',
             schuelerName: 'Anna Test',
             klasseCode: '3A',
-            von: '2026-11-18',
-            bis: '2026-11-18',
+            von: today,
+            bis: today,
             kategorie: 'krankheit',
             status: STATUS.NEU
         });

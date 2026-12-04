@@ -2,12 +2,19 @@
  * Entra-Benutzer suchen und per Dialog auswählen.
  */
 import { getGraphPickerApi } from './graph-picker-backend.js';
+import { searchEntraGroups } from './entra-group-picker.js';
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const USER_SCOPES = [
     'https://graph.microsoft.com/User.Read',
     'https://graph.microsoft.com/User.Read.All'
+];
+
+const GROUP_READ_SCOPES = [
+    'https://graph.microsoft.com/User.Read',
+    'https://graph.microsoft.com/User.Read.All',
+    'https://graph.microsoft.com/Group.Read.All'
 ];
 
 const USER_SELECT = 'id,displayName,mail,userPrincipalName,givenName,surname';
@@ -557,12 +564,59 @@ function escapeHtml(s) {
 }
 
 /**
+ * Gruppenmitglieder (nur Benutzer mit Mail) auflösen – für Klassen-/Gruppenwahl.
+ * @param {string} groupId
+ * @param {string} [token]
+ * @returns {Promise<Array<{ id: string, displayName: string, mail: string, userPrincipalName?: string }>>}
+ */
+export async function expandEntraGroupMembersToUsers(groupId, token) {
+    const gid = String(groupId || '').trim();
+    if (!gid) return [];
+    const tok = token || (await graphApi().getGraphToken(GROUP_READ_SCOPES));
+    const select = 'id,displayName,mail,userPrincipalName';
+    let next =
+        '/groups/' +
+        encodeURIComponent(gid) +
+        '/members?$select=' +
+        encodeURIComponent(select) +
+        '&$top=100';
+    const out = [];
+    const seen = new Set();
+    let pages = 0;
+    while (next && pages < 30 && out.length < 1500) {
+        pages++;
+        const data = await graphGet(tok, next, undefined);
+        const vals = (data && data.value) || [];
+        for (let i = 0; i < vals.length; i++) {
+            const m = vals[i] || {};
+            const odataType = String(m['@odata.type'] || '');
+            if (odataType && odataType.indexOf('user') === -1) continue;
+            const mail = String(m.mail || m.userPrincipalName || '')
+                .trim()
+                .toLowerCase();
+            const id = String(m.id || '').trim();
+            if (!id || !mail.includes('@') || seen.has(mail)) continue;
+            seen.add(mail);
+            out.push({
+                id,
+                displayName: String(m.displayName || '').trim() || mail,
+                mail,
+                userPrincipalName: String(m.userPrincipalName || '').trim()
+            });
+        }
+        next = data && data['@odata.nextLink'] ? data['@odata.nextLink'] : '';
+    }
+    return out;
+}
+
+/**
  * Entra-Personensuche direkt in einen Host einbetten (kein zweites Modal).
  * Für Dialoge, die bereits als Overlay offen sind.
  *
  * @param {HTMLElement} host
  * @param {{
  *   multi?: boolean,
+ *   includeGroups?: boolean,
  *   hint?: string,
  *   initialQuery?: string,
  *   maxCount?: number,
@@ -576,10 +630,13 @@ function escapeHtml(s) {
 export function mountInlineEntraUserPicker(host, opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
     const multi = !!options.multi;
+    const includeGroups = !!options.includeGroups;
     const hint =
         options.hint ||
         (multi
-            ? 'Name suchen, Treffer anhaken und übernehmen – ohne Extra-Fenster.'
+            ? includeGroups
+                ? 'Personen oder Klassen/Gruppen suchen, anhaken und übernehmen.'
+                : 'Name suchen, Treffer anhaken und übernehmen – ohne Extra-Fenster.'
             : 'Name oder E-Mail suchen und Person übernehmen – ohne Extra-Fenster.');
     const initialQuery = String(options.initialQuery || '').trim();
     const maxCount =
@@ -608,8 +665,12 @@ export function mountInlineEntraUserPicker(host, opts) {
     }
 
     const uid = 'inline-eup-' + String(Date.now() % 1e9);
+    const searchPlaceholder = includeGroups
+        ? 'Person, Klasse oder Gruppe …'
+        : 'Name oder E-Mail …';
     host.hidden = false;
     host.classList.add('ms365-inline-eup');
+    if (includeGroups) host.classList.add('ms365-inline-eup--with-groups');
     host.innerHTML =
         '<div class="ms365-inline-eup__inner">' +
         '<p class="ms365-inline-eup__hint muted">' +
@@ -623,7 +684,9 @@ export function mountInlineEntraUserPicker(host, opts) {
         '<i class="bi bi-search ms365-egp-search-icon" aria-hidden="true"></i>' +
         '<input type="search" id="' +
         uid +
-        '-search" class="ms365-eup-search ms365-egp-search" autocomplete="off" placeholder="Name oder E-Mail …">' +
+        '-search" class="ms365-eup-search ms365-egp-search" autocomplete="off" placeholder="' +
+        escapeHtml(searchPlaceholder) +
+        '">' +
         '</div></div>' +
         '<p class="ms365-eup-status ms365-egp-status muted" role="status" aria-live="polite"></p>' +
         '<ul class="ms365-eup-results ms365-egp-results ms365-inline-eup__results" aria-label="Suchergebnisse"></ul>' +
@@ -646,18 +709,39 @@ export function mountInlineEntraUserPicker(host, opts) {
     );
     const cancelBtn = host.querySelector('.ms365-inline-eup-cancel');
 
-    /** @type {Map<string, { id: string, displayName: string, mail: string, label: string }>} */
+    /**
+     * @typedef {{ kind: 'user'|'group', key: string, id: string, displayName: string, mail: string, label: string }} InlinePick
+     */
+    /** @type {Map<string, InlinePick>} */
     const selected = new Map();
     let debounce = 0;
     let destroyed = false;
+    let applying = false;
 
-    function toPick(u) {
+    function toUserPick(u) {
         const mail = String((u && (u.mail || u.userPrincipalName)) || '').trim();
+        const id = String((u && u.id) || '');
         return {
-            id: String((u && u.id) || ''),
-            displayName: String((u && u.displayName) || ''),
+            kind: /** @type {'user'} */ ('user'),
+            key: 'u:' + id,
+            id: id,
+            displayName: String((u && u.displayName) || '').trim() || mail,
             mail: mail,
             label: formatUserOptionLabel(u)
+        };
+    }
+
+    function toGroupPick(g) {
+        const id = String((g && g.id) || '');
+        const name = String((g && g.displayName) || '').trim() || '(Gruppe)';
+        const mail = String((g && (g.mail || g.mailNickname)) || '').trim();
+        return {
+            kind: /** @type {'group'} */ ('group'),
+            key: 'g:' + id,
+            id: id,
+            displayName: name,
+            mail: mail,
+            label: mail ? name + ' (' + mail + ')' : name
         };
     }
 
@@ -670,30 +754,38 @@ export function mountInlineEntraUserPicker(host, opts) {
         clearTimeout(debounce);
         host.replaceChildren();
         host.hidden = true;
-        host.classList.remove('ms365-inline-eup');
+        host.classList.remove('ms365-inline-eup', 'ms365-inline-eup--with-groups');
         if (reason === 'cancel' && typeof options.onCancel === 'function') options.onCancel();
     }
 
     function updateSelectedUi() {
-        if (applyBtn) applyBtn.disabled = selected.size === 0;
+        if (applyBtn) applyBtn.disabled = selected.size === 0 || applying;
         if (selectedEl) {
-            selectedEl.textContent = selected.size
-                ? selected.size +
-                  ' ausgewählt: ' +
-                  Array.from(selected.values())
-                      .map(function (p) {
-                          return p.displayName || p.mail;
-                      })
-                      .join(', ')
-                : 'Noch niemand ausgewählt.';
+            if (!selected.size) {
+                selectedEl.textContent = includeGroups
+                    ? 'Noch niemand / keine Gruppe ausgewählt.'
+                    : 'Noch niemand ausgewählt.';
+                return;
+            }
+            const parts = Array.from(selected.values()).map(function (p) {
+                return p.kind === 'group'
+                    ? (p.displayName || 'Gruppe') + ' (Gruppe)'
+                    : p.displayName || p.mail;
+            });
+            selectedEl.textContent = selected.size + ' ausgewählt: ' + parts.join(', ');
         }
     }
 
-    function renderResults(users) {
+    /**
+     * @param {Array<object>} hits
+     */
+    function renderResults(hits) {
         if (!listEl || destroyed) return;
         listEl.replaceChildren();
-        const filtered = (users || []).filter(function (u) {
-            const mail = String((u && (u.mail || u.userPrincipalName)) || '')
+        const filtered = (hits || []).filter(function (h) {
+            if (!h) return false;
+            if (h.kind === 'group') return !!h.id;
+            const mail = String(h.mail || h.userPrincipalName || '')
                 .trim()
                 .toLowerCase();
             return !mail || !exclude.has(mail);
@@ -705,38 +797,57 @@ export function mountInlineEntraUserPicker(host, opts) {
             listEl.appendChild(li);
             return;
         }
-        filtered.forEach(function (u) {
-            const pick = toPick(u);
+        filtered.forEach(function (h) {
+            const pick = h.kind === 'group' ? toGroupPick(h) : toUserPick(h);
             if (!pick.id) return;
             const li = document.createElement('li');
             if (multi) {
                 const row = document.createElement('label');
                 row.className = 'ms365-egp-item ms365-eup-item ms365-eup-item--check';
+                if (selected.has(pick.key)) row.classList.add('is-selected');
                 const cb = document.createElement('input');
                 cb.type = 'checkbox';
-                cb.checked = selected.has(pick.id);
+                cb.checked = selected.has(pick.key);
                 cb.addEventListener('change', function () {
                     if (cb.checked) {
-                        if (maxCount && selected.size >= maxCount && !selected.has(pick.id)) {
+                        if (
+                            maxCount &&
+                            pick.kind === 'user' &&
+                            selected.size >= maxCount &&
+                            !selected.has(pick.key)
+                        ) {
                             cb.checked = false;
                             if (statusEl) {
                                 statusEl.textContent = 'Maximal ' + maxCount + ' Person(en) erlaubt.';
                             }
                             return;
                         }
-                        selected.set(pick.id, pick);
+                        selected.set(pick.key, pick);
+                        row.classList.add('is-selected');
                     } else {
-                        selected.delete(pick.id);
+                        selected.delete(pick.key);
+                        row.classList.remove('is-selected');
                     }
                     updateSelectedUi();
                 });
                 const body = document.createElement('span');
+                const badge =
+                    pick.kind === 'group'
+                        ? '<span class="ms365-eup-item__badge">Gruppe / Klasse</span>'
+                        : '';
                 body.innerHTML =
                     '<span class="ms365-egp-item__name">' +
                     escapeHtml(pick.displayName) +
+                    badge +
                     '</span>' +
                     '<span class="ms365-egp-item__meta muted">' +
-                    escapeHtml(pick.mail || '–') +
+                    escapeHtml(
+                        pick.kind === 'group'
+                            ? pick.mail
+                                ? pick.mail + ' · Mitglieder werden beim Übernehmen übernommen'
+                                : 'Mitglieder werden beim Übernehmen übernommen'
+                            : pick.mail || '–'
+                    ) +
                     '</span>';
                 row.appendChild(cb);
                 row.appendChild(body);
@@ -753,7 +864,14 @@ export function mountInlineEntraUserPicker(host, opts) {
                     escapeHtml(pick.mail || '–') +
                     '</span>';
                 btn.addEventListener('click', function () {
-                    if (typeof options.onPick === 'function') options.onPick(pick);
+                    if (typeof options.onPick === 'function') {
+                        options.onPick({
+                            id: pick.id,
+                            displayName: pick.displayName,
+                            mail: pick.mail,
+                            label: pick.label
+                        });
+                    }
                     destroy('done');
                 });
                 li.appendChild(btn);
@@ -766,14 +884,122 @@ export function mountInlineEntraUserPicker(host, opts) {
         if (!statusEl || destroyed) return;
         statusEl.textContent = 'Suche …';
         try {
-            const list = await searchEntraUsers(q);
-            if (destroyed) return;
-            statusEl.textContent = list.length ? list.length + ' Treffer' : 'Keine Treffer';
-            renderResults(list);
+            /** @type {Array<object>} */
+            let hits = [];
+            if (includeGroups) {
+                const token = await graphApi().getGraphToken(GROUP_READ_SCOPES);
+                const [users, groups] = await Promise.all([
+                    searchEntraUsers(q, token),
+                    searchEntraGroups(q, token).catch(function () {
+                        return [];
+                    })
+                ]);
+                if (destroyed) return;
+                hits = (users || []).map(function (u) {
+                    return Object.assign({}, u, { kind: 'user' });
+                });
+                (groups || []).forEach(function (g) {
+                    if (g && g.id) hits.push(Object.assign({}, g, { kind: 'group' }));
+                });
+            } else {
+                const list = await searchEntraUsers(q);
+                if (destroyed) return;
+                hits = (list || []).map(function (u) {
+                    return Object.assign({}, u, { kind: 'user' });
+                });
+            }
+            const nUsers = hits.filter(function (h) {
+                return h.kind !== 'group';
+            }).length;
+            const nGroups = hits.length - nUsers;
+            if (!hits.length) {
+                statusEl.textContent = 'Keine Treffer';
+            } else if (includeGroups && nGroups) {
+                statusEl.textContent =
+                    hits.length +
+                    ' Treffer (' +
+                    nUsers +
+                    ' Personen, ' +
+                    nGroups +
+                    ' Gruppe' +
+                    (nGroups === 1 ? '' : 'n') +
+                    ')';
+            } else {
+                statusEl.textContent = hits.length + ' Treffer';
+            }
+            renderResults(hits);
         } catch (e) {
             if (destroyed) return;
             statusEl.textContent = e && e.message ? e.message : String(e);
             renderResults([]);
+        }
+    }
+
+    async function applySelection() {
+        if (applying || destroyed) return;
+        const picks = Array.from(selected.values());
+        if (!picks.length) return;
+        applying = true;
+        updateSelectedUi();
+        try {
+            /** @type {Array<{ id: string, displayName: string, mail: string, label: string }>} */
+            const users = [];
+            const seen = new Set();
+            function pushUser(u) {
+                const mail = String((u && u.mail) || '')
+                    .trim()
+                    .toLowerCase();
+                if (!mail.includes('@') || seen.has(mail) || exclude.has(mail)) return;
+                seen.add(mail);
+                users.push({
+                    id: String((u && u.id) || ''),
+                    displayName: String((u && u.displayName) || '').trim() || mail,
+                    mail: mail,
+                    label: formatUserOptionLabel(u)
+                });
+            }
+            picks.forEach(function (p) {
+                if (p.kind === 'user') pushUser(p);
+            });
+            const groups = picks.filter(function (p) {
+                return p.kind === 'group';
+            });
+            if (groups.length) {
+                if (statusEl) {
+                    statusEl.textContent =
+                        'Mitglieder von ' +
+                        groups.length +
+                        ' Gruppe' +
+                        (groups.length === 1 ? '' : 'n') +
+                        ' werden geladen …';
+                }
+                const token = await graphApi().getGraphToken(GROUP_READ_SCOPES);
+                for (let i = 0; i < groups.length; i++) {
+                    if (destroyed) return;
+                    const g = groups[i];
+                    if (statusEl) {
+                        statusEl.textContent =
+                            'Mitglieder laden: ' +
+                            (g.displayName || 'Gruppe') +
+                            ' (' +
+                            (i + 1) +
+                            '/' +
+                            groups.length +
+                            ') …';
+                    }
+                    const members = await expandEntraGroupMembersToUsers(g.id, token);
+                    members.forEach(pushUser);
+                }
+            }
+            if (destroyed) return;
+            if (typeof options.onApply === 'function') options.onApply(users);
+            destroy('done');
+        } catch (e) {
+            applying = false;
+            updateSelectedUi();
+            if (statusEl) {
+                statusEl.textContent = e && e.message ? e.message : String(e);
+            }
         }
     }
 
@@ -784,9 +1010,7 @@ export function mountInlineEntraUserPicker(host, opts) {
     }
     if (applyBtn) {
         applyBtn.addEventListener('click', function () {
-            const list = Array.from(selected.values());
-            if (typeof options.onApply === 'function') options.onApply(list);
-            destroy('done');
+            void applySelection();
         });
     }
     if (searchEl) {

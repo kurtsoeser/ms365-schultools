@@ -12,6 +12,36 @@ export const MS365_CAL_MODES = Object.freeze([
 export const WEEK_GRID_START_HOUR = 7;
 export const WEEK_GRID_END_HOUR = 20;
 
+/** Phone-Breakpoint für Agenda-first (docs/mobile-enduser-strategie.md). */
+export const MS365_CAL_PHONE_MQ = '(max-width: 720px)';
+
+/**
+ * @returns {boolean}
+ */
+export function isPhoneCalendarViewport() {
+    try {
+        return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(MS365_CAL_PHONE_MQ).matches;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Gespeicherte Kalenderansicht auflösen; ohne Pref auf Phone → Agenda.
+ * @param {string|null|undefined} stored
+ * @param {{ fallback?: 'agenda'|'week'|'month', preferAgendaOnPhone?: boolean }} [opts]
+ * @returns {'agenda'|'week'|'month'}
+ */
+export function resolveCalMode(stored, opts) {
+    const o = opts || {};
+    const fallback = o.fallback === 'agenda' || o.fallback === 'week' || o.fallback === 'month' ? o.fallback : 'month';
+    const preferAgendaOnPhone = o.preferAgendaOnPhone !== false;
+    const raw = String(stored || '').trim();
+    if (raw === 'agenda' || raw === 'week' || raw === 'month') return raw;
+    if (preferAgendaOnPhone && isPhoneCalendarViewport()) return 'agenda';
+    return fallback;
+}
+
 function esc(s) {
     return String(s ?? '')
         .replace(/&/g, '&amp;')

@@ -21,6 +21,16 @@ describe('tool-remote-status', () => {
         expect(classifyToolRemoteError({ status: 404 }).kind).toBe('not_found');
     });
 
+    it('erkennt fehlende Organisations-Zustimmung und verweist auf die Blaupause', () => {
+        expect(classifyToolRemoteError({ errorCode: 'consent_required' }).kind).toBe(
+            'admin_consent_required'
+        );
+        expect(classifyToolRemoteError({ message: 'AADSTS65001 The user or administrator has not consented' }).kind).toBe(
+            'admin_consent_required'
+        );
+        expect(toolRemoteSoftError({ message: 'AADSTS65001 consent' })).toMatch(/Blaupause|freigeben|Administratorgenehmigung/i);
+    });
+
     it('liefert tool-spezifisch konfigurierbare ruhige 403-Meldungen', () => {
         expect(toolRemoteSoftError(
             { status: 403 },

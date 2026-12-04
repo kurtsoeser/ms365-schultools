@@ -9,6 +9,7 @@ const CACHE_KEY = 'ms365-live-school-stammdaten-v1';
  * @typedef {{
  *   teachers?: object[],
  *   classes?: object[],
+ *   subjects?: object[],
  *   siteUrl?: string,
  *   source?: string,
  *   at?: number
@@ -28,6 +29,11 @@ export function loadLiveSchoolStammdatenCache() {
         return {
             teachers: Array.isArray(data.teachers) ? data.teachers : [],
             classes: Array.isArray(data.classes) ? data.classes : [],
+            subjects: Array.isArray(data.subjects)
+                ? data.subjects
+                : Array.isArray(data.faecher)
+                  ? data.faecher
+                  : [],
             siteUrl: String(data.siteUrl || '').trim(),
             source: String(data.source || '').trim(),
             at: Number(data.at) || 0
@@ -44,10 +50,16 @@ export function saveLiveSchoolStammdatenCache(payload) {
     const p = payload && typeof payload === 'object' ? payload : {};
     const teachers = Array.isArray(p.teachers) ? p.teachers : [];
     const classes = Array.isArray(p.classes) ? p.classes : [];
-    if (!teachers.length && !classes.length) return loadLiveSchoolStammdatenCache();
+    const subjects = Array.isArray(p.subjects)
+        ? p.subjects
+        : Array.isArray(p.faecher)
+          ? p.faecher
+          : [];
+    if (!teachers.length && !classes.length && !subjects.length) return loadLiveSchoolStammdatenCache();
     const next = {
         teachers,
         classes,
+        subjects,
         siteUrl: String(p.siteUrl || '').trim(),
         source: String(p.source || 'sharepoint').trim() || 'sharepoint',
         at: Date.now()

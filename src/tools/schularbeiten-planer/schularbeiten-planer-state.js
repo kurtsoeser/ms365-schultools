@@ -9,6 +9,7 @@ import {
     collectSchoolYears
 } from './schularbeiten-planer-schuljahr.js';
 import { resolveSchoolToolSiteUrl } from '../../shared/school-tool-sites.js';
+import { resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 
 export const ROLE_STORAGE_KEY = 'ms365-sa-demo-role';
 export const SITE_STORAGE_KEY = 'ms365-sa-site-url';
@@ -391,9 +392,9 @@ const CAL_MODES = ['agenda', 'week', 'month'];
 export function loadCalModeSettings() {
     try {
         const stored = localStorage.getItem(CAL_MODE_STORAGE_KEY);
-        return CAL_MODES.includes(stored) ? stored : 'month';
+        return resolveCalMode(CAL_MODES.includes(stored) ? stored : null, { fallback: 'month' });
     } catch {
-        return 'month';
+        return resolveCalMode(null, { fallback: 'month' });
     }
 }
 

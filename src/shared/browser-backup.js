@@ -558,6 +558,7 @@
             },
             { id: 'freistellung', label: 'Freistellung', keys: ['ms365-freistellung-setup-v1', 'ms365-freistellung-planer-site-v1'] },
             { id: 'lehrer-freistellung', label: 'Lehrer-Freistellung', keys: ['ms365-lfr-setup-v1', 'ms365-lfr-planer-site-v1'] },
+            { id: 'foerderkurse', label: 'Förderkurse', keys: ['ms365-fk-setup-v1', 'ms365-fk-planer-site-v1'] },
             { id: 'einsammler', label: 'Einsammler', keys: ['ms365-einsammler-v1', 'ms365-einsammler-settings-v1', 'ms365-einsammler-sp-settings-v1'] },
             { id: 'elternbrief', label: 'Elternbrief', keys: ['ms365-elternbrief-v1', 'ms365-elternbrief-settings-v1', 'ms365-elternbrief-sp-settings-v1'] },
             { id: 'krankmeldung', label: 'Krankmeldung', keys: ['ms365-krankmeldung-v1', 'ms365-krankmeldung-settings-v1', 'ms365-krankmeldung-sp-settings-v1'] },

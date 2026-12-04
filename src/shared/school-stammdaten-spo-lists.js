@@ -42,7 +42,8 @@ export const STAMMDATEN_SPO_LIST_KEYS = {
 export function defaultStammdatenSpoListTitles() {
     return {
         lehrer: DEFAULT_INTRANET_LIST_TITLES.lehrer || 'Lehrerinnen',
-        klassen: DEFAULT_INTRANET_LIST_TITLES.klassen || 'Klassen'
+        klassen: DEFAULT_INTRANET_LIST_TITLES.klassen || 'Klassen',
+        faecher: DEFAULT_INTRANET_LIST_TITLES.faecher || 'Fächer'
     };
 }
 
@@ -54,7 +55,8 @@ export function resolveStammdatenSpoListTitles(stored) {
     const s = stored && typeof stored === 'object' ? stored : {};
     return {
         lehrer: resolveIntranetListTitle('lehrer', s.lehrer),
-        klassen: resolveIntranetListTitle('klassen', s.klassen)
+        klassen: resolveIntranetListTitle('klassen', s.klassen),
+        faecher: resolveIntranetListTitle('faecher', s.faecher)
     };
 }
 
@@ -358,8 +360,10 @@ export function mergeStammdatenPreferLive(local, live) {
     const liv = live || {};
     const liveTeachers = Array.isArray(liv.teachers) ? liv.teachers : [];
     const liveClasses = Array.isArray(liv.classes) ? liv.classes : [];
+    const liveSubjects = Array.isArray(liv.subjects) ? liv.subjects : [];
     const localTeachers = Array.isArray(loc.teachers) ? loc.teachers : [];
     const localClasses = Array.isArray(loc.classes) ? loc.classes : [];
+    const localSubjects = Array.isArray(loc.subjects) ? loc.subjects : [];
     // Live gewinnt; Mini-/Demo-Lokalstand darf Volliste nicht verdrängen
     let teachers = liveTeachers.length ? liveTeachers : localTeachers;
     if (liveTeachers.length && localTeachers.length && liveTeachers.length > localTeachers.length) {
@@ -368,8 +372,22 @@ export function mergeStammdatenPreferLive(local, live) {
     return {
         teachers,
         classes: liveClasses.length ? liveClasses : localClasses,
+        subjects: liveSubjects.length ? liveSubjects : localSubjects,
         students: Array.isArray(loc.students) ? loc.students : []
     };
+}
+
+/**
+ * @param {Record<string, unknown>} fields
+ * @returns {{ code: string, name: string }|null}
+ */
+export function mapFaecherFieldsToSubject(fields) {
+    const f = fields || {};
+    const code = String(f.FachCode || f.Code || f.Title || '')
+        .trim();
+    const name = String(f.Title || f.Name || f.FachCode || '').trim() || code;
+    if (!code && !name) return null;
+    return { code: code || name, name: name || code };
 }
 
 /** @type {SpoColumnDef[]} */
@@ -419,9 +437,15 @@ export const KLASSEN_LIST_COLUMNS = [
     }
 ];
 
+/** Spalten für Intranet-Liste „Fächer“ (Antrag/Planer). */
+export const FAECHER_LIST_COLUMNS = [
+    { name: 'FachCode', displayName: 'Kürzel', text: { allowMultipleLines: false, maxLength: 40 } }
+];
+
 export const STAMMDATEN_SPO_REQUIRED_COLUMNS = {
     lehrer: LEHRER_LIST_COLUMNS.map((c) => c.name),
-    klassen: KLASSEN_LIST_COLUMNS.map((c) => c.name)
+    klassen: KLASSEN_LIST_COLUMNS.map((c) => c.name),
+    faecher: FAECHER_LIST_COLUMNS.map((c) => c.name)
 };
 
 /**
@@ -442,7 +466,7 @@ export function stammdatenColumnToGraphBody(def) {
 }
 
 /**
- * Paket Lehrer + Klassen auf einer Site sicherstellen (nur Schema, keine Zeilen).
+ * Paket Lehrer + Klassen + Fächer auf einer Site sicherstellen (nur Schema, keine Zeilen).
  * Idempotent: vorhandene Listen behalten, fehlende Spalten ergänzen.
  *
  * @param {{
@@ -450,7 +474,7 @@ export function stammdatenColumnToGraphBody(def) {
  *   siteId: string,
  *   graph: { graphPathSite: Function, graphJson: Function, sleep?: Function },
  *   write?: (msg: string) => void,
- *   titles?: { lehrer?: string, klassen?: string }
+ *   titles?: { lehrer?: string, klassen?: string, faecher?: string }
  * }} opts
  */
 export async function ensureSchoolStammdatenShellLists(opts) {
@@ -464,12 +488,14 @@ export async function ensureSchoolStammdatenShellLists(opts) {
     const defaults = defaultStammdatenSpoListTitles();
     const titles = {
         lehrer: String((o.titles && o.titles.lehrer) || defaults.lehrer).trim() || defaults.lehrer,
-        klassen: String((o.titles && o.titles.klassen) || defaults.klassen).trim() || defaults.klassen
+        klassen: String((o.titles && o.titles.klassen) || defaults.klassen).trim() || defaults.klassen,
+        faecher: String((o.titles && o.titles.faecher) || defaults.faecher).trim() || defaults.faecher
     };
 
     const packs = [
         { key: 'lehrer', title: titles.lehrer, columns: LEHRER_LIST_COLUMNS },
-        { key: 'klassen', title: titles.klassen, columns: KLASSEN_LIST_COLUMNS }
+        { key: 'klassen', title: titles.klassen, columns: KLASSEN_LIST_COLUMNS },
+        { key: 'faecher', title: titles.faecher, columns: FAECHER_LIST_COLUMNS }
     ];
 
     /** @type {Record<string, { id: string, webUrl: string, title: string, created: boolean }>} */
@@ -512,15 +538,6 @@ export async function ensureSchoolStammdatenShellLists(opts) {
 }
 
 /**
- * Health für Lehrer-/Klassen-Listen.
- * @param {{
- *   token: string,
- *   siteId: string,
- *   graph: { graphPathSite: Function, graphJson: Function },
- *   titles?: { lehrer?: string, klassen?: string }
- * }} opts
- */
-/**
  * @param {{ graphPathSite: Function, graphJson: Function }} G
  * @param {string} token
  * @param {string} siteId
@@ -549,6 +566,15 @@ async function countListItemsReadable(G, token, siteId, listId) {
     }
 }
 
+/**
+ * Health für Lehrer-/Klassen-/Fächer-Listen (Schema + Einträge).
+ * @param {{
+ *   token: string,
+ *   siteId: string,
+ *   graph: { graphPathSite: Function, graphJson: Function },
+ *   titles?: { lehrer?: string, klassen?: string, faecher?: string }
+ * }} opts
+ */
 export async function healthSchoolStammdatenShellLists(opts) {
     const o = opts || {};
     const G = o.graph;
@@ -557,15 +583,17 @@ export async function healthSchoolStammdatenShellLists(opts) {
     const defaults = defaultStammdatenSpoListTitles();
     const titles = {
         lehrer: String((o.titles && o.titles.lehrer) || defaults.lehrer).trim() || defaults.lehrer,
-        klassen: String((o.titles && o.titles.klassen) || defaults.klassen).trim() || defaults.klassen
+        klassen: String((o.titles && o.titles.klassen) || defaults.klassen).trim() || defaults.klassen,
+        faecher: String((o.titles && o.titles.faecher) || defaults.faecher).trim() || defaults.faecher
     };
     const required = {
         [titles.lehrer]: STAMMDATEN_SPO_REQUIRED_COLUMNS.lehrer,
-        [titles.klassen]: STAMMDATEN_SPO_REQUIRED_COLUMNS.klassen
+        [titles.klassen]: STAMMDATEN_SPO_REQUIRED_COLUMNS.klassen,
+        [titles.faecher]: STAMMDATEN_SPO_REQUIRED_COLUMNS.faecher
     };
     /** @type {{ title: string, ok: boolean, detail: string, key: string, itemCount?: number }[]} */
     const report = [];
-    for (const key of ['lehrer', 'klassen']) {
+    for (const key of ['lehrer', 'klassen', 'faecher']) {
         const title = titles[key];
         const list = await findListByTitle(G, token, siteId, title);
         if (!list) {
@@ -628,6 +656,8 @@ const GRAPH_SELECT_LEHRER =
     'Title,LehrerCode,Vorname,Nachname,EMail,Email,UPN,Lehrkraft,LehrkraftLookupId';
 const GRAPH_SELECT_KLASSEN =
     'Title,KlassenCode,Abschlussjahr,KVName,KVEmail,M365GroupId,M365GroupMail,M365GroupName,Klassenvorstand,KlassenvorstandLookupId';
+const GRAPH_SELECT_FAECHER = 'Title,FachCode,Code,Name';
+const SPO_SELECT_FAECHER = 'Id,Title,FachCode,Code,Name';
 
 /**
  * @param {{ graphPathSite: Function, graphJson: Function }} G
@@ -877,18 +907,19 @@ function uniqueSiteWebUrls(urls) {
 }
 
 /**
- * Lehrer + Klassen live von der Schul-Site lesen (Betriebs-Wahrheit).
+ * Lehrer + Klassen + Fächer live von der Schul-Site lesen (Betriebs-Wahrheit).
  *
  * @param {{
  *   token: string,
  *   siteId: string,
  *   siteWebUrl?: string,
  *   graph: { graphPathSite: Function, graphJson: Function, getGraphToken?: Function, getSpoRequestDigest?: Function, spoRestFetch?: Function },
- *   titles?: { lehrer?: string, klassen?: string }
+ *   titles?: { lehrer?: string, klassen?: string, faecher?: string }
  * }} opts
  * @returns {Promise<{
  *   teachers: StammdatenTeacher[],
  *   classes: StammdatenClass[],
+ *   subjects: { code: string, name: string }[],
  *   lists: Record<string, { id: string, title: string, webUrl: string }>,
  *   missing: string[],
  *   readErrors: string[],
@@ -915,12 +946,16 @@ export async function fetchSchoolStammdatenFromSite(opts) {
     let teachers = [];
     /** @type {StammdatenClass[]} */
     let classes = [];
+    /** @type {{ code: string, name: string }[]} */
+    let subjects = [];
     let usedSpoFallback = false;
 
     /** @type {number} */
     let rawLehrerCount = 0;
     /** @type {number} */
     let rawKlassenCount = 0;
+    /** @type {number} */
+    let rawFaecherCount = 0;
 
     try {
         const lehrerList = await findListByTitle(G, token, siteId, titles.lehrer);
@@ -1014,6 +1049,48 @@ export async function fetchSchoolStammdatenFromSite(opts) {
         }
     }
 
+    try {
+        const faecherList = await findListByTitle(G, token, siteId, titles.faecher);
+        if (!faecherList || !faecherList.id) {
+            missing.push(titles.faecher);
+        } else {
+            lists.faecher = {
+                id: String(faecherList.id),
+                title: titles.faecher,
+                webUrl: faecherList.webUrl || ''
+            };
+            try {
+                const rows = await fetchAllListItemsPreferSelect(
+                    G,
+                    token,
+                    siteId,
+                    String(faecherList.id),
+                    GRAPH_SELECT_FAECHER
+                );
+                rawFaecherCount = rows.length;
+                subjects = mapRowsFromItems(rows, mapFaecherFieldsToSubject);
+                subjects.sort((a, b) => String(a.code || '').localeCompare(String(b.code || ''), 'de'));
+            } catch (e) {
+                const msg = e && e.message ? String(e.message) : String(e);
+                const st = e && e.status != null ? e.status : '';
+                readErrors.push(
+                    titles.faecher +
+                        ': ' +
+                        (st === 403 || /403|accessdenied|forbidden/i.test(msg)
+                            ? 'kein Leserecht (403) – Einreicher braucht Lesen auf „Fächer“'
+                            : msg)
+                );
+            }
+        }
+    } catch (e) {
+        const msg = e && e.message ? String(e.message) : String(e);
+        if (/403|accessdenied|forbidden/i.test(msg) || (e && e.status === 403)) {
+            readErrors.push(titles.faecher + ': Liste nicht auffindbar/lesbar (403)');
+        } else {
+            throw e;
+        }
+    }
+
     // Kanonische Site-URL aus Graph (nicht Intranet-Root / verfälschte LocalStorage-URL)
     let canonicalSiteWebUrl = siteWebUrl;
     try {
@@ -1036,7 +1113,8 @@ export async function fetchSchoolStammdatenFromSite(opts) {
         canonicalSiteWebUrl,
         siteWebUrl,
         siteWebUrlFromSharePointListUrl(lists.lehrer && lists.lehrer.webUrl),
-        siteWebUrlFromSharePointListUrl(lists.klassen && lists.klassen.webUrl)
+        siteWebUrlFromSharePointListUrl(lists.klassen && lists.klassen.webUrl),
+        siteWebUrlFromSharePointListUrl(lists.faecher && lists.faecher.webUrl)
     ]);
 
     const spoUrlForGate = spoSiteCandidates[0] || canonicalSiteWebUrl || siteWebUrl;
@@ -1049,6 +1127,11 @@ export async function fetchSchoolStammdatenFromSite(opts) {
     const needKlassenSpo =
         canUseSpoRestFallback(G, spoUrlForGate) &&
         (!classes.length || readErrors.some((x) => String(x).indexOf(titles.klassen) === 0));
+    const needFaecherSpo =
+        canUseSpoRestFallback(G, spoUrlForGate) &&
+        (!subjects.length ||
+            (rawFaecherCount > 0 && subjects.length < rawFaecherCount) ||
+            readErrors.some((x) => String(x).indexOf(titles.faecher) === 0));
 
     /**
      * @param {string} listTitle
@@ -1074,7 +1157,7 @@ export async function fetchSchoolStammdatenFromSite(opts) {
         throw new Error(lastErr || 'SPO „' + listTitle + '": keine lesbare Site-URL');
     }
 
-    if (needLehrerSpo || needKlassenSpo) {
+    if (needLehrerSpo || needKlassenSpo || needFaecherSpo) {
         const cleared = [];
         if (needLehrerSpo) {
             try {
@@ -1144,6 +1227,32 @@ export async function fetchSchoolStammdatenFromSite(opts) {
                 }
             }
         }
+        if (needFaecherSpo) {
+            try {
+                const spo = await spoFetchFirstOk(titles.faecher, SPO_SELECT_FAECHER);
+                const rows = spo.rows;
+                rawFaecherCount = Math.max(rawFaecherCount, rows.length);
+                const mapped = mapRowsFromItems(rows, mapFaecherFieldsToSubject);
+                if (mapped.length) {
+                    subjects = mapped.sort((a, b) =>
+                        String(a.code || '').localeCompare(String(b.code || ''), 'de')
+                    );
+                    usedSpoFallback = true;
+                    if (!lists.faecher) {
+                        lists.faecher = { id: '', title: titles.faecher, webUrl: spo.url };
+                    }
+                    for (let i = missing.length - 1; i >= 0; i--) {
+                        if (missing[i] === titles.faecher) missing.splice(i, 1);
+                    }
+                    cleared.push(titles.faecher);
+                }
+            } catch (e) {
+                const msg = e && e.message ? String(e.message) : String(e);
+                if (!readErrors.some((x) => String(x).indexOf(titles.faecher) === 0)) {
+                    readErrors.push(titles.faecher + ' (SPO): ' + msg.slice(0, 220));
+                }
+            }
+        }
         if (cleared.length) {
             for (let i = readErrors.length - 1; i >= 0; i--) {
                 const line = String(readErrors[i] || '');
@@ -1158,12 +1267,14 @@ export async function fetchSchoolStammdatenFromSite(opts) {
     return {
         teachers,
         classes: enrichedClasses,
+        subjects,
         lists,
         missing,
         readErrors,
         source: usedSpoFallback ? 'spo-rest' : 'graph',
         rawLehrerCount,
-        rawKlassenCount
+        rawKlassenCount,
+        rawFaecherCount
     };
 }
 
@@ -1176,13 +1287,13 @@ export async function fetchSchoolStammdatenFromSite(opts) {
  *   siteId: string,
  *   siteWebUrl?: string,
  *   graph: { graphPathSite: Function, graphJson: Function, getGraphToken?: Function, getSpoRequestDigest?: Function, spoRestFetch?: Function },
- *   local?: { teachers?: unknown[], classes?: unknown[], students?: unknown[] },
- *   titles?: { lehrer?: string, klassen?: string }
+ *   local?: { teachers?: unknown[], classes?: unknown[], subjects?: unknown[], students?: unknown[] },
+ *   titles?: { lehrer?: string, klassen?: string, faecher?: string }
  * }} opts
  */
 export async function hydrateStammdatenFromLiveSite(opts) {
     const o = opts || {};
-    const local = o.local || { teachers: [], classes: [], students: [] };
+    const local = o.local || { teachers: [], classes: [], subjects: [], students: [] };
     try {
         const live = await fetchSchoolStammdatenFromSite({
             token: o.token,
@@ -1195,7 +1306,8 @@ export async function hydrateStammdatenFromLiveSite(opts) {
         const ok =
             readErrors.length === 0 ||
             !!(live.classes && live.classes.length) ||
-            !!(live.teachers && live.teachers.length);
+            !!(live.teachers && live.teachers.length) ||
+            !!(live.subjects && live.subjects.length);
         return {
             stammdaten: mergeStammdatenPreferLive(local, live),
             live,
@@ -1209,12 +1321,13 @@ export async function hydrateStammdatenFromLiveSite(opts) {
             stammdaten: {
                 teachers: Array.isArray(local.teachers) ? local.teachers : [],
                 classes: Array.isArray(local.classes) ? local.classes : [],
+                subjects: Array.isArray(local.subjects) ? local.subjects : [],
                 students: Array.isArray(local.students) ? local.students : []
             },
             live: null,
             ok: false,
             error: denied
-                ? 'Kein Zugriff auf Stammdaten-Listen (403). IT: Einreicher-Rechte auf Klassen/Lehrerinnen erneut setzen.'
+                ? 'Kein Zugriff auf Stammdaten-Listen (403). IT: Einreicher-Rechte auf Klassen/Lehrerinnen/Fächer erneut setzen.'
                 : msg
         };
     }
@@ -1444,6 +1557,19 @@ export function classToKlassenListFields(c) {
     return fields;
 }
 
+/**
+ * @param {{ code?: string, name?: string }|null|undefined} s
+ */
+export function subjectToFaecherListFields(s) {
+    const code = String((s && s.code) || '')
+        .trim();
+    const name = String((s && s.name) || '').trim() || code;
+    return {
+        Title: name || code,
+        FachCode: code || name
+    };
+}
+
 function textFieldsEqual(prev, next, keys) {
     for (let i = 0; i < keys.length; i++) {
         const k = keys[i];
@@ -1602,12 +1728,29 @@ export async function seedSchoolStammdatenListsFromLocal(opts) {
     });
 
     const local =
-        Array.isArray(o.teachers) || Array.isArray(o.classes)
+        Array.isArray(o.teachers) || Array.isArray(o.classes) || Array.isArray(o.subjects)
             ? {
                   teachers: Array.isArray(o.teachers) ? o.teachers : [],
-                  classes: Array.isArray(o.classes) ? o.classes : []
+                  classes: Array.isArray(o.classes) ? o.classes : [],
+                  subjects: Array.isArray(o.subjects) ? o.subjects : []
               }
             : loadLocalSchoolStammdatenFromWindow();
+
+    let subjects = (local.subjects || []).filter(
+        (s) => s && (String(s.code || '').trim() || String(s.name || '').trim())
+    );
+    if (!subjects.length) {
+        try {
+            const w = typeof window !== 'undefined' ? window : null;
+            const ts =
+                w && typeof w.ms365TenantSettingsLoad === 'function' ? w.ms365TenantSettingsLoad() || {} : {};
+            subjects = (Array.isArray(ts.subjects) ? ts.subjects : []).filter(
+                (s) => s && (String(s.code || '').trim() || String(s.name || '').trim())
+            );
+        } catch {
+            subjects = [];
+        }
+    }
 
     const teachers = (local.teachers || []).filter(
         (t) => t && (String(t.code || '').trim() || String(t.email || '').trim() || String(t.name || '').trim())
@@ -1621,13 +1764,16 @@ export async function seedSchoolStammdatenListsFromLocal(opts) {
             teachers.length +
             ' Lehrkräfte, ' +
             classes.length +
-            ' Klassen' +
+            ' Klassen, ' +
+            subjects.length +
+            ' Fächer' +
             (local.source ? ' (Quelle: ' + local.source + ')' : '') +
             ' – schreibe nach SharePoint …'
     );
-    if (!teachers.length && !classes.length) {
+    if (!teachers.length && !classes.length && !subjects.length) {
         let spoLehrer = -1;
         let spoKlassen = -1;
+        let spoFaecher = -1;
         try {
             if (shell.lists.lehrer && shell.lists.lehrer.id) {
                 const c = await countListItemsReadable(G, token, siteId, shell.lists.lehrer.id);
@@ -1637,16 +1783,22 @@ export async function seedSchoolStammdatenListsFromLocal(opts) {
                 const c = await countListItemsReadable(G, token, siteId, shell.lists.klassen.id);
                 if (c.readable) spoKlassen = c.count;
             }
+            if (shell.lists.faecher && shell.lists.faecher.id) {
+                const c = await countListItemsReadable(G, token, siteId, shell.lists.faecher.id);
+                if (c.readable) spoFaecher = c.count;
+            }
         } catch {
             /* ignore */
         }
-        if (spoLehrer > 0 || spoKlassen > 0) {
+        if (spoLehrer > 0 || spoKlassen > 0 || spoFaecher > 0) {
             write(
                 '  OK: In diesem Browser keine lokalen Stammdaten – SharePoint behält den Bestand' +
                     ' (Lehrerinnen: ' +
                     (spoLehrer >= 0 ? spoLehrer : '?') +
                     ', Klassen: ' +
                     (spoKlassen >= 0 ? spoKlassen : '?') +
+                    ', Fächer: ' +
+                    (spoFaecher >= 0 ? spoFaecher : '?') +
                     '). Nichts wurde geleert.'
             );
             write(
@@ -1656,26 +1808,32 @@ export async function seedSchoolStammdatenListsFromLocal(opts) {
                 shell,
                 teachers: 0,
                 classes: 0,
+                subjects: 0,
                 spoLehrer,
                 spoKlassen,
+                spoFaecher,
                 lehrer: null,
                 klassen: null,
+                faecher: null,
                 skipped: true,
                 spoAlreadyFilled: true
             };
         }
         write(
-            '  ! Keine Browser-Stammdaten und SharePoint-Listen sind leer (Lehrerinnen/Klassen).' +
+            '  ! Keine Browser-Stammdaten und SharePoint-Listen sind leer (Lehrerinnen/Klassen/Fächer).' +
                 ' Bitte zuerst unter Stammdaten pflegen oder von SharePoint/IT-Backup laden, dann erneut befüllen.'
         );
         return {
             shell,
             teachers: 0,
             classes: 0,
+            subjects: 0,
             spoLehrer,
             spoKlassen,
+            spoFaecher,
             lehrer: null,
             klassen: null,
+            faecher: null,
             skipped: true
         };
     }
@@ -1872,13 +2030,43 @@ export async function seedSchoolStammdatenListsFromLocal(opts) {
         write('  Klassen: keine lokalen Zeilen – übersprungen.');
     }
 
+    /** @type {{ added: number, updated: number, unchanged: number, removed: number }|null} */
+    let faecherSync = null;
+    if (subjects.length && shell.lists.faecher) {
+        write('Befülle „' + shell.titles.faecher + '" …');
+        faecherSync = await syncKeyedRowsToList({
+            graph: G,
+            token,
+            siteId,
+            listId: shell.lists.faecher.id,
+            rows: subjects,
+            keyFromRow: (s) =>
+                String((s && (s.code || s.name)) || '')
+                    .trim()
+                    .toLowerCase(),
+            keyFromItem: (f) =>
+                String((f && (f.FachCode || f.Title)) || '')
+                    .trim()
+                    .toLowerCase(),
+            fieldsFromRow: (s) => subjectToFaecherListFields(s),
+            compareKeys: ['Title', 'FachCode'],
+            removeOrphans: !!o.removeOrphans,
+            write,
+            label: 'Fächer'
+        });
+    } else if (!subjects.length) {
+        write('  Fächer: keine lokalen Zeilen – übersprungen.');
+    }
+
     write('Stammdaten-Befüllung fertig.');
     return {
         shell,
         teachers: teachers.length,
         classes: classes.length,
+        subjects: subjects.length,
         lehrer: lehrerSync,
         klassen: klassenSync,
+        faecher: faecherSync,
         skipped: false
     };
 }

@@ -97,6 +97,12 @@
     --app-shell-max: 1920px;
     --app-max-width: 1920px;
 
+    /* Mobile / Tablet Breakpoints (kanonisch – siehe docs/mobile-enduser-strategie.md) */
+    --bp-phone: 720px;
+    --bp-drawer: 900px;
+    --bp-tablet: 1100px;
+    --touch-target-min: 44px;
+
     /* Alias für ältere Tool-CSS */
     --color-accent-gold: var(--accent-gold);
 }

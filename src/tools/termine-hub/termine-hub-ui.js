@@ -21,6 +21,7 @@ import {
     weekDays,
     weekRangeLabelDe
 } from './termine-hub-logic.js';
+import { resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 import {
     SICHTBARKEIT,
     SICHTBARKEIT_LABEL,
@@ -96,20 +97,13 @@ function esc(s) {
 }
 
 function loadSavedCalMode() {
+    let raw = '';
     try {
-        const raw = String(localStorage.getItem(CAL_MODE_KEY) || '').trim();
-        if (raw === 'agenda' || raw === 'week' || raw === 'month') return raw;
+        raw = String(localStorage.getItem(CAL_MODE_KEY) || '').trim();
     } catch {
-        /* ignore */
+        raw = '';
     }
-    if (typeof window !== 'undefined' && window.matchMedia) {
-        try {
-            if (window.matchMedia('(max-width: 720px)').matches) return 'agenda';
-        } catch {
-            /* ignore */
-        }
-    }
-    return 'week';
+    return resolveCalMode(raw, { fallback: 'week' });
 }
 
 function saveCalMode(mode) {

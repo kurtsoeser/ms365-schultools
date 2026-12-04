@@ -491,6 +491,25 @@
     .srdp-plan-split {
         grid-template-columns: 1fr;
     }
+
+    .srdp-form-grid,
+    .srdp-form__row {
+        grid-template-columns: 1fr !important;
+    }
+
+    .srdp-form input,
+    .srdp-form select,
+    .srdp-form textarea,
+    .srdp-anmeldung input,
+    .srdp-anmeldung select,
+    .srdp-anmeldung textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .srdp-table-wrap {
+        -webkit-overflow-scrolling: touch;
+    }
 }
 
 .srdp-summary dl {
@@ -498,6 +517,12 @@
     display: grid;
     grid-template-columns: 160px 1fr;
     gap: 0;
+}
+
+@media (max-width: 720px) {
+    .srdp-summary dl {
+        grid-template-columns: 1fr;
+    }
 }
 
 .srdp-summary dt,
@@ -1538,6 +1563,11 @@
 
 .srdp-teacher-multi__clear {
     margin-top: 6px;
+}
+
+.srdp-teacher-multi__done {
+    width: 100%;
+    margin-top: 8px;
 }
 
 .srdp-compact-select {

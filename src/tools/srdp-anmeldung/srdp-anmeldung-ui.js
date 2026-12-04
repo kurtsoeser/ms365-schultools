@@ -16,6 +16,7 @@ import {
 } from './srdp-anmeldung-state.js';
 import {
     isSeminarWahlfach,
+    normalizeSeminarForWahlfach,
     computeAnmeldungStats,
     groupItemsBy,
     buildAnmeldungSummary,
@@ -1297,7 +1298,10 @@ export function readFormFromDom(prev) {
             if (!isSeminarWahlfach(wahlfachMuendlich)) return '';
             const typed = String((g('srdpSeminarText') && g('srdpSeminarText').value) || '').trim();
             const picked = String((g('srdpSeminar') && g('srdpSeminar').value) || '').trim();
-            return typed || picked || String(p.seminar || '').trim();
+            return normalizeSeminarForWahlfach(
+                wahlfachMuendlich,
+                typed || picked || String(p.seminar || '').trim()
+            );
         })(),
         lehrerWahlfach: readTeacherMulti('lehrerWahlfach', p.lehrerWahlfach),
         schwerpunktFach: val('srdpSchwerpunkt', p.schwerpunktFach),

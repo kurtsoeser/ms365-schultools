@@ -6,6 +6,7 @@
 @import url('src/shared/tools-dark.css');
 @import url('src/shared/dashboard-dark.css');
 @import url('src/shared/planner-apps-theme.css');
+@import url('src/shared/mobile-surface.css');
 
 html {
     min-height: 100%;
@@ -2419,26 +2420,63 @@ input[type="file"] { display: none; }
     line-height: 1.35;
     display: block;
 }
-/* Mehrfachauswahl: Checkbox + Text nebeneinander, Text gestapelt */
-.ms365-entra-user-picker .ms365-eup-item--check {
+/* Mehrfachauswahl: Checkbox links, Name/Meta kompakt gestapelt (Modal + Inline) */
+.ms365-entra-user-picker .ms365-eup-item--check,
+.ms365-inline-eup .ms365-eup-item--check {
     display: flex !important;
     flex-direction: row;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
     grid-template-columns: none;
+    padding: 8px 10px;
 }
-.ms365-entra-user-picker .ms365-eup-item--check > input[type='checkbox'] {
+.ms365-entra-user-picker .ms365-eup-item--check > input[type='checkbox'],
+.ms365-inline-eup .ms365-eup-item--check > input[type='checkbox'] {
     margin-top: 3px;
     flex-shrink: 0;
     width: 1.05rem;
     height: 1.05rem;
 }
-.ms365-entra-user-picker .ms365-eup-item--check > span {
+.ms365-entra-user-picker .ms365-eup-item--check > span,
+.ms365-inline-eup .ms365-eup-item--check > span {
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 auto;
+}
+.ms365-inline-eup .ms365-eup-item--check.is-selected {
+    background: color-mix(in srgb, var(--brand1, #0f6e56) 12%, var(--card, #fff));
+}
+.ms365-inline-eup .ms365-eup-item__badge {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.72em;
+    font-weight: 650;
+    vertical-align: middle;
+    color: color-mix(in srgb, var(--brand1, #0f6e56) 80%, #111);
+    background: color-mix(in srgb, var(--brand1, #0f6e56) 14%, transparent);
+}
+.ms365-inline-eup__inner {
+    padding: 0.65rem 0.75rem;
+}
+.ms365-inline-eup__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+.ms365-inline-eup__selected {
+    margin: 8px 0 0;
+    font-size: 0.88em;
+    line-height: 1.35;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--brand1) 8%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
 .ms365-entra-user-picker--multi .ms365-eup-selected {
     padding: 8px 10px;

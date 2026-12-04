@@ -36,9 +36,11 @@
  *    - Notes.ReadWrite.All, Sites.Read.All (OneNote-Inhalte verteilen: zentrale Vorlagen, OneDrive, Team-/Kursnotizbücher, SharePoint-Sites als Quelle; Kopieren in Team-Kursnotizbücher)
  *    - Office 365 SharePoint Online → Sites.FullControl.All (delegiert, optional): Hub-Registrierung per SharePoint-REST aus dem Browser; sonst PowerShell-Fallback im Tool
  *    → „Administratorzustimmung für [Organisation] erteilen“ (Global Admin o. ä.)
- * 6) Unter „Authentifizierung“ prüfen: implizite Genehmigung ist NICHT nötig; SPA + Redirect-URI reicht.
+ *      In der App: Blaupause → „App für die ganze Schule freigeben“ (Admin-Consent Portal + IT).
+ * 6) Unter „Authentifizierung“ prüfen: implizite Genehmigung ist NICHT nötig; SPA + Redirect-URI reicht
+ *    (stabile URI: ms365-schooltool.html – dieselbe wie MSAL).
  *
- * Schul-Admins legen KEINE eigene App an – sie öffnen nur Ihre URL und melden sich an (Zustimmung ggf. einmal pro Mandant).
+ * Schul-Admins legen KEINE eigene App an – sie öffnen nur Ihre URL und nutzen den Freigabe-Button in der Blaupause.
  */
 window.MS365_MSAL_CONFIG = {
     /** Anwendungs-ID (Client) der Portal-App */

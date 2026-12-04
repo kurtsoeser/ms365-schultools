@@ -1,0 +1,414 @@
+/**
+ * Organisations-Admin-Consent für Portal- und IT-App.
+ * Einmal bewusst für die ganze Schule – nicht nur persönliche Admin-Zustimmung.
+ */
+
+export const ORG_CONSENT_STORAGE_KEY = 'ms365-onboarding-org-consent-verified-v1';
+export const ORG_CONSENT_PORTAL_KEY = 'ms365-org-consent-portal-v1';
+export const ORG_CONSENT_IT_KEY = 'ms365-org-consent-it-v1';
+export const ORG_CONSENT_CHAIN_KEY = 'ms365-org-consent-chain-v1';
+export const ORG_CONSENT_RETURN_KEY = 'ms365-org-consent-return-v1';
+export const ORG_CONSENT_STATE_PREFIX = 'ms365_org_consent:';
+
+export const PLAYBOOK_CONSENT_HREF = 'tools/playbook-daten-import-verknuepfen.html#consent';
+
+/**
+ * @param {Storage|null|undefined} [storage]
+ */
+function storeOf(storage) {
+    if (storage) return storage;
+    try {
+        return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * @param {Storage|null|undefined} [session]
+ */
+function sessionOf(session) {
+    if (session) return session;
+    try {
+        return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * @param {string} key
+ * @param {Storage|null|undefined} [storage]
+ */
+function readFlag(key, storage) {
+    const store = storeOf(storage);
+    if (!store || typeof store.getItem !== 'function') return false;
+    try {
+        return String(store.getItem(key) || '') === '1';
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * @param {string} key
+ * @param {boolean} on
+ * @param {Storage|null|undefined} [storage]
+ */
+function writeFlag(key, on, storage) {
+    const store = storeOf(storage);
+    if (!store) return;
+    try {
+        if (on) store.setItem(key, '1');
+        else store.removeItem(key);
+    } catch {
+        /* ignore */
+    }
+}
+
+/**
+ * @param {{ MS365_MSAL_CONFIG?: { clientId?: string, itClientId?: string, redirectUri?: string, authority?: string }, document?: Document, location?: Location }} [env]
+ */
+export function resolvePortalClientId(env) {
+    const e = env || (typeof window !== 'undefined' ? window : {});
+    const cfg = e.MS365_MSAL_CONFIG || {};
+    let id = String(cfg.clientId || '').trim();
+    if (!id && e.document && typeof e.document.querySelector === 'function') {
+        const meta = e.document.querySelector('meta[name="ms365-graph-client-id"]');
+        const fromMeta = meta && meta.getAttribute('content') ? meta.getAttribute('content').trim() : '';
+        if (fromMeta) id = fromMeta;
+    }
+    return id;
+}
+
+/**
+ * @param {{ MS365_MSAL_CONFIG?: { itClientId?: string }, document?: Document }} [env]
+ */
+export function resolveItClientIdForConsent(env) {
+    const e = env || (typeof window !== 'undefined' ? window : {});
+    const cfg = e.MS365_MSAL_CONFIG || {};
+    let id = String(cfg.itClientId || '').trim();
+    if (!id && e.document && typeof e.document.querySelector === 'function') {
+        const meta = e.document.querySelector('meta[name="ms365-graph-it-client-id"]');
+        const fromMeta = meta && meta.getAttribute('content') ? meta.getAttribute('content').trim() : '';
+        if (fromMeta) id = fromMeta;
+    }
+    return id;
+}
+
+/**
+ * Stabile Redirect-URI (wie MSAL): ms365-schooltool.html ohne Query.
+ * @param {{ MS365_MSAL_CONFIG?: { redirectUri?: string }, location?: Location }} [env]
+ */
+export function resolveOrgConsentRedirectUri(env) {
+    const e = env || (typeof window !== 'undefined' ? window : {});
+    const cfg = e.MS365_MSAL_CONFIG || {};
+    let uri = String(cfg.redirectUri || '').trim();
+    if (uri) {
+        try {
+            const u = new URL(uri, e.location && e.location.href ? e.location.href : undefined);
+            u.search = '';
+            u.hash = '';
+            return u.toString();
+        } catch {
+            return uri.split('?')[0].split('#')[0];
+        }
+    }
+    if (e.location && e.location.origin) {
+        return String(e.location.origin).replace(/\/$/, '') + '/ms365-schooltool.html';
+    }
+    return '';
+}
+
+/**
+ * @param {'portal'|'it'} app
+ * @param {{ MS365_LICENSE_API?: { scope?: string }, MS365_ELECTION_API?: { scope?: string, fallbackScope?: string }, MS365_KURSTEAMS_API?: { scope?: string } }} [env]
+ * @returns {string[]}
+ */
+export function orgConsentScopesForApp(app, env) {
+    const e = env || (typeof window !== 'undefined' ? window : {});
+    const scopes = ['openid', 'profile', 'offline_access', 'https://graph.microsoft.com/.default'];
+    if (app === 'portal') {
+        const license = String((e.MS365_LICENSE_API && e.MS365_LICENSE_API.scope) || '').trim();
+        const election = String((e.MS365_ELECTION_API && e.MS365_ELECTION_API.scope) || '').trim();
+        const electionFallback = String(
+            (e.MS365_ELECTION_API && e.MS365_ELECTION_API.fallbackScope) || ''
+        ).trim();
+        if (license) scopes.push(license);
+        if (election) scopes.push(election);
+        if (electionFallback && electionFallback !== election && electionFallback !== license) {
+            scopes.push(electionFallback);
+        }
+        return scopes;
+    }
+    const kursteams = String((e.MS365_KURSTEAMS_API && e.MS365_KURSTEAMS_API.scope) || '').trim();
+    if (kursteams) scopes.push(kursteams);
+    return scopes;
+}
+
+/**
+ * @param {'portal'|'it'} app
+ */
+export function encodeOrgConsentState(app) {
+    const which = app === 'it' ? 'it' : 'portal';
+    return ORG_CONSENT_STATE_PREFIX + which;
+}
+
+/**
+ * @param {string} state
+ * @returns {'portal'|'it'|null}
+ */
+export function parseOrgConsentState(state) {
+    const raw = String(state || '').trim();
+    if (!raw.startsWith(ORG_CONSENT_STATE_PREFIX)) return null;
+    const which = raw.slice(ORG_CONSENT_STATE_PREFIX.length).toLowerCase();
+    if (which === 'it') return 'it';
+    if (which === 'portal') return 'portal';
+    return null;
+}
+
+/**
+ * @param {{ app: 'portal'|'it', env?: object }} opts
+ */
+export function buildOrgAdminConsentUrl(opts) {
+    const app = opts && opts.app === 'it' ? 'it' : 'portal';
+    const env = (opts && opts.env) || (typeof window !== 'undefined' ? window : {});
+    const clientId =
+        app === 'it' ? resolveItClientIdForConsent(env) : resolvePortalClientId(env);
+    if (!clientId) {
+        throw new Error(
+            app === 'it'
+                ? 'IT-App-Client-ID fehlt (itClientId / meta ms365-graph-it-client-id).'
+                : 'Portal-Client-ID fehlt (clientId / meta ms365-graph-client-id).'
+        );
+    }
+    const redirectUri = resolveOrgConsentRedirectUri(env);
+    if (!redirectUri) throw new Error('Redirect-URI für Admin-Consent fehlt.');
+    const authority =
+        String((env.MS365_MSAL_CONFIG && env.MS365_MSAL_CONFIG.authority) || '').trim() ||
+        'https://login.microsoftonline.com/organizations';
+    const tenantBase = authority.replace(/\/$/, '').replace(/\/v2\.0$/i, '');
+    const scopes = orgConsentScopesForApp(app, env);
+    const url = new URL(tenantBase + '/v2.0/adminconsent');
+    url.searchParams.set('client_id', clientId);
+    url.searchParams.set('redirect_uri', redirectUri);
+    url.searchParams.set('scope', scopes.join(' '));
+    url.searchParams.set('state', encodeOrgConsentState(app));
+    return url.toString();
+}
+
+/**
+ * @param {Storage|null|undefined} [storage]
+ */
+export function getOrgAdminConsentStatus(storage) {
+    const portal = readFlag(ORG_CONSENT_PORTAL_KEY, storage);
+    const it = readFlag(ORG_CONSENT_IT_KEY, storage);
+    const complete = readFlag(ORG_CONSENT_STORAGE_KEY, storage) || (portal && it);
+    return { portal, it, complete: !!(complete && portal && it) };
+}
+
+/**
+ * @param {Storage|null|undefined} [storage]
+ */
+export function isOrgAdminConsentComplete(storage) {
+    return getOrgAdminConsentStatus(storage).complete;
+}
+
+/**
+ * @param {'portal'|'it'} app
+ * @param {Storage|null|undefined} [storage]
+ */
+export function markOrgAdminConsentApp(app, storage) {
+    if (app === 'it') writeFlag(ORG_CONSENT_IT_KEY, true, storage);
+    else writeFlag(ORG_CONSENT_PORTAL_KEY, true, storage);
+    const status = getOrgAdminConsentStatus(storage);
+    writeFlag(ORG_CONSENT_STORAGE_KEY, status.portal && status.it, storage);
+    return getOrgAdminConsentStatus(storage);
+}
+
+/**
+ * Relativer Pfad zur Blaupause-Consent-Stelle (aus Root oder /tools/).
+ * @param {string} [pathname]
+ */
+export function resolvePlaybookConsentHref(pathname) {
+    const path = String(pathname || (typeof location !== 'undefined' ? location.pathname : '') || '');
+    if (/\/tools\//i.test(path)) return 'playbook-daten-import-verknuepfen.html#consent';
+    return PLAYBOOK_CONSENT_HREF;
+}
+
+/**
+ * @param {unknown} error
+ */
+export function isAdminConsentRequiredError(error) {
+    if (!error) return false;
+    const code = String(error.errorCode || error.code || '').toLowerCase();
+    const msg = String(error.message || error.errorMessage || error || '').toLowerCase();
+    if (code === 'consent_required') return true;
+    if (msg.indexOf('consent_required') !== -1) return true;
+    if (msg.indexOf('aadsts65001') !== -1) return true;
+    if (msg.indexOf('administratorgenehmigung') !== -1) return true;
+    if (msg.indexOf('admin consent') !== -1) return true;
+    if (msg.indexOf('approval required') !== -1) return true;
+    if (msg.indexOf('need admin') !== -1) return true;
+    return false;
+}
+
+/**
+ * Kurzer Hinweis inkl. Link-Ziel für Lehrer.
+ * @param {string} [pathname]
+ */
+export function teacherAdminConsentHint(pathname) {
+    const href = resolvePlaybookConsentHref(pathname);
+    return {
+        message:
+            'Administratorgenehmigung erforderlich: Die Schul-IT muss die App einmal für die ganze Schule freigeben (nicht nur persönlich zustimmen).',
+        href,
+        actionLabel: 'Zur Freigabe (Blaupause)'
+    };
+}
+
+/**
+ * Startet Portal-Consent und merkt sich Ketten-Flow + Rückkehrziel.
+ * @param {{ chainIt?: boolean, returnHref?: string, env?: object, session?: Storage }} [opts]
+ */
+export function startOrgAdminConsentFlow(opts) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const session = sessionOf(options.session);
+    const env = options.env || (typeof window !== 'undefined' ? window : {});
+    if (session) {
+        try {
+            session.setItem(ORG_CONSENT_CHAIN_KEY, options.chainIt === false ? '0' : '1');
+            const ret = String(options.returnHref || PLAYBOOK_CONSENT_HREF).trim();
+            if (ret) session.setItem(ORG_CONSENT_RETURN_KEY, ret);
+        } catch {
+            /* ignore */
+        }
+    }
+    const url = buildOrgAdminConsentUrl({ app: 'portal', env });
+    if (typeof window !== 'undefined' && window.location) {
+        window.location.assign(url);
+    }
+    return url;
+}
+
+/**
+ * @param {{ search?: string, href?: string, storage?: Storage, session?: Storage, env?: object, assignUrl?: (url: string) => void }} [opts]
+ * @returns {{ handled: boolean, app: 'portal'|'it'|null, ok: boolean, nextUrl: string, status: ReturnType<typeof getOrgAdminConsentStatus>, error: string }}
+ */
+export function consumeOrgAdminConsentReturn(opts) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const storage = options.storage;
+    const session = sessionOf(options.session);
+    const env = options.env || (typeof window !== 'undefined' ? window : {});
+    let search = String(options.search || '');
+    if (!search && typeof window !== 'undefined' && window.location) {
+        search = String(window.location.search || '');
+    }
+    const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const stateApp = parseOrgConsentState(params.get('state') || '');
+    const adminConsent = String(params.get('admin_consent') || '').toLowerCase();
+    const error = String(params.get('error') || '').trim();
+    const errorDescription = String(params.get('error_description') || '').trim();
+
+    const looksLikeConsentReturn =
+        !!stateApp || adminConsent === 'true' || adminConsent === 'false' || !!error;
+    if (!looksLikeConsentReturn) {
+        return {
+            handled: false,
+            app: null,
+            ok: false,
+            nextUrl: '',
+            status: getOrgAdminConsentStatus(storage),
+            error: ''
+        };
+    }
+
+    const app = stateApp || 'portal';
+    const ok = !error && adminConsent !== 'false';
+    let status = getOrgAdminConsentStatus(storage);
+    if (ok) status = markOrgAdminConsentApp(app, storage);
+
+    let chain = true;
+    let returnHref = PLAYBOOK_CONSENT_HREF;
+    if (session) {
+        try {
+            chain = String(session.getItem(ORG_CONSENT_CHAIN_KEY) || '1') !== '0';
+            returnHref = String(session.getItem(ORG_CONSENT_RETURN_KEY) || '').trim() || returnHref;
+        } catch {
+            /* ignore */
+        }
+    }
+
+    let nextUrl = '';
+    if (ok && app === 'portal' && chain && !status.it) {
+        try {
+            nextUrl = buildOrgAdminConsentUrl({ app: 'it', env });
+        } catch (e) {
+            nextUrl = returnHref;
+            return {
+                handled: true,
+                app,
+                ok: false,
+                nextUrl,
+                status,
+                error: e && e.message ? String(e.message) : String(e || 'IT-Consent-URL fehlgeschlagen')
+            };
+        }
+    } else {
+        nextUrl = returnHref;
+        if (session) {
+            try {
+                session.removeItem(ORG_CONSENT_CHAIN_KEY);
+                session.removeItem(ORG_CONSENT_RETURN_KEY);
+            } catch {
+                /* ignore */
+            }
+        }
+    }
+
+    if (!ok) {
+        nextUrl = returnHref;
+        if (session) {
+            try {
+                session.removeItem(ORG_CONSENT_CHAIN_KEY);
+                session.removeItem(ORG_CONSENT_RETURN_KEY);
+            } catch {
+                /* ignore */
+            }
+        }
+    }
+
+    const assign = typeof options.assignUrl === 'function' ? options.assignUrl : null;
+    if (assign && nextUrl) assign(nextUrl);
+
+    return {
+        handled: true,
+        app,
+        ok,
+        nextUrl,
+        status: getOrgAdminConsentStatus(storage),
+        error: ok ? '' : errorDescription || error || 'Zustimmung abgebrochen oder verweigert'
+    };
+}
+
+/**
+ * Boot auf Redirect-Seite: Admin-Consent-Return verarbeiten.
+ * @param {{ search?: string, storage?: Storage, session?: Storage, env?: object, assignUrl?: (url: string) => void }} [opts]
+ */
+export function bootOrgAdminConsentReturn(opts) {
+    return consumeOrgAdminConsentReturn(opts);
+}
+
+if (typeof window !== 'undefined') {
+    window.ms365OrgAdminConsent = {
+        buildOrgAdminConsentUrl,
+        startOrgAdminConsentFlow,
+        consumeOrgAdminConsentReturn,
+        getOrgAdminConsentStatus,
+        isOrgAdminConsentComplete,
+        isAdminConsentRequiredError,
+        teacherAdminConsentHint,
+        resolvePlaybookConsentHref,
+        PLAYBOOK_CONSENT_HREF
+    };
+}

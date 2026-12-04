@@ -10,7 +10,7 @@ import { loadPlaybookState, savePlaybookState } from './playbook-store.js';
 
 const STORAGE_KEY = 'ms365-onboarding-overlay-open-v2';
 const PLAYBOOK_STORAGE_KEY = 'ms365-playbook-daten-import-verknuepfen-v3';
-const STEP_IDS = ['profile', 'sharepoint', 'source', 'import', 'check', 'finish'];
+const STEP_IDS = ['profile', 'consent', 'sharepoint', 'source', 'import', 'check', 'finish'];
 
 const STEPS = [
     {
@@ -21,36 +21,43 @@ const STEPS = [
         href: 'tenant.html#profile'
     },
     {
-        id: 'sharepoint',
+        id: 'consent',
         number: 2,
+        label: 'App freigeben',
+        detail: 'Org-Zustimmung Portal + IT',
+        href: 'tools/playbook-daten-import-verknuepfen.html#consent'
+    },
+    {
+        id: 'sharepoint',
+        number: 3,
         label: 'SharePoint-Seite',
         detail: 'Anlegen oder auswählen',
         href: 'tenant.html#spo-planer'
     },
     {
         id: 'source',
-        number: 3,
+        number: 4,
         label: 'Datenquelle',
         detail: 'WebUntis, Sokrates oder M365',
         href: 'tools/stammdaten-quelle-waehlen.html'
     },
     {
         id: 'import',
-        number: 4,
+        number: 5,
         label: 'Import prüfen',
         detail: 'Lehrkräfte, Schüler, Eltern',
         href: 'tools/webuntis-stammdaten-import.html?from=einrichtung'
     },
     {
         id: 'check',
-        number: 5,
+        number: 6,
         label: 'Daten & Gruppen',
         detail: 'Klassen und Verknüpfungen',
         href: 'tenant.html#klassen'
     },
     {
         id: 'finish',
-        number: 6,
+        number: 7,
         label: 'Listen & Sicherung',
         detail: 'Prüfen und abschließen',
         href: 'tools/stammdaten-uebergabe.html#setup'

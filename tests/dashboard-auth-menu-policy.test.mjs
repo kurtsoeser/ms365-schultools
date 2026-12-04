@@ -219,6 +219,9 @@ describe('Kontomenü v11 / Header Portal-IT-Chip', () => {
             .toBe('Schulaktivitäten Setup');
         expect(resolveItSetupHrefForAppHref('tools/lehrer-freistellung-planer.html'))
             .toBe('tools/lehrer-freistellung-setup.html');
+        expect(resolveItSetupHrefForAppHref('tools/foerderkurse-planer.html')).toBe(
+            'tools/foerderkurse-setup.html'
+        );
         expect(setupLabelForAppHref('tools/lehrer-freistellung-planer.html'))
             .toBe('Lehrer-Freistellungen Setup');
         expect(resolveItSetupHrefForAppHref('tools/schularbeiten-planer.html'))

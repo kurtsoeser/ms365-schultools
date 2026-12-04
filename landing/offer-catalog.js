@@ -4,7 +4,7 @@
  * Neu erzeugen: node scripts/sync-landing-offer-catalog.mjs
  */
 window.MS365_OFFER_CATALOG = {
-  "generatedAt": "2026-12-01T17:08:57.056Z",
+  "generatedAt": "2026-12-04T13:48:07.083Z",
   "contactMail": "kontakt@ms365.schule",
   "bundles": [
     {
@@ -654,6 +654,18 @@ window.MS365_OFFER_CATALOG = {
           "setup": true
         },
         {
+          "id": "foerderkurse-planer",
+          "label": "Förderkurse",
+          "blurb": "Förderkurse / Trainingskurse beantragen, freigeben und Termine an alle senden.",
+          "setup": false
+        },
+        {
+          "id": "foerderkurse-setup",
+          "label": "Förderkurse Setup",
+          "blurb": "Liste, Rechte und Power-Automate-Paket für Förderkurse.",
+          "setup": true
+        },
+        {
           "id": "termine-hub",
           "label": "Kalender und Termine",
           "blurb": "Schul-, Lehrer- und Schülerkalender aus Outlook – rollenbasiert, Woche/Monat, anlegen und pflegen.",
@@ -702,7 +714,7 @@ window.MS365_OFFER_CATALOG = {
           "setup": true
         }
       ],
-      "searchText": "schul-apps schularbeiten, aktivitäten, projektwochen und wahl. playbook schularbeiten-planer schularbeiten-listen (it) schulaktivitäten-listen projektwochen-listen projektwochen schularbeiten-planer schulaktivitäten schulaktivitäten setup kalender und termine aufgaben technik-meldungen raumplan schulwahlen wahlfach-zuteilung wahlfach anmelden wahlfach-listen playbook schularbeiten planer sharepoint liste schularbeiten sharepoint liste schulaktivitaeten sharepoint liste projektwochen projektwochen schularbeiten planer schulaktivitaeten planer schulaktivitaeten setup termine hub aufgaben technik meldungen raumplan schulsprecherwahl wahlfach zuteilung wahlfach anmeldung sharepoint liste wahlfach schulwahl schulwahlen wahl schulsprecher technik raum"
+      "searchText": "schul-apps schularbeiten, aktivitäten, projektwochen und wahl. playbook schularbeiten-planer schularbeiten-listen (it) schulaktivitäten-listen projektwochen-listen projektwochen schularbeiten-planer schulaktivitäten schulaktivitäten setup förderkurse förderkurse setup kalender und termine aufgaben technik-meldungen raumplan schulwahlen wahlfach-zuteilung wahlfach anmelden wahlfach-listen playbook schularbeiten planer sharepoint liste schularbeiten sharepoint liste schulaktivitaeten sharepoint liste projektwochen projektwochen schularbeiten planer schulaktivitaeten planer schulaktivitaeten setup foerderkurse planer foerderkurse setup termine hub aufgaben technik meldungen raumplan schulsprecherwahl wahlfach zuteilung wahlfach anmeldung sharepoint liste wahlfach schulwahl schulwahlen wahl schulsprecher technik raum"
     },
     {
       "id": "freistellung",

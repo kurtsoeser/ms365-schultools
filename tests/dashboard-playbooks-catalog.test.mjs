@@ -64,6 +64,10 @@ describe('dashboard-playbooks-catalog', () => {
         expect(playbookBiClass('bi-rocket-takeoff')).toBe('bi bi-rocket-takeoff');
         expect(playbookBiClass('bi bi-flag')).toBe('bi bi-flag');
         const def = DASHBOARD_PLAYBOOKS[0];
+        expect(def.id).toBe('daten-import');
+        expect(def.stepIds).toContain('consent');
+        expect(def.stepIds[0]).toBe('profile');
+        expect(def.stepIds[1]).toBe('consent');
         expect(formatPlaybookMetaLine(def)).toContain('Schritte');
         expect(formatPlaybookMetaLine(def)).toContain(def.detail || '');
     });

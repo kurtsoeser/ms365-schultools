@@ -1,0 +1,1166 @@
+{
+  "name": "e2a91c84-7b3f-4d2e-9a15-6c8d0f4e2b71",
+  "id": "/providers/Microsoft.Flow/flows/e2a91c84-7b3f-4d2e-9a15-6c8d0f4e2b71",
+  "type": "Microsoft.Flow/flows",
+  "properties": {
+    "apiId": "/providers/Microsoft.PowerApps/apis/shared_logicflows",
+    "displayName": "Foerderkurse - Genehmigungsprozess (Hybrid v2)",
+    "definition": {
+      "metadata": {
+        "workflowEntityId": null,
+        "processAdvisorMetadata": null,
+        "flowChargedByPaygo": null,
+        "migrationSourceId": "/subscriptions/c17c41e6-fd14-42bf-8563-5171aa5a255e/resourceGroups/3171ff0c9e1040619afb66b6b12b03a9-6e10495e96cc4c098e84482253313c42/providers/Microsoft.Logic/workflows/5b0f6e42-4e4d-4b99-b121-920bbee76af6-azshadow",
+        "flowclientsuspensionreason": "None",
+        "flowclientsuspensiontime": null,
+        "flowclientsuspensionreasondetails": null,
+        "creator": {
+          "id": "6e10495e-96cc-4c09-8e84-482253313c42",
+          "type": "User",
+          "tenantId": "3171ff0c-9e10-4061-9afb-66b6b12b03a9"
+        },
+        "provisioningMethod": "FromDefinition",
+        "failureAlertSubscription": true,
+        "clientLastModifiedTime": "2026-12-04T11:36:58.126Z",
+        "lastModifiedBy": "6e10495e-96cc-4c09-8e84-482253313c42",
+        "clientCreatedTime": "2023-11-21T09:05:27.3488198Z",
+        "connectionKeySavedTimeKey": "2026-09-24T09:55:06.7563094Z",
+        "creationSource": null,
+        "modifiedSources": "Portal"
+      },
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "When_an_item_is_created": {
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 1
+          },
+          "evaluatedRecurrence": {
+            "frequency": "Minute",
+            "interval": 1
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "metadata": {
+            "operationMetadataId": "af8ad7b3-fa84-4b6f-a21d-727e71dc391f"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse/",
+              "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnNewItems"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Condition": {
+          "actions": {
+            "Aktueller_Stand_vor_Koord": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                  "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                  "id": "@triggerBody()?['ID']"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetItem"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "metadata": {
+                "operationMetadataId": "welle-e-aktueller_stand_vor_koord"
+              }
+            },
+            "Status_noch_offen_fuer_Koordination": {
+              "runAfter": {
+                "Aktueller_Stand_vor_Koord": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "equals": [
+                      "@coalesce(body('Aktueller_Stand_vor_Koord')?['Status']?['Value'], body('Aktueller_Stand_vor_Koord')?['Status'])",
+                      "beantragt"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@coalesce(body('Aktueller_Stand_vor_Koord')?['Status']?['Value'], body('Aktueller_Stand_vor_Koord')?['Status'])",
+                      "nachforderung"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Koordination_hat_genehmigt": {
+                  "metadata": {
+                    "operationMetadataId": "6c6f2b53-2cf7-47d3-bd1d-b917bdee7862"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                      "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                      "id": "@triggerBody()?['ID']",
+                      "item/GenehmigtVonKoordinator": "@coalesce(first(body('Genehmigung_von_Koordination')?['responses'])?['responder']?['displayName'], 'Koordination')",
+                      "item/GenehmigtAmKoordinator": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
+                      "item/Status/Value": "koordinator_ok",
+                      "item/Title": "@coalesce(triggerBody()?['Title'], concat('Foerderkurs ', coalesce(triggerBody()?['Klasse'], ''), ' – ', coalesce(triggerBody()?['Fach'], '')))"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "PatchItem"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "Genehmigung_von_TrainingslehrerIn": {
+                  "runAfter": {
+                    "Koordination_hat_genehmigt": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "99de8c9d-8cc1-4cd5-98a4-c856d5a2fc35"
+                  },
+                  "type": "OpenApiConnectionWebhook",
+                  "inputs": {
+                    "parameters": {
+                      "approvalType": "Basic",
+                      "WebhookApprovalCreationInput/title": "Ein Foerderkurs wurde angefragt",
+                      "WebhookApprovalCreationInput/assignedTo": "@body('Koordination_hat_genehmigt')?['TrainingslehrerEmail']",
+                      "WebhookApprovalCreationInput/details": "Hallo!\nEs wurde eine Anfrage für einen Foerderkurs im Fach @{body('Koordination_hat_genehmigt')?['Fach']} von der Klasse @{body('Koordination_hat_genehmigt')?['Klasse']} erstellt.\n\nWunschtermine (Spiegel Termin1–3; vollständige Liste in TermineJson / App):\nTermin 1: @{body('Koordination_hat_genehmigt')?['Termin1Start']}\nTermin 2: @{body('Koordination_hat_genehmigt')?['Termin2Start']}\nTermin 3: @{body('Koordination_hat_genehmigt')?['Termin3Start']}\n\n1) Termine in der Förderkurse-App prüfen/anpassen (1–n).\n2) Hier genehmigen ODER in der App bestätigen. SharePoint-Status gewinnt; Kalender nur wenn noch nicht gesendet.\n\nAblehnen, wenn der Kurs nicht machbar ist.",
+                      "WebhookApprovalCreationInput/itemLink": "@body('Koordination_hat_genehmigt')?['{Link}']",
+                      "WebhookApprovalCreationInput/itemLinkDescription": "Formular Foerderkurs",
+                      "WebhookApprovalCreationInput/requestor": "@body('Koordination_hat_genehmigt')?['Author']?['Email']",
+                      "WebhookApprovalCreationInput/enableNotifications": true,
+                      "WebhookApprovalCreationInput/enableReassignment": true
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+                      "connectionName": "shared_approvals",
+                      "operationId": "StartAndWaitForAnApproval"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Bedingung": {
+                  "actions": {
+                    "Aktueller_Stand_vor_TL": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                          "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                          "id": "@triggerBody()?['ID']"
+                        },
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                          "connectionName": "shared_sharepointonline",
+                          "operationId": "GetItem"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "welle-e-aktueller_stand_vor_tl"
+                      }
+                    },
+                    "Status_noch_koordinator_ok": {
+                      "runAfter": {
+                        "Aktueller_Stand_vor_TL": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "If",
+                      "expression": {
+                        "and": [
+                          {
+                            "equals": [
+                              "@coalesce(body('Aktueller_Stand_vor_TL')?['Status']?['Value'], body('Aktueller_Stand_vor_TL')?['Status'])",
+                              "koordinator_ok"
+                            ]
+                          },
+                          {
+                            "not": {
+                              "equals": [
+                                "@coalesce(body('Aktueller_Stand_vor_TL')?['KalenderStatus']?['Value'], body('Aktueller_Stand_vor_TL')?['KalenderStatus'], 'offen')",
+                                "gesendet"
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "ListeSchueler_aus_Text": {
+                          "runAfter": {},
+                          "type": "Compose",
+                          "inputs": "@split(coalesce(triggerBody()?['TeilnehmendeText'], ''), '\n')"
+                        },
+                        "An_Arrayvariable_setzen": {
+                          "runAfter": {
+                            "ListeSchueler_aus_Text": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "SetVariable",
+                          "inputs": {
+                            "name": "ListeSchueler",
+                            "value": "@outputs('ListeSchueler_aus_Text')"
+                          }
+                        },
+                        "Trainingslehrer_hat_genehmigt": {
+                          "runAfter": {
+                            "An_Arrayvariable_setzen": [
+                              "Succeeded"
+                            ]
+                          },
+                          "metadata": {
+                            "operationMetadataId": "ed99c2f7-d8e0-45dc-b321-0b109240bfe6"
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                              "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                              "id": "@body('Koordination_hat_genehmigt')?['ID']",
+                              "item/GenehmigtVonTL": "@coalesce(first(body('Genehmigung_von_TrainingslehrerIn')?['responses'])?['responder']?['displayName'], body('Koordination_hat_genehmigt')?['TrainingslehrerName'], 'Trainingslehrer')",
+                              "item/GenehmigtAmTL": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
+                              "item/Status/Value": "genehmigt",
+                              "item/Title": "@coalesce(triggerBody()?['Title'], concat('Foerderkurs ', coalesce(triggerBody()?['Klasse'], ''), ' – ', coalesce(triggerBody()?['Fach'], '')))"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                              "connectionName": "shared_sharepointonline",
+                              "operationId": "PatchItem"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "Termin_1_vorhanden": {
+                          "runAfter": {
+                            "Trainingslehrer_hat_genehmigt": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "If",
+                          "expression": {
+                            "and": [
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin1Start'], body('Trainingslehrer_hat_genehmigt')?['Termin1Start'], '')",
+                                    ""
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "actions": {
+                            "Beginnzeit_Termin_1": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "f26e3809-d2ff-4821-a24e-97666d7d2e4f"
+                              },
+                              "type": "Expression",
+                              "kind": "ConvertTimeZone",
+                              "inputs": {
+                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin1Start']",
+                                "sourceTimeZone": "W. Europe Standard Time",
+                                "destinationTimeZone": "W. Europe Standard Time",
+                                "formatString": "o"
+                              }
+                            },
+                            "Endezeit_Termin_1": {
+                              "runAfter": {
+                                "Beginnzeit_Termin_1": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "type": "Expression",
+                              "inputs": {
+                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin1Ende']",
+                                "sourceTimeZone": "W. Europe Standard Time",
+                                "destinationTimeZone": "W. Europe Standard Time",
+                                "formatString": "o"
+                              },
+                              "kind": "ConvertTimeZone",
+                              "metadata": {
+                                "operationMetadataId": "d041867a-aad9-4e7b-8038-04a915ff0a3b"
+                              }
+                            },
+                            "Termin_1_erstellen": {
+                              "runAfter": {
+                                "Endezeit_Termin_1": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "be1a006a-de4f-471e-8db5-402b7e218513"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "table": "AAMkAGIzNjY1MTg0LWU4MDEtNDllOC1hMTVhLWFjNzBkM2FjM2I1NQBGAAAAAAA0MCaKjeYESL9SmLkj0vt9BwCp_AwxJzt5Qpg-nVzw7W3BAAAAPk6qAAAWD8Q_JYF7Tba3YnoXFGdRAAmy16w9AAA=",
+                                  "item/subject": "@concat('Foerderkurs ', body('Trainingslehrer_hat_genehmigt')?['Klasse'], ' – ', body('Trainingslehrer_hat_genehmigt')?['Fach'], ' · Termin 1')",
+                                  "item/start": "@body('Beginnzeit_Termin_1')",
+                                  "item/end": "@body('Endezeit_Termin_1')",
+                                  "item/timeZone": "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
+                                  "item/requiredAttendees": "@join(createArray(body('Trainingslehrer_hat_genehmigt')?['TrainingslehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['FachlehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['AntragstellerEmail']), ';')",
+                                  "item/body": "<p>Foerderkurs @{body('Trainingslehrer_hat_genehmigt')?['Klasse']} – @{body('Trainingslehrer_hat_genehmigt')?['Fach']}</p><p>@{body('Trainingslehrer_hat_genehmigt')?['Bemerkungen']}</p>"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                  "connectionName": "shared_office365",
+                                  "operationId": "V4CalendarPostItem"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {
+                              "Hinweis_kein_Termin_1": {
+                                "runAfter": {},
+                                "type": "Compose",
+                                "inputs": "Kein Termin 1 – Kalendereintrag übersprungen (1–n).",
+                                "metadata": {
+                                  "operationMetadataId": "welle-e-compose-kein-termin-1"
+                                }
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "welle-e-if-termin-1"
+                          }
+                        },
+                        "Termin_2_vorhanden": {
+                          "runAfter": {
+                            "Trainingslehrer_hat_genehmigt": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "If",
+                          "expression": {
+                            "and": [
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin2Start'], body('Trainingslehrer_hat_genehmigt')?['Termin2Start'], '')",
+                                    ""
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "actions": {
+                            "Beginnzeit_Termin_2": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "f459b949-6556-41d6-8476-4a454a9dc25c"
+                              },
+                              "type": "Expression",
+                              "kind": "ConvertTimeZone",
+                              "inputs": {
+                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin2Start']",
+                                "sourceTimeZone": "W. Europe Standard Time",
+                                "destinationTimeZone": "W. Europe Standard Time",
+                                "formatString": "o"
+                              }
+                            },
+                            "Endezeit_Termin_2": {
+                              "runAfter": {
+                                "Beginnzeit_Termin_2": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "type": "Expression",
+                              "inputs": {
+                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin2Ende']",
+                                "sourceTimeZone": "W. Europe Standard Time",
+                                "destinationTimeZone": "W. Europe Standard Time",
+                                "formatString": "o"
+                              },
+                              "kind": "ConvertTimeZone",
+                              "metadata": {
+                                "operationMetadataId": "d8fe2286-7e32-4831-a810-4d3bf37b7e73"
+                              }
+                            },
+                            "Termin_2_erstellen": {
+                              "runAfter": {
+                                "Endezeit_Termin_2": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "4ddda5dd-5743-43bb-9d90-e60bf5b9e979"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "table": "AAMkAGIzNjY1MTg0LWU4MDEtNDllOC1hMTVhLWFjNzBkM2FjM2I1NQBGAAAAAAA0MCaKjeYESL9SmLkj0vt9BwCp_AwxJzt5Qpg-nVzw7W3BAAAAPk6qAAAWD8Q_JYF7Tba3YnoXFGdRAAmy16w9AAA=",
+                                  "item/subject": "@concat('Foerderkurs ', body('Trainingslehrer_hat_genehmigt')?['Klasse'], ' – ', body('Trainingslehrer_hat_genehmigt')?['Fach'], ' · Termin 2')",
+                                  "item/start": "@body('Beginnzeit_Termin_2')",
+                                  "item/end": "@body('Endezeit_Termin_2')",
+                                  "item/timeZone": "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
+                                  "item/requiredAttendees": "@join(createArray(body('Trainingslehrer_hat_genehmigt')?['TrainingslehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['FachlehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['AntragstellerEmail']), ';')",
+                                  "item/body": "<p>Foerderkurs @{body('Trainingslehrer_hat_genehmigt')?['Klasse']} – @{body('Trainingslehrer_hat_genehmigt')?['Fach']}</p><p>@{body('Trainingslehrer_hat_genehmigt')?['Bemerkungen']}</p>"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                  "connectionName": "shared_office365",
+                                  "operationId": "V4CalendarPostItem"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {
+                              "Hinweis_kein_Termin_2": {
+                                "runAfter": {},
+                                "type": "Compose",
+                                "inputs": "Kein Termin 2 – Kalendereintrag übersprungen (1–n).",
+                                "metadata": {
+                                  "operationMetadataId": "welle-e-compose-kein-termin-2"
+                                }
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "welle-e-if-termin-2"
+                          }
+                        },
+                        "Termin_3_vorhanden": {
+                          "runAfter": {
+                            "Trainingslehrer_hat_genehmigt": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "If",
+                          "expression": {
+                            "and": [
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin3Start'], body('Trainingslehrer_hat_genehmigt')?['Termin3Start'], '')",
+                                    ""
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "actions": {
+                            "Beginnzeit_Termin_3": {
+                              "runAfter": {},
+                              "metadata": {
+                                "operationMetadataId": "2af3fdf4-23e0-461b-9043-6710d22af73a"
+                              },
+                              "type": "Expression",
+                              "kind": "ConvertTimeZone",
+                              "inputs": {
+                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin3Start']",
+                                "sourceTimeZone": "W. Europe Standard Time",
+                                "destinationTimeZone": "W. Europe Standard Time",
+                                "formatString": "o"
+                              }
+                            },
+                            "Endezeit_Termin_3": {
+                              "runAfter": {
+                                "Beginnzeit_Termin_3": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "type": "Expression",
+                              "inputs": {
+                                "baseTime": "@body('Trainingslehrer_hat_genehmigt')?['Termin3Ende']",
+                                "sourceTimeZone": "W. Europe Standard Time",
+                                "destinationTimeZone": "W. Europe Standard Time",
+                                "formatString": "o"
+                              },
+                              "kind": "ConvertTimeZone",
+                              "metadata": {
+                                "operationMetadataId": "c7a9b23d-d096-462b-9ec7-b07e7effe48a"
+                              }
+                            },
+                            "Termin_erstellen_(V4)_2": {
+                              "runAfter": {
+                                "Endezeit_Termin_3": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "metadata": {
+                                "operationMetadataId": "6faf2fc9-eeec-4058-8dc6-28e26eda8bba"
+                              },
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "table": "AAMkAGIzNjY1MTg0LWU4MDEtNDllOC1hMTVhLWFjNzBkM2FjM2I1NQBGAAAAAAA0MCaKjeYESL9SmLkj0vt9BwCp_AwxJzt5Qpg-nVzw7W3BAAAAPk6qAAAWD8Q_JYF7Tba3YnoXFGdRAAmy16w9AAA=",
+                                  "item/subject": "@concat('Foerderkurs ', body('Trainingslehrer_hat_genehmigt')?['Klasse'], ' – ', body('Trainingslehrer_hat_genehmigt')?['Fach'], ' · Termin 3')",
+                                  "item/start": "@body('Beginnzeit_Termin_3')",
+                                  "item/end": "@body('Endezeit_Termin_3')",
+                                  "item/timeZone": "(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
+                                  "item/requiredAttendees": "@join(createArray(body('Trainingslehrer_hat_genehmigt')?['TrainingslehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['FachlehrerEmail'], body('Trainingslehrer_hat_genehmigt')?['AntragstellerEmail']), ';')",
+                                  "item/body": "<p>Foerderkurs @{body('Trainingslehrer_hat_genehmigt')?['Klasse']} – @{body('Trainingslehrer_hat_genehmigt')?['Fach']}</p><p>@{body('Trainingslehrer_hat_genehmigt')?['Bemerkungen']}</p>"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                  "connectionName": "shared_office365",
+                                  "operationId": "V4CalendarPostItem"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {
+                              "Hinweis_kein_Termin_3": {
+                                "runAfter": {},
+                                "type": "Compose",
+                                "inputs": "Kein Termin 3 – Kalendereintrag übersprungen (1–n).",
+                                "metadata": {
+                                  "operationMetadataId": "welle-e-compose-kein-termin-3"
+                                }
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "welle-e-if-termin-3"
+                          }
+                        },
+                        "Kalender_markieren_wenn_Termine": {
+                          "runAfter": {
+                            "Termin_1_vorhanden": [
+                              "Succeeded",
+                              "Skipped"
+                            ],
+                            "Termin_2_vorhanden": [
+                              "Succeeded",
+                              "Skipped"
+                            ],
+                            "Termin_3_vorhanden": [
+                              "Succeeded",
+                              "Skipped"
+                            ]
+                          },
+                          "type": "If",
+                          "expression": {
+                            "and": [
+                              {
+                                "or": [
+                                  {
+                                    "not": {
+                                      "equals": [
+                                        "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin1Start'], '')",
+                                        ""
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "equals": [
+                                        "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin2Start'], '')",
+                                        ""
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "not": {
+                                      "equals": [
+                                        "@coalesce(body('Aktueller_Stand_vor_TL')?['Termin3Start'], '')",
+                                        ""
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "not": {
+                                  "equals": [
+                                    "@coalesce(body('Aktueller_Stand_vor_TL')?['KalenderStatus']?['Value'], body('Aktueller_Stand_vor_TL')?['KalenderStatus'], 'offen')",
+                                    "gesendet"
+                                  ]
+                                }
+                              }
+                            ]
+                          },
+                          "actions": {
+                            "KalenderStatus_gesendet": {
+                              "runAfter": {},
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "parameters": {
+                                  "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                                  "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                                  "id": "@triggerBody()?['ID']",
+                                  "item/KalenderStatus/Value": "gesendet",
+                                  "item/Status/Value": "genehmigt",
+                                  "item/Title": "@coalesce(triggerBody()?['Title'], concat('Foerderkurs ', coalesce(triggerBody()?['Klasse'], ''), ' – ', coalesce(triggerBody()?['Fach'], '')))"
+                                },
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                  "connectionName": "shared_sharepointonline",
+                                  "operationId": "PatchItem"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              },
+                              "metadata": {
+                                "operationMetadataId": "welle-e-kalender-gesendet"
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {
+                              "Hinweis_keine_Termine_fuer_Kalender": {
+                                "runAfter": {},
+                                "type": "Compose",
+                                "inputs": "Genehmigt ohne Kalendereinladung – keine Termin1–3 gesetzt (weitere Termine ggf. nur in TermineJson/App-ICS).",
+                                "metadata": {
+                                  "operationMetadataId": "welle-e-compose-no-cal"
+                                }
+                              }
+                            }
+                          },
+                          "metadata": {
+                            "operationMetadataId": "welle-e-if-kalender"
+                          }
+                        },
+                        "E-Mail_an_Schülerin_(V2)": {
+                          "runAfter": {
+                            "Kalender_markieren_wenn_Termine": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/MailboxAddress": "foerderkurse@ms365.schule",
+                              "emailMessage/To": "@triggerBody()?['Author/Email']",
+                              "emailMessage/Subject": "Förderkurs genehmigt",
+                              "emailMessage/Body": "<p>Guten Tag @{triggerBody()?['Author/DisplayName']}!</p><p>Dein Antrag auf einen Förderkurs wurde genehmigt.</p><p><strong>Klasse:</strong> @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Klasse'], triggerBody()?['Klasse'])}<br><strong>Fach:</strong> @{outputs('Trainingslehrer_hat_genehmigt')?['body/Fach']}<br><strong>Trainingslehrer:in:</strong> @{outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerName']} (@{outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerEmail']})</p><p><strong>Termine (soweit gesetzt):</strong><br>Termin 1: @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Termin1Start'], '—')}<br>Termin 2: @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Termin2Start'], '—')}<br>Termin 3: @{coalesce(outputs('Trainingslehrer_hat_genehmigt')?['body/Termin3Start'], '—')}<br><em>Weitere Termine ggf. in der Förderkurse-App / Kalender-Einladung.</em></p><p>Den aktuellen Stand siehst du in der Förderkurse-App. Kalendereinladungen kommen separat, sofern Termine gesetzt waren.</p><p><em>Bitte nicht auf diese Mail antworten – das Postfach wird nicht überwacht.</em></p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connectionName": "shared_office365",
+                              "operationId": "SharedMailboxSendEmailV2"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        },
+                        "E-Mail_an_Trainingslehrer_(V2)": {
+                          "runAfter": {
+                            "Kalender_markieren_wenn_Termine": [
+                              "Succeeded"
+                            ]
+                          },
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "emailMessage/MailboxAddress": "foerderkurse@ms365.schule",
+                              "emailMessage/To": "@outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerEmail']",
+                              "emailMessage/Subject": "Förderkurs fixiert – bitte Termine beachten",
+                              "emailMessage/Body": "<p>Guten Tag @{outputs('Trainingslehrer_hat_genehmigt')?['body/TrainingslehrerName']}!</p><p>Danke, dass du den Förderkurs <strong>@{outputs('Trainingslehrer_hat_genehmigt')?['body/Klasse']} – @{outputs('Trainingslehrer_hat_genehmigt')?['body/Fach']}</strong> hältst.</p><p>Wenn Termine gesetzt waren, erhältst du Kalendereinladungen. Den Gesamtstand und die Teilnehmenden findest du in der Förderkurse-App (bzw. im SharePoint-Eintrag):<br><a href=\"@{outputs('Trainingslehrer_hat_genehmigt')?['body/{Link}']}\">Eintrag öffnen</a></p><p><strong>Teilnehmende</strong></p><p>@{join(variables('ListeSchueler'), '<br>')}</p><p>Bitte die Anwesenheit bei den Terminen manuell prüfen.</p><p><em>Bitte nicht auf diese Mail antworten.</em></p>",
+                              "emailMessage/Importance": "Normal"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                              "connectionName": "shared_office365",
+                              "operationId": "SharedMailboxSendEmailV2"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Hinweis_TL_noop": {
+                            "runAfter": {},
+                            "type": "Compose",
+                            "inputs": "@concat('TL-Patch/Kalender übersprungen – Status=', coalesce(body('Aktueller_Stand_vor_TL')?['Status']?['Value'], body('Aktueller_Stand_vor_TL')?['Status'], '?'), ', KalenderStatus=', coalesce(body('Aktueller_Stand_vor_TL')?['KalenderStatus']?['Value'], body('Aktueller_Stand_vor_TL')?['KalenderStatus'], 'offen'), ' (Doppelweg/Idempotenz).')",
+                            "metadata": {
+                              "operationMetadataId": "welle-e-compose-tl-noop"
+                            }
+                          },
+                          "Beenden_noop_TL": {
+                            "runAfter": {
+                              "Hinweis_TL_noop": [
+                                "Succeeded"
+                              ]
+                            },
+                            "type": "Terminate",
+                            "inputs": {
+                              "runStatus": "Succeeded"
+                            },
+                            "metadata": {
+                              "operationMetadataId": "welle-e-term-noop-tl"
+                            }
+                          }
+                        }
+                      },
+                      "metadata": {
+                        "operationMetadataId": "welle-e-if-tl-status"
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Genehmigung_von_TrainingslehrerIn": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {
+                      "Aktueller_Stand_vor_TL_Ablehnung": {
+                        "runAfter": {},
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                            "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                            "id": "@triggerBody()?['ID']"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                            "connectionName": "shared_sharepointonline",
+                            "operationId": "GetItem"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        },
+                        "metadata": {
+                          "operationMetadataId": "welle-e-aktueller_stand_vor_tl_ablehnung"
+                        }
+                      },
+                      "Status_noch_ablehnbar_TL": {
+                        "runAfter": {
+                          "Aktueller_Stand_vor_TL_Ablehnung": [
+                            "Succeeded"
+                          ]
+                        },
+                        "type": "If",
+                        "expression": {
+                          "and": [
+                            {
+                              "equals": [
+                                "@coalesce(body('Aktueller_Stand_vor_TL_Ablehnung')?['Status']?['Value'], body('Aktueller_Stand_vor_TL_Ablehnung')?['Status'])",
+                                "koordinator_ok"
+                              ]
+                            }
+                          ]
+                        },
+                        "actions": {
+                          "Element_TL_ablehnen": {
+                            "runAfter": {},
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                                "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                                "id": "@triggerBody()?['ID']",
+                                "item/AbgelehntVon": "@coalesce(first(body('Genehmigung_von_TrainingslehrerIn')?['responses'])?['responder']?['displayName'], body('Koordination_hat_genehmigt')?['TrainingslehrerName'], 'Trainingslehrer')",
+                                "item/AbgelehntAm": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
+                                "item/Ablehnungsgrund": "@coalesce(body('Genehmigung_von_TrainingslehrerIn')?['responseSummary'], '')",
+                                "item/Status/Value": "abgelehnt",
+                                "item/Title": "@coalesce(triggerBody()?['Title'], concat('Foerderkurs ', coalesce(triggerBody()?['Klasse'], ''), ' – ', coalesce(triggerBody()?['Fach'], '')))"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                                "connectionName": "shared_sharepointonline",
+                                "operationId": "PatchItem"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            }
+                          },
+                          "E-Mail_senden_(V2)_2": {
+                            "metadata": {
+                              "operationMetadataId": "45753da6-d4d2-4578-9c2f-6b9cffbc0817"
+                            },
+                            "type": "OpenApiConnection",
+                            "inputs": {
+                              "parameters": {
+                                "emailMessage/To": "@triggerBody()?['Author']?['Email']",
+                                "emailMessage/Subject": "Förderkurs abgelehnt (Trainingslehrer:in)",
+                                "emailMessage/Body": "<p>Guten Tag @{triggerBody()?['Author']?['DisplayName']}!</p><p>Dein Antrag auf einen Förderkurs wurde von der Trainingslehrer:in <strong>@{body('Koordination_hat_genehmigt')?['TrainingslehrerName']}</strong> abgelehnt.</p><p><strong>Begründung:</strong> @{coalesce(body('Genehmigung_von_TrainingslehrerIn')?['responseSummary'], '—')}</p><p>Details und Nachbesserung (falls möglich) siehst du in der Förderkurse-App.</p>",
+                                "emailMessage/Importance": "Normal"
+                              },
+                              "host": {
+                                "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                                "connectionName": "shared_office365",
+                                "operationId": "SendEmailV2"
+                              },
+                              "authentication": "@parameters('$authentication')"
+                            },
+                            "runAfter": {
+                              "Element_TL_ablehnen": [
+                                "Succeeded"
+                              ]
+                            }
+                          },
+                          "Beenden_1": {
+                            "runAfter": {
+                              "E-Mail_senden_(V2)_2": [
+                                "Succeeded"
+                              ]
+                            },
+                            "metadata": {
+                              "operationMetadataId": "e9c20c15-adc9-45a6-bfc0-d281a5551d5a"
+                            },
+                            "type": "Terminate",
+                            "inputs": {
+                              "runStatus": "Succeeded"
+                            }
+                          }
+                        },
+                        "else": {
+                          "actions": {
+                            "Hinweis_TL_Ablehnung_ueberfluessig": {
+                              "runAfter": {},
+                              "type": "Compose",
+                              "inputs": "TL-Ablehnung übersprungen – Status nicht mehr koordinator_ok.",
+                              "metadata": {
+                                "operationMetadataId": "welle-e-compose-tl-reject-skip"
+                              }
+                            },
+                            "Beenden_noop_TL_Reject": {
+                              "runAfter": {
+                                "Hinweis_TL_Ablehnung_ueberfluessig": [
+                                  "Succeeded"
+                                ]
+                              },
+                              "type": "Terminate",
+                              "inputs": {
+                                "runStatus": "Succeeded"
+                              },
+                              "metadata": {
+                                "operationMetadataId": "welle-e-term-noop-tl-reject"
+                              }
+                            }
+                          }
+                        },
+                        "metadata": {
+                          "operationMetadataId": "welle-e-if-tl-reject"
+                        }
+                      }
+                    }
+                  },
+                  "expression": {
+                    "and": [
+                      {
+                        "equals": [
+                          "@body('Genehmigung_von_TrainingslehrerIn')?['outcome']",
+                          "Approve"
+                        ]
+                      }
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "5601160c-e237-40b2-9d44-6a0a620b51b4"
+                  },
+                  "type": "If"
+                },
+                "Beenden_2": {
+                  "runAfter": {
+                    "Bedingung": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Hinweis_App_bereits_entschieden_Koord": {
+                    "runAfter": {},
+                    "type": "Compose",
+                    "inputs": "@concat('Koordinations-Patch übersprungen – aktueller Status: ', coalesce(body('Aktueller_Stand_vor_Koord')?['Status']?['Value'], body('Aktueller_Stand_vor_Koord')?['Status'], '?'), ' (vermutlich App/Approvals Doppelweg).')",
+                    "metadata": {
+                      "operationMetadataId": "welle-e-compose-app-koord"
+                    }
+                  },
+                  "Beenden_noop_Koord": {
+                    "runAfter": {
+                      "Hinweis_App_bereits_entschieden_Koord": [
+                        "Succeeded"
+                      ]
+                    },
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Succeeded"
+                    },
+                    "metadata": {
+                      "operationMetadataId": "welle-e-term-noop-koord"
+                    }
+                  }
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "welle-e-if-koord-status"
+              }
+            }
+          },
+          "runAfter": {
+            "Genehmigung_von_Koordination": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Aktueller_Stand_vor_Koord_Ablehnung": {
+                "runAfter": {},
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "parameters": {
+                    "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                    "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                    "id": "@triggerBody()?['ID']"
+                  },
+                  "host": {
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                    "connectionName": "shared_sharepointonline",
+                    "operationId": "GetItem"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                },
+                "metadata": {
+                  "operationMetadataId": "welle-e-aktueller_stand_vor_koord_ablehnung"
+                }
+              },
+              "Status_noch_ablehnbar_Koordination": {
+                "runAfter": {
+                  "Aktueller_Stand_vor_Koord_Ablehnung": [
+                    "Succeeded"
+                  ]
+                },
+                "type": "If",
+                "expression": {
+                  "or": [
+                    {
+                      "equals": [
+                        "@coalesce(body('Aktueller_Stand_vor_Koord_Ablehnung')?['Status']?['Value'], body('Aktueller_Stand_vor_Koord_Ablehnung')?['Status'])",
+                        "beantragt"
+                      ]
+                    },
+                    {
+                      "equals": [
+                        "@coalesce(body('Aktueller_Stand_vor_Koord_Ablehnung')?['Status']?['Value'], body('Aktueller_Stand_vor_Koord_Ablehnung')?['Status'])",
+                        "nachforderung"
+                      ]
+                    }
+                  ]
+                },
+                "actions": {
+                  "Element_ablehnen_behalten": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "parameters": {
+                        "dataset": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse",
+                        "table": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                        "id": "@triggerBody()?['ID']",
+                        "item/AbgelehntVon": "@coalesce(first(outputs('Genehmigung_von_Koordination')?['body/responses'])?['responder']?['displayName'], 'Koordination')",
+                        "item/AbgelehntAm": "@formatDateTime(utcNow(), 'yyyy-MM-dd')",
+                        "item/Ablehnungsgrund": "@coalesce(first(outputs('Genehmigung_von_Koordination')?['body/responses'])?['comments'], outputs('Genehmigung_von_Koordination')?['body/responseSummary'], '')",
+                        "item/Status/Value": "abgelehnt",
+                        "item/Title": "@coalesce(triggerBody()?['Title'], concat('Foerderkurs ', coalesce(triggerBody()?['Klasse'], ''), ' – ', coalesce(triggerBody()?['Fach'], '')))"
+                      },
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                        "connectionName": "shared_sharepointonline",
+                        "operationId": "PatchItem"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {}
+                  },
+                  "For_each_1": {
+                    "foreach": "@outputs('Genehmigung_von_Koordination')?['body/responses']",
+                    "actions": {
+                      "E-Mail_an_Schülerin_(V2)_1": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "parameters": {
+                            "emailMessage/MailboxAddress": "foerderkurse@ms365.schule",
+                            "emailMessage/To": "@triggerBody()?['Author/Email']",
+                            "emailMessage/Subject": "Förderkurs abgelehnt (Koordination)",
+                            "emailMessage/Body": "<p>Guten Tag @{triggerBody()?['Author/DisplayName']}!</p><p>Dein Antrag auf einen Förderkurs wurde von der Koordination abgelehnt.</p><p><strong>Hinweis der Koordination:</strong><br>@{items('For_each_1')?['comments']}</p><p>Den Status siehst du in der Förderkurse-App. Bei Fragen wende dich bitte an die Koordination deiner Schule.</p>",
+                            "emailMessage/Importance": "Normal"
+                          },
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                            "connectionName": "shared_office365",
+                            "operationId": "SharedMailboxSendEmailV2"
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        }
+                      }
+                    },
+                    "runAfter": {
+                      "Element_ablehnen_behalten": [
+                        "Succeeded"
+                      ]
+                    },
+                    "type": "Foreach"
+                  },
+                  "Beenden": {
+                    "runAfter": {
+                      "For_each_1": [
+                        "Succeeded"
+                      ]
+                    },
+                    "metadata": {
+                      "operationMetadataId": "7173c46d-566e-46ba-8deb-76b52cc21810"
+                    },
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Succeeded"
+                    }
+                  }
+                },
+                "else": {
+                  "actions": {
+                    "Hinweis_Ablehnung_ueberfluessig_Koord": {
+                      "runAfter": {},
+                      "type": "Compose",
+                      "inputs": "Ablehnung übersprungen – Status bereits weiter (App/PA Doppelweg).",
+                      "metadata": {
+                        "operationMetadataId": "welle-e-compose-reject-skip-koord"
+                      }
+                    },
+                    "Beenden_noop_Koord_Reject": {
+                      "runAfter": {
+                        "Hinweis_Ablehnung_ueberfluessig_Koord": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Succeeded"
+                      },
+                      "metadata": {
+                        "operationMetadataId": "welle-e-term-noop-koord-reject"
+                      }
+                    }
+                  }
+                },
+                "metadata": {
+                  "operationMetadataId": "welle-e-if-koord-reject"
+                }
+              }
+            }
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@outputs('Genehmigung_von_Koordination')?['body/outcome']",
+                  "Approve"
+                ]
+              }
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "85a29363-2db9-4265-adfb-b679980dc1d9"
+          },
+          "type": "If"
+        },
+        "Genehmigung_von_Koordination": {
+          "runAfter": {
+            "Variable_initialisieren": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "bc6fb941-be57-4ff9-84c7-20659c1cc207"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "approvalType": "Basic",
+              "WebhookApprovalCreationInput/title": "Anfrage für einen Foerderkurs",
+              "WebhookApprovalCreationInput/assignedTo": "koordinator@ms365.schule",
+              "WebhookApprovalCreationInput/details": "Hallo!\n\nEin neuer Foerderkurs wurde von @{triggerBody()?['Author']?['DisplayName']} angefragt:\n\nKlasse: @{triggerBody()?['Klasse']}\nAnzahl Personen: @{triggerBody()?['AnzahlTeilnehmende']}\nFach: @{triggerBody()?['Fach']}\nFach-Lehrer:in: @{triggerBody()?['FachlehrerName']} - @{triggerBody()?['FachlehrerEmail']}\nTraining bei: @{triggerBody()?['TrainingslehrerName']}\nTermine (Wunsch, auch TermineJson/App-Kalender): T1 @{triggerBody()?['Termin1Start']} | T2 @{triggerBody()?['Termin2Start']} | T3 @{triggerBody()?['Termin3Start']}\n\n1) Liste prüfen, Trainingslehrer:in setzen (App oder SharePoint).\n2) Hier in Approvals genehmigen ODER in der Förderkurse-App entscheiden (Doppelweg: SharePoint-Status gewinnt).\n\nErst nach Koordination-OK geht es an die Trainingslehrer:in.",
+              "WebhookApprovalCreationInput/itemLink": "https://placeholder.sharepoint.com/sites/MS365-Foerderkurse/Lists/Foerderkurse%20202324/AllItems.aspx?viewid=d0884157%2Dff71%2D4a0e%2Db13e%2Dde2cb96082e4",
+              "WebhookApprovalCreationInput/itemLinkDescription": "Link zur Liste",
+              "WebhookApprovalCreationInput/requestor": "@triggerBody()?['Author/Email']",
+              "WebhookApprovalCreationInput/enableNotifications": true
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+              "connectionName": "shared_approvals",
+              "operationId": "StartAndWaitForAnApproval"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Variable_initialisieren": {
+          "runAfter": {},
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ListeSchueler",
+                "type": "array"
+              }
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "connectionName": "1946a5ea9c6ba79f5c2f6e55b7e0762d",
+        "source": "Embedded",
+        "id": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+        "tier": "NotSpecified",
+        "apiName": "sharepointonline",
+        "isProcessSimpleApiReferenceConversionAlreadyDone": false
+      },
+      "shared_office365": {
+        "connectionName": "shared-office365-444f9239-befb-4e18-a64c-693fc78f3483",
+        "source": "Embedded",
+        "id": "/providers/Microsoft.PowerApps/apis/shared_office365",
+        "tier": "NotSpecified",
+        "apiName": "office365",
+        "isProcessSimpleApiReferenceConversionAlreadyDone": false
+      },
+      "shared_approvals": {
+        "connectionName": "shared-approvals-2d3f5315-96e4-4b7b-b2a6-5718af73c1d4",
+        "source": "Embedded",
+        "id": "/providers/Microsoft.PowerApps/apis/shared_approvals",
+        "tier": "NotSpecified",
+        "apiName": "approvals",
+        "isProcessSimpleApiReferenceConversionAlreadyDone": false
+      }
+    },
+    "flowFailureAlertSubscribed": false,
+    "isManaged": false
+  }
+}

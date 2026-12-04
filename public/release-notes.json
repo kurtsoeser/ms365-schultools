@@ -1,5 +1,15 @@
 [
   {
+    "id": "rn_git_0bada7176c61",
+    "at": "2026-11-30T15:44:48+01:00",
+    "title": "share portal and IT navigation shell",
+    "kind": "feature",
+    "source": "github",
+    "gitSha": "0bada7176c61f0b7de2dc797370f99d2aa8e4038",
+    "bodyHtml": "<p>Co-authored-by: Copilot &lt;223556219+Copilot@users.noreply.github.com&gt;</p>",
+    "images": []
+  },
+  {
     "id": "rn_git_667e4d99f6b2",
     "at": "2026-11-30T15:34:44+01:00",
     "title": "configure single portal navigation",

@@ -83,6 +83,27 @@ describe('workspace-navigation-shell', () => {
         expect(css).toContain(':focus-visible');
         expect(css).toContain('prefers-reduced-motion: reduce');
         expect(css).toContain('forced-colors: active');
-        expect(css).toContain('100dvh');
+        expect(css).toContain('82dvh');
+    });
+
+    it('places the mobile navigation toggle at the bottom', () => {
+        const css = readFileSync(
+            new URL('../src/shared/workspace-navigation-shell.css', import.meta.url),
+            'utf8'
+        );
+        expect(css).toMatch(/\.workspace-navigation__toggle\s*\{[^}]*bottom:\s*calc\(/s);
+        expect(css).toMatch(/top:\s*auto/);
+        expect(css).toContain('safe-area-inset-bottom');
+    });
+
+    it('opens mobile navigation as a bottom sheet', () => {
+        const css = readFileSync(
+            new URL('../src/shared/workspace-navigation-shell.css', import.meta.url),
+            'utf8'
+        );
+        expect(css).toMatch(/\.workspace-navigation\.is-drawer\s*\{[^}]*translateY\(108%\)/s);
+        expect(css).toMatch(/\.workspace-navigation\.is-drawer\.is-open\s*\{[^}]*translateY\(0\)/s);
+        expect(css).toMatch(/border-radius:\s*18px 18px 0 0/);
+        expect(css).not.toMatch(/translateX\(-104%\)/);
     });
 });

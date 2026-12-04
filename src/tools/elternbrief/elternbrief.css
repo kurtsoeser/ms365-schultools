@@ -584,6 +584,30 @@
     }
 }
 
+@media (max-width: 720px) {
+    .eb-page .content,
+    .eb-public-page .content {
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+
+    .eb-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .eb-public-card {
+        padding: 16px 14px 18px;
+        border-radius: 12px;
+    }
+
+    .eb-form input,
+    .eb-form select,
+    .eb-form textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+}
+
 /* Public */
 .eb-public-page .content {
     max-width: 680px;

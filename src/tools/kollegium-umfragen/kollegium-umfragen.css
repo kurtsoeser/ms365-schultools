@@ -404,3 +404,21 @@
         grid-template-columns: 1fr;
     }
 }
+
+@media (max-width: 720px) {
+    .ku-page .content {
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+
+    .ku-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .ku-form input,
+    .ku-form select,
+    .ku-form textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+}

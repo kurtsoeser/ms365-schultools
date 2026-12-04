@@ -1,0 +1,283 @@
+/**
+ * Shared Mobile Surface – Forms, Card-Tables, Sticky-CTA, Scroll-Hint.
+ * Breakpoints: --bp-phone (720), --bp-drawer (900). Docs: mobile-enduser-strategie.md
+ */
+
+/* —— Opt-in utilities —— */
+
+.ms-table-scroll {
+    position: relative;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+
+.ms-table-scroll::after {
+    content: none;
+}
+
+@media (max-width: 720px) {
+    .ms-table-scroll.ms-table-scroll--hint::before {
+        content: 'Seitlich scrollen';
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted, #6c757d);
+        margin: 0 0 6px;
+        letter-spacing: 0.01em;
+    }
+
+    .ms-sticky-cta {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--card, #fff) 0%, transparent) 0%,
+            var(--card, #fff) 28%
+        );
+        border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+    }
+
+    .ms-sticky-cta .btn,
+    .ms-sticky-cta button.btn {
+        min-height: var(--touch-target-min, 44px);
+        flex: 1 1 auto;
+    }
+
+    .ms-form-stack,
+    .ms-form-stack .ms-form-row,
+    [class*='-form__row'],
+    [class*='-form-grid'],
+    .tm-form-grid,
+    .tm-toggle-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Card tables (data-label on td) */
+    table.ms-table-cards thead {
+        display: none;
+    }
+
+    table.ms-table-cards,
+    table.ms-table-cards tbody,
+    table.ms-table-cards tr,
+    table.ms-table-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    table.ms-table-cards tr {
+        border: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        background: var(--card, #fff);
+        box-sizing: border-box;
+    }
+
+    table.ms-table-cards td {
+        border: 0;
+        padding: 4px 0;
+        text-align: left;
+    }
+
+    table.ms-table-cards td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 650;
+        color: var(--muted, #6c757d);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 2px;
+    }
+
+    table.ms-table-cards td:empty,
+    table.ms-table-cards td[data-label='']::before,
+    table.ms-table-cards td:not([data-label])::before {
+        display: none;
+    }
+
+    /* Touch targets on common controls */
+    .workspace-navigation__toggle,
+    .tool-view-nav__btn,
+    .ms365-cal__modes button,
+    .btn {
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .btn.btn-sm,
+    .btn-ghost.btn-sm,
+    .inline-actions .btn {
+        min-height: 36px;
+    }
+}
+
+/* —— Auto: bekannte Tool-Table-Wraps bekommen Scroll —— */
+
+@media (max-width: 720px) {
+    .ein-table-wrap,
+    .eb-table-wrap,
+    .km-table-wrap,
+    .ku-table-wrap,
+    .ag-table-wrap,
+    .fr-table-wrap,
+    .lfr-table-wrap,
+    .sa-table-wrap,
+    .akt-table-wrap,
+    .pw-table-wrap,
+    .srdp-table-wrap,
+    .wz-table-wrap,
+    .ta-table-wrap,
+    .est-table-wrap,
+    .rp-table-wrap,
+    .on-table-wrap,
+    .table-container,
+    [class$='-table-wrap'] {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    .ein-form__row,
+    .eb-form__row,
+    .km-form__row,
+    .ku-form__row,
+    .ag-form__row,
+    .fr-form__row,
+    .lfr-form__row,
+    .sa-form-grid,
+    .akt-form-grid,
+    .pw-form__row,
+    .srdp-form-grid,
+    .wz-form__row,
+    .ta-form__row,
+    .est-form__row {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Public Empfängerseiten: schmale, ruhige Spalte */
+    .ein-public-page .content,
+    .eb-public-page .content,
+    .km-public-page .content,
+    .ku-public-page .content,
+    body.km-public-page .container.page-card,
+    .ssw-vote-page .content {
+        max-width: 100%;
+        padding-left: max(12px, env(safe-area-inset-left, 0px));
+        padding-right: max(12px, env(safe-area-inset-right, 0px));
+    }
+
+    .ein-public-page input,
+    .ein-public-page select,
+    .ein-public-page textarea,
+    .eb-public-page input,
+    .eb-public-page select,
+    .eb-public-page textarea,
+    .km-public-page input,
+    .km-public-page select,
+    .km-public-page textarea,
+    .ku-public-page input,
+    .ku-public-page select,
+    .ku-public-page textarea,
+    .ssw-vote-page input,
+    .ssw-vote-page select,
+    .ssw-vote-page textarea,
+    .ssw-vote-page button {
+        font-size: 16px; /* iOS Zoom verhindern */
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    /* Filterleisten umbrechen */
+    [class*='-filters'],
+    [class*='-filter-bar'],
+    .tm-filter-row,
+    .ms365-cal__toolbar {
+        flex-wrap: wrap;
+    }
+
+    /* Dense matrices: Phone zeigt Hinweis-Klasse, volle Breite */
+    .ms-matrix-phone-cards,
+    .rp-grid-wrap,
+    .pw-slot-matrix,
+    .wz-matrix-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    /* Staff-/Public-Form Primary Actions sticky */
+    .ein-form__actions,
+    .eb-form__actions,
+    .km-form__actions,
+    .ku-form__actions,
+    .ag-form__actions,
+    .ta-form__actions,
+    .est-form__actions,
+    .wz-form__actions,
+    .pw-form__actions,
+    .fr-form__actions,
+    .lfr-form__actions,
+    .srdp-form__actions,
+    .sa-wizard-actions,
+    .akt-wizard-actions,
+    .akt-submit-wrap {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+        margin-top: 8px;
+        background: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--card, #fff) 0%, transparent) 0%,
+            var(--card, #fff) 32%
+        );
+    }
+
+    .ein-form__actions .btn,
+    .eb-form__actions .btn,
+    .km-form__actions .btn,
+    .ku-form__actions .btn,
+    .ag-form__actions .btn,
+    .ta-form__actions .btn,
+    .fr-form__actions .btn,
+    .lfr-form__actions .btn,
+    .srdp-form__actions .btn,
+    .akt-wizard-actions .btn,
+    .sa-wizard-actions .btn {
+        min-height: var(--touch-target-min, 44px);
+        flex: 1 1 auto;
+    }
+
+    .tool-workspace-head__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .tool-workspace-head__actions .btn {
+        flex: 1 1 auto;
+        min-height: var(--touch-target-min, 44px);
+    }
+}
+
+@media (max-width: 900px) {
+    .ms-hide-below-drawer {
+        display: none !important;
+    }
+}
+
+@media (min-width: 901px) {
+    .ms-show-below-drawer {
+        display: none !important;
+    }
+}

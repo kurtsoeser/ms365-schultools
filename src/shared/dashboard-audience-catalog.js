@@ -109,6 +109,11 @@ export const DASHBOARD_TOOL_RULES = {
         audience: 'lehrer',
         planner: { app: 'schularbeiten', roles: ['admin', 'lehrer'] }
     },
+    'foerderkurse-planer': {
+        audience: ['lehrer', 'schueler'],
+        planner: { app: 'schularbeiten', roles: ['admin', 'lehrer', 'schueler'] }
+    },
+    'foerderkurse-setup': { audience: 'it' },
     // Durchführung und Auswertung liegen bei der Schul-IT, nicht im Schulalltag.
     schulsprecherwahl: { audience: 'it' },
     'wahlfach-zuteilung': { audience: 'it' },
@@ -261,6 +266,8 @@ export const DASHBOARD_TOOL_CLUSTER = {
     'schulaktivitaeten-planer': 'schulapps',
     'freistellung-planer': 'schulapps',
     'lehrer-freistellung-planer': 'schulapps',
+    'foerderkurse-planer': 'schulapps',
+    'foerderkurse-setup': 'automationen',
     schulsprecherwahl: 'schulapps',
     'wahlfach-zuteilung': 'schulapps',
     'wahlfach-anmeldung': 'schulapps',
@@ -377,6 +384,7 @@ export const DASHBOARD_LEHRER_SCHUELER_APPS = [
     'schularbeiten-planer',
     'freistellung-planer',
     'lehrer-freistellung-planer',
+    'foerderkurse-planer',
     'schulaktivitaeten-planer',
     'projektwochen',
     'termine-hub',
@@ -416,6 +424,7 @@ export const DASHBOARD_PORTAL_SECTIONS_BY_VIEW = {
             toolIds: [
                 'lehrer-freistellung-planer',
                 'freistellung-planer',
+                'foerderkurse-planer',
                 'srdp-anmeldung',
                 'wahlfach-zuteilung'
             ]
@@ -465,6 +474,7 @@ export const DASHBOARD_PORTAL_SECTIONS_BY_VIEW = {
                 'termine-hub',
                 'schularbeiten-planer',
                 'freistellung-planer',
+                'foerderkurse-planer',
                 'srdp-anmeldung',
                 'wahlfach-anmeldung',
                 'technik-meldungen',
@@ -641,6 +651,8 @@ export const DASHBOARD_TOOL_LABELS = {
     'schulaktivitaeten-planer': 'Schulaktivitäten',
     'freistellung-planer': 'Freistellungen (Schüler)',
     'lehrer-freistellung-planer': 'Freistellungen Lehrkräfte',
+    'foerderkurse-planer': 'Förderkurse',
+    'foerderkurse-setup': 'Förderkurse Setup',
     schulsprecherwahl: 'Schulwahlen',
     'wahlfach-zuteilung': 'Wahlfach-Zuteilung',
     'wahlfach-anmeldung': 'Wahlfach anmelden',
@@ -703,6 +715,7 @@ export const DASHBOARD_QUICKSTART_BY_VIEW = {
         'termine-hub',
         'schularbeiten-planer',
         'freistellung-planer',
+        'foerderkurse-planer',
         'technik-meldungen',
         'srdp-anmeldung',
         'teams-antrag',
@@ -714,6 +727,7 @@ export const DASHBOARD_QUICKSTART_BY_VIEW = {
         'schulaktivitaeten-planer',
         'freistellung-planer',
         'lehrer-freistellung-planer',
+        'foerderkurse-planer',
         'srdp-anmeldung',
         'aufgaben',
         'technik-meldungen',
@@ -738,6 +752,8 @@ export const DASHBOARD_TOOL_LINKS = {
     'schularbeiten-planer': 'tools/schularbeiten-planer.html',
     'freistellung-planer': 'tools/freistellung-planer.html',
     'lehrer-freistellung-planer': 'tools/lehrer-freistellung-planer.html',
+    'foerderkurse-planer': 'tools/foerderkurse-planer.html',
+    'foerderkurse-setup': 'tools/foerderkurse-setup.html',
     'schulaktivitaeten-planer': 'tools/schulaktivitaeten-planer.html',
     'termine-hub': 'tools/termine-hub.html',
     aufgaben: 'tools/aufgaben.html',
@@ -772,6 +788,8 @@ export const DASHBOARD_TOOL_ICONS = {
     'schularbeiten-planer': 'bi-journal-check',
     'freistellung-planer': 'bi-calendar2-check',
     'lehrer-freistellung-planer': 'bi-briefcase',
+    'foerderkurse-planer': 'bi-mortarboard',
+    'foerderkurse-setup': 'bi-gear',
     'schulaktivitaeten-planer': 'bi-geo-alt',
     'termine-hub': 'bi-calendar-event',
     aufgaben: 'bi-check2-square',
@@ -807,6 +825,9 @@ export const DASHBOARD_TOOL_BLURBS = {
     'freistellung-planer': 'Freistellungen beantragen und Status verfolgen (Schüler/KV).',
     'lehrer-freistellung-planer':
         'Freistellungen für Lehrkräfte – Direktion genehmigt, Kalender und iCal.',
+    'foerderkurse-planer':
+        'Förderkurse / Trainingskurse beantragen, freigeben und Termine an alle senden.',
+    'foerderkurse-setup': 'Liste, Rechte und Power-Automate-Paket für Förderkurse.',
     'schulaktivitaeten-planer': 'Exkursionen und Schulaktivitäten beantragen und verfolgen.',
     'termine-hub':
         'Schul-, Lehrer- und Schülerkalender aus Outlook – rollenbasiert, Woche/Monat, anlegen und pflegen.',

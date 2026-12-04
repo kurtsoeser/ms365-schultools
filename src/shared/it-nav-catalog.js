@@ -123,6 +123,7 @@ export function itNavCatalog() {
                 tool('tools/sharepoint-liste-schulaktivitaeten.html', 'Schulaktivitäten Listen Setup', 'bi bi-list-ul'),
                 tool('tools/freistellung-setup.html', 'Freistellungen Setup', 'bi bi-person-check'),
                 tool('tools/lehrer-freistellung-setup.html', 'Lehrer-Freistellungen Setup', 'bi bi-briefcase'),
+                tool('tools/foerderkurse-setup.html', 'Förderkurse Setup', 'bi bi-mortarboard'),
                 tool('tools/elternsprechtag-bookings.html', 'Elternsprechtag Setup', 'bi bi-calendar2-heart'),
                 tool('tools/playbook-srdp.html', 'Maturaanmeldung Playbook', 'bi bi-list-check', true),
                 tool('tools/playbook-schulaktivitaeten.html', 'Playbook Schulaktivitäten', 'bi bi-list-check', true),

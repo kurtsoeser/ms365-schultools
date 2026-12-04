@@ -47,7 +47,7 @@ import {
     applyToolSiteUrlLocally,
     bootstrapSchoolSiteFromLicense
 } from '../../shared/tenant-school-site-bootstrap.js';
-import { startOfWeekMonday } from '../../shared/ms365-calendar-shell.js';
+import { startOfWeekMonday, resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 import {
     applyPlanerRoleFromEntra,
     isPlanerDemoRoleUiEnabled,
@@ -661,7 +661,7 @@ function alignCalendarToToday() {
     state.calYear = now.getFullYear();
     state.calMonth = now.getMonth() + 1;
     state.calWeekAnchor = startOfWeekMonday(now).toISOString();
-    state.calMode = state.calMode || 'month';
+    state.calMode = state.calMode || resolveCalMode(null, { fallback: 'month' });
 }
 
 async function refreshData() {

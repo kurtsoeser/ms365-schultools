@@ -67,6 +67,9 @@ describe('playbook-shell wave 1', () => {
         expect(blaupause).toContain('pb-step__actions');
         expect(blaupause).toContain('pb-pill--must');
         expect(blaupause).toContain('data-cp-check="profile"');
+        expect(blaupause).toContain('data-cp-check="consent"');
+        expect(blaupause).toContain('cpOrgConsentStart');
+        expect(blaupause).toContain('App für die ganze Schule freigeben');
         expect(blaupause).toContain('data-cp-check="sharepoint"');
         expect(blaupause).toContain('data-cp-check="source"');
         expect(blaupause).toContain('data-cp-check="import"');

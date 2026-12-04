@@ -5,6 +5,7 @@ import {
     buildPruefplanKurz,
     buildPruefplanDetail,
     isSeminarWahlfach,
+    normalizeSeminarForWahlfach,
     validateAnmeldungDraft,
     describeExamSlots,
     parseTeacherList,
@@ -43,6 +44,7 @@ import { abschlussarbeitenListTitleForYear } from '../src/tools/srdp-anmeldung/s
 import { renderAntragWizard } from '../src/tools/srdp-anmeldung/srdp-anmeldung-wizard-ui.js';
 import { renderAnmeldungDrawer } from '../src/tools/srdp-anmeldung/srdp-anmeldung-detail-ui.js';
 import { listTitleForYear, buildAnmeldungColumns, HAK_VARIANTS, PROFILE_IDS, getProfile } from '../src/tools/srdp-anmeldung/srdp-anmeldung-schema.js';
+import { filterFieldsForProfile } from '../src/tools/srdp-anmeldung/srdp-anmeldung-graph.js';
 
 describe('srdp-anmeldung-logic', () => {
     it('buildItemTitle', () => {
@@ -96,6 +98,34 @@ describe('srdp-anmeldung-logic', () => {
         expect(isSeminarWahlfach('Seminar')).toBe(true);
         expect(isSeminarWahlfach('Seminar DIGBIZ')).toBe(true);
         expect(isSeminarWahlfach('Recht')).toBe(false);
+        expect(normalizeSeminarForWahlfach('Recht', 'DIGBIZ')).toBe('');
+        expect(normalizeSeminarForWahlfach('Seminar DIGBIZ', 'DIGBIZ')).toBe('DIGBIZ');
+    });
+
+    it('filtert SharePoint-Felder nach Schulprofil', () => {
+        const hak = filterFieldsForProfile({
+            Title: 'Bauer, Lena',
+            TitelDiplomarbeit: 'Projekt',
+            HatABA: false,
+            TitelABA: 'VWA',
+            Variante: 'Variante 1'
+        }, 'hak');
+        expect(hak).toEqual({
+            Title: 'Bauer, Lena',
+            TitelDiplomarbeit: 'Projekt',
+            Variante: 'Variante 1'
+        });
+
+        const ahs = filterFieldsForProfile({
+            Title: 'Bauer, Lena',
+            TitelDiplomarbeit: 'Projekt',
+            HatABA: true,
+            TitelABA: 'VWA',
+            Variante: 'Variante 1'
+        }, 'ahs');
+        expect(ahs.HatABA).toBe(true);
+        expect(ahs.TitelABA).toBe('VWA');
+        expect(ahs).not.toHaveProperty('TitelDiplomarbeit');
     });
 
     it('isSrdpAnmeldeFensterOffen und findAnmeldungBySchuelerEmail', () => {
@@ -430,6 +460,7 @@ describe('Schülerklasse für die Anmeldung', () => {
         expect(step3).toContain('srdp-teacher-multi');
         expect(step3).toContain('zentral / schulisch');
         expect(step3).toMatch(/data-srdp-teacher-field="lehrerAM"/);
+        expect(step3).toMatch(/data-srdp-teacher-done="[^"]+"/);
         expect(step3).toContain('srdp-compact-select');
         expect(step3).toContain('Müller, Mag.');
     });

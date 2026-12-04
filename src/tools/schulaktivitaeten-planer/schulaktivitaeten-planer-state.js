@@ -13,6 +13,7 @@ import {
     resolveSchoolToolSiteUrl,
     patchSchoolToolSitesSetup
 } from '../../shared/school-tool-sites.js';
+import { resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 
 const ROLE_KEY = 'ms365-akt-planer-role-v1';
 const SITE_KEY = 'ms365-akt-planer-site-v1';
@@ -286,7 +287,7 @@ export function createInitialState() {
         calYear: new Date().getFullYear(),
         calMonth: new Date().getMonth() + 1,
         /** @type {'agenda'|'week'|'month'} */
-        calMode: 'month',
+        calMode: resolveCalMode(null, { fallback: 'month' }),
         /** Montag der angezeigten Woche */
         calWeekAnchor: (() => {
             const d = new Date();

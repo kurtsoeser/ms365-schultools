@@ -25,7 +25,11 @@ import {
     resolveLfrApproverEmail
 } from './lfr-permissions.js';
 import { matchTeacherByEmail, persistRole, resolveRole } from './lfr-state.js';
-import { MS365_DEMO_DIREKTOR_EMAIL } from '../../shared/demo-portal-teacher.js';
+import {
+    MS365_DEMO_DIREKTOR_EMAIL,
+    parseMs365DemoStudentAccount,
+    parseMs365DemoTeacherAccount
+} from '../../shared/demo-portal-teacher.js';
 
 /** @typedef {'direktion'|'lehrer'} LfrRole */
 
@@ -65,14 +69,59 @@ export function sortLfrRoles(roles) {
     return LFR_ROLE_ORDER.filter((r) => set.has(r));
 }
 
-function currentPortalIsSchulIt() {
+function readPortalPersonas() {
     try {
-        const p =
-            typeof window !== 'undefined' ? window.__ms365DashboardPersonasLast : null;
-        return !!(p && p.loggedIn && p.isIt);
+        return typeof window !== 'undefined' ? window.__ms365DashboardPersonasLast : null;
     } catch {
-        return false;
+        return null;
     }
+}
+
+function currentPortalIsSchulIt() {
+    const p = readPortalPersonas();
+    return !!(p && p.loggedIn && p.isIt);
+}
+
+/** Portal-Schüler ohne Lehrkraft/IT – nie Lehrer-Freistellung. */
+function currentPortalIsSchuelerOnly() {
+    const p = readPortalPersonas();
+    return !!(p && p.loggedIn && p.isSchueler && !p.isLehrer && !p.isIt);
+}
+
+/**
+ * Positives Lehrkraft-Signal für den weichen Default (ohne Entra-Gruppen).
+ * Ohne Signal: Zugang verweigern – sonst bekommen Schüler denselben Default.
+ * @param {string} accountEmail
+ * @param {ReturnType<typeof loadLfrPermissions>} perms
+ * @param {object} state
+ */
+export function hasLfrSoftLehrerSignal(accountEmail, perms, state) {
+    const em = String(accountEmail || '')
+        .trim()
+        .toLowerCase();
+    if (!em) return false;
+    if (parseMs365DemoTeacherAccount(em)) return true;
+    if (accountIsLfrLehrerAccess(em, perms)) return true;
+    const teachers =
+        (state && state.stammdaten && Array.isArray(state.stammdaten.teachers)
+            ? state.stammdaten.teachers
+            : []) || [];
+    if (matchTeacherByEmail(teachers, em)) return true;
+    const p = readPortalPersonas();
+    if (p && p.loggedIn && p.isLehrer) return true;
+    return false;
+}
+
+/**
+ * Explizit Schüler (Portal oder Demo-Konto) → kein Lehrer-Freistellungs-Zugang.
+ * @param {string} accountEmail
+ */
+export function isLfrSchuelerBlockedAccount(accountEmail) {
+    const em = String(accountEmail || '')
+        .trim()
+        .toLowerCase();
+    if (em && parseMs365DemoStudentAccount(em)) return true;
+    return currentPortalIsSchuelerOnly();
 }
 
 /**
@@ -292,6 +341,18 @@ export async function applyLfrRoleFromEntra(state, opts) {
         return;
     }
 
+    // Portal-Schüler / Demo-Schüler: Tool ist lehrer-only (Audience), nie Soft-Default.
+    if (isLfrSchuelerBlockedAccount(emEarly)) {
+        state.planerRoles = [];
+        state.planerRoleSources = { schueler: 'portal-schueler' };
+        state.planerAccessDenied = true;
+        state.role = 'lehrer';
+        state.roleHint =
+            'Lehrer-Freistellungen sind nur für Lehrkräfte. Bitte „Freistellungen (Schüler)“ nutzen.';
+        persistRole(state.role);
+        return;
+    }
+
     /** @type {LfrRole[]} */
     let roles = [];
     /** @type {Record<string, string>} */
@@ -385,8 +446,9 @@ export async function applyLfrRoleFromEntra(state, opts) {
     roles = sortLfrRoles(roles);
 
     if (!roles.length) {
-        // Ohne konfigurierte Gruppen: weicher Lehrer-Default (wie bisher)
-        if (!entra) {
+        // Ohne Entra: nur mit positivem Lehrkraft-Signal (Stammdaten / Demo-Lehrer / Portal).
+        // Früher: jeder Angemeldete wurde Lehrkraft – Schüler konnten Anträge stellen.
+        if (!entra && hasLfrSoftLehrerSignal(em, perms, state)) {
             roles = ['lehrer'];
             sources.lehrer = 'default';
             state.planerAccessDenied = false;
@@ -396,8 +458,9 @@ export async function applyLfrRoleFromEntra(state, opts) {
             state.planerRoleSources = sources;
             state.planerAccessDenied = true;
             state.role = 'lehrer';
-            state.roleHint =
-                'Keine Berechtigung für Lehrer-Freistellungen. IT: Entra-Gruppen im Setup zuordnen. Vorschau: ?demoRole=1';
+            state.roleHint = entra
+                ? 'Keine Berechtigung für Lehrer-Freistellungen. IT: Entra-Gruppen im Setup zuordnen. Vorschau: ?demoRole=1'
+                : 'Keine Berechtigung für Lehrer-Freistellungen. Nur Lehrkräfte (Stammdaten/Gruppe) – IT: Setup prüfen. Vorschau: ?demoRole=1';
             persistRole(state.role);
             return;
         }

@@ -360,6 +360,11 @@ export function isSeminarWahlfach(wahlfach) {
     return w === 'seminar' || w.indexOf('seminar') === 0;
 }
 
+export function normalizeSeminarForWahlfach(wahlfach, seminar) {
+    if (!isSeminarWahlfach(wahlfach)) return '';
+    return String(seminar == null ? '' : seminar).trim();
+}
+
 /**
  * Lehrer-Wert aus Draft (camelCase oder Alias).
  * @param {object} draft

@@ -581,6 +581,33 @@
     }
 }
 
+@media (max-width: 720px) {
+    .km-page .content,
+    .km-public-page .content {
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+
+    .km-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .km-public-card {
+        padding: 16px 14px 18px;
+        border-radius: 12px;
+    }
+
+    .km-form input,
+    .km-form select,
+    .km-form textarea,
+    .km-public-card input,
+    .km-public-card select,
+    .km-public-card textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+}
+
 /* Welle 3 quiet */
 .km-cards--quiet { gap: 10px; }
 .km-cards--quiet .km-card {

@@ -106,6 +106,7 @@ export function blaupauseCountsFromSettings(settings) {
     let explicitCheck = false;
     let profileVerified = false;
     let backupVerified = false;
+    let orgConsentVerified = false;
     let actionLog = Array.isArray(setup.actionLog) ? setup.actionLog : [];
     try {
         emailPattern =
@@ -124,6 +125,10 @@ export function blaupauseCountsFromSettings(settings) {
             String(localStorage.getItem('ms365-onboarding-profile-verified-v1') || '') === '1';
         backupVerified =
             String(localStorage.getItem('ms365-onboarding-backup-verified-v1') || '') === '1';
+        orgConsentVerified =
+            String(localStorage.getItem('ms365-onboarding-org-consent-verified-v1') || '') === '1' ||
+            (String(localStorage.getItem('ms365-org-consent-portal-v1') || '') === '1' &&
+                String(localStorage.getItem('ms365-org-consent-it-v1') || '') === '1');
         try {
             syncMeta = JSON.parse(localStorage.getItem('ms365-stammdaten-spo-sync-v1') || '{}') || {};
         } catch {
@@ -136,6 +141,7 @@ export function blaupauseCountsFromSettings(settings) {
         verifiedImport = false;
         verifiedLists = false;
         explicitCheck = false;
+        orgConsentVerified = false;
     }
     const matched = setup.matched && typeof setup.matched === 'object' ? setup.matched : {};
     const classGroupMap =
@@ -267,7 +273,8 @@ export function blaupauseCountsFromSettings(settings) {
         verifiedLists,
         explicitCheck,
         profileVerified,
-        backupVerified
+        backupVerified,
+        orgConsentVerified
     };
 }
 
@@ -308,6 +315,10 @@ export function evaluateBlaupauseReadyChecks(counts) {
         c.backupVerified === '1' ||
         (hasHttpUrl(c.itLibrarySiteUrl) && !!String(c.backupExportAt || '').trim());
 
+    const orgConsentOk =
+        c.orgConsentVerified === true ||
+        c.orgConsentVerified === '1';
+
     /** @type {Record<string, { status: string, message: string }>} */
     const map = {
         profile: hasSchool && hasDomain && hasYear
@@ -319,6 +330,16 @@ export function evaluateBlaupauseReadyChecks(counts) {
                       : !hasYear
                         ? 'Aktives Schuljahr setzen'
                         : 'Schulname oder Domain im Profil setzen'
+              },
+        consent: orgConsentOk
+            ? {
+                  status: 'ok',
+                  message: 'Portal- und IT-App für die Organisation freigegeben'
+              }
+            : {
+                  status: 'missing',
+                  message:
+                      'Als Global Admin einmal „App für die ganze Schule freigeben“ – sonst sehen Lehrkräfte Administratorgenehmigung'
               },
         sharepoint: toolSite && c.verifiedSharePoint
             ? {

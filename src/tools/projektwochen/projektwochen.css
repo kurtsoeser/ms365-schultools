@@ -469,6 +469,42 @@
     .pw-filters__row--main {
         grid-template-columns: 1fr;
     }
+
+    .pw-main {
+        padding: 14px 12px 28px;
+    }
+
+    .pw-form__row,
+    .pw-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .pw-form input,
+    .pw-form select,
+    .pw-form textarea,
+    .pw-page input:not([type='checkbox']):not([type='radio']),
+    .pw-page select,
+    .pw-page textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .pw-slot-matrix,
+    .pw-table-wrap,
+    .pw-assign-grid {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    .pw-slot-matrix::before {
+        content: 'Seitlich scrollen für die Slot-Matrix';
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 6px;
+    }
 }
 
 .pw-filters__label {
