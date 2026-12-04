@@ -5,12 +5,24 @@
       "id": "it",
       "label": "IT-Admin",
       "storageState": "it.json",
+      "expectedText": ["Stammdaten", "Schul-IT", "IT"],
+      "forbiddenText": [],
+      "reviewChecklist": [
+        "Ist sofort klar, dass diese Ansicht die Einrichtung und Verwaltung der Schule zeigt?",
+        "Sind Stammdaten, Berechtigungen und gefährliche Aktionen klar vom normalen Portal getrennt?"
+      ],
       "liveRoutes": ["/index.html", "/tenant.html"]
     },
     {
       "id": "direktion",
       "label": "Direktion",
       "storageState": "direktion.json",
+      "expectedText": ["Direktion", "Freigabe", "Alle Anträge"],
+      "forbiddenText": ["Schüler-Vorschau", "Keine Berechtigung"],
+      "reviewChecklist": [
+        "Sind offene Freigaben vor nichtfreigabebedürftigen Daten priorisiert?",
+        "Ist nachvollziehbar, wer eine Entscheidung treffen darf und wer sie erhält?"
+      ],
       "liveRoutes": [
         "/index.html",
         "/tools/freistellung-planer.html",
@@ -22,6 +34,12 @@
       "id": "verwaltung",
       "label": "Verwaltung",
       "storageState": "verwaltung.json",
+      "expectedText": ["Verwaltung", "Sekretariat"],
+      "forbiddenText": ["Schüler-Vorschau", "IT-Werkzeuge"],
+      "reviewChecklist": [
+        "Sind Betriebsaufgaben wie Elternbrief, Krankmeldung, Ausgaben und Termine schnell erreichbar?",
+        "Sind Schreib-/Freigaberechte eindeutig und versehentliche Fremddatenzugriffe ausgeschlossen?"
+      ],
       "liveRoutes": [
         "/index.html",
         "/tools/elternbrief.html",
@@ -34,6 +52,12 @@
       "id": "lehrer",
       "label": "Lehrkraft",
       "storageState": "lehrer.json",
+      "expectedText": ["Lehrkraft", "Meine Apps"],
+      "forbiddenText": ["IT-Werkzeuge", "Schul-Tools Setup", "Schüler-Vorschau"],
+      "reviewChecklist": [
+        "Kann eine Lehrkraft den wesentlichen Antrag in wenigen Schritten selbst erledigen?",
+        "Sind Status, nächste Aktion und Pflichtangaben verständlich?"
+      ],
       "liveRoutes": [
         "/index.html",
         "/tools/freistellung-planer.html",
@@ -45,6 +69,12 @@
       "id": "schueler",
       "label": "Schüler/in",
       "storageState": "schueler.json",
+      "expectedText": ["Schüler", "Meine"],
+      "forbiddenText": ["IT-Werkzeuge", "Schul-Tools Setup", "Freigabe"],
+      "reviewChecklist": [
+        "Kann die Person nur eigene Daten und eigene Anträge sehen?",
+        "Sind Fremdzugriffe, Admin-/Freigabefunktionen und verwirrende IT-Flächen unsichtbar?"
+      ],
       "liveRoutes": [
         "/index.html",
         "/tools/freistellung-planer.html",

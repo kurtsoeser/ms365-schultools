@@ -13,6 +13,30 @@ import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { SCREEN_PERSONAS } from './landing-screens-data.mjs';
+import { evaluateRolePresence, summarizeQuality } from './test-battery-quality.mjs';
+
+const manualVisualFindings = {
+  'it/dash-it': [
+    'Mobile-Befund: Der Schul-IT-Kontext ist oben sichtbar, aber Einrichtungsstatus und Neuigkeiten nehmen viel Platz ein.',
+    'Desktop-Befund: Die Startseite enthält viele parallele IT-Bereiche; die wichtigste nächste Aufgabe ist nicht priorisiert.'
+  ],
+  'it/stammdaten': [
+    'Desktop-Befund: Die Stammdaten-Seite bietet klare Tabs, aber der IT-Kontext und der Schreibmodus wirken weniger prominent als das Inhaltsraster.'
+  ],
+  'direktion/fr-direktion': [
+    'Desktop-Befund: Status, Dauer, Kategorie und KV sind in der Liste klar scannbar.',
+    'Mobile-Befund: Die Tabellenzeile wird gestapelt; Filter benötigen viel vertikalen Platz, die nächste Zeile bleibt gut lesbar.'
+  ],
+  'verwaltung/elternbrief': [
+    'Desktop/Mobile-Befund: „Nächster Schritt“ und „Neu anlegen“ priorisieren den Alltag klar.'
+  ],
+  'lehrer/dash-lehrer': [
+    'Desktop/Mobile-Befund: Der Lehrer-Portal-Einstieg ist übersichtlich, einzelne leere Statuskarten führen aber zu viel Platz ohne klare Handlungsaufforderung.'
+  ],
+  'schueler/fr-schueler': [
+    'Mobile-Befund: Eigener Antrag und Status sind klar getrennt; der leere Zustand bietet direkt „Antrag stellen“ und „Kalender“.'
+  ]
+};
 
 const ROOT = path.resolve(process.cwd());
 const DIST_ROOT = path.join(ROOT, 'dist');
@@ -62,7 +86,7 @@ async function waitForServer(origin) {
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`Vite Preview antwortet nicht auf ${ORIGIN}`);
+  throw new Error(`Server antwortet nicht auf ${origin}`);
 }
 
 function initScript() {
@@ -123,6 +147,66 @@ async function clearOverlays(page) {
       }
     });
   }).catch(() => {});
+}
+
+async function collectQuality(page) {
+  return page.evaluate(() => {
+    const visible = (element) => {
+      if (!(element instanceof HTMLElement)) return false;
+      const style = window.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.display !== 'none'
+        && style.visibility !== 'hidden'
+        && rect.width > 2
+        && rect.height > 2;
+    };
+
+    const text = String(document.body?.innerText || '').replace(/\s+/g, ' ').trim();
+    const headings = [...document.querySelectorAll('h1, h2')]
+      .filter(visible)
+      .map((element) => String(element.innerText || element.textContent || '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .slice(0, 8);
+    const navLabels = [...document.querySelectorAll('nav a, nav button, [role="navigation"] a, [role="navigation"] button')]
+      .filter(visible)
+      .map((element) => String(element.innerText || '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .slice(0, 30);
+    const primaryActions = [...document.querySelectorAll('button, a[href], [role="button"]')]
+      .filter((element) => {
+        if (!visible(element)) return false;
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 1.5) return false;
+        return style.cursor === 'pointer'
+          || element.matches('[class*="primary"], [class*="btn-primary"], [type="submit"]');
+      })
+      .map((element) => String(element.innerText || element.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .slice(0, 20);
+
+    return {
+      text,
+      textLength: text.length,
+      mainHeading: headings[0] || '',
+      headings,
+      navLabels: [...new Set(navLabels)],
+      visiblePrimaryActions: [...new Set(primaryActions)],
+      visiblePrimaryActionCount: [...new Set(primaryActions)].length,
+      loginRequired: /Anmeldung erforderlich|Mit Microsoft anmelden/i.test(text),
+      pageOverflow: document.documentElement.scrollWidth > window.innerWidth + 2
+    };
+  }).catch(() => ({
+    text: '',
+    textLength: 0,
+    mainHeading: '',
+    headings: [],
+    navLabels: [],
+    visiblePrimaryActions: [],
+    visiblePrimaryActionCount: 0,
+    loginRequired: false,
+    pageOverflow: false
+  }));
 }
 
 async function clickFirst(page, labels) {
@@ -230,12 +314,17 @@ async function prepareVisualPage(page, prepare) {
 async function runVisual(browser, origin = PREVIEW_ORIGIN) {
   const results = [];
   for (const persona of SCREEN_PERSONAS) {
+    const personaFixture = fixture.personas.find((entry) => entry.id === persona.id) || {
+      id: persona.id,
+      expectedText: [],
+      forbiddenText: []
+    };
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1
     });
     await context.addInitScript(initScript);
-    for (const shot of persona.screens) {
+    for (const [shotIndex, shot] of persona.screens.entries()) {
       const record = {
         mode: 'visual',
         persona: persona.id,
@@ -247,7 +336,10 @@ async function runVisual(browser, origin = PREVIEW_ORIGIN) {
         consoleErrors: [],
         httpErrors: [],
         warnings: [],
-        screenshots: []
+        screenshots: [],
+        observations: {},
+        findings: [],
+        reviewNeeded: true
       };
       const page = await context.newPage();
       attachDiagnostics(page, record, origin);
@@ -258,6 +350,52 @@ async function runVisual(browser, origin = PREVIEW_ORIGIN) {
         });
         await page.waitForTimeout(800);
         await prepareVisualPage(page, shot.prepare || 'basic');
+        const quality = await collectQuality(page);
+        const personaRootRoute =
+          /^\/(index|tenant)\.html/.test(shot.captureUrl);
+        const roleResult = personaRootRoute
+          ? evaluateRolePresence(personaFixture, quality.text)
+          : { expectedFound: [], expectedMissing: [], forbiddenFound: [] };
+        const qualityState = {
+          ...quality,
+          pageErrorCount: record.pageErrors.length,
+          httpErrorCount: record.httpErrors.length
+        };
+        record.observations = {
+          mainHeading: quality.mainHeading,
+          headings: quality.headings,
+          navLabels: quality.navLabels,
+          primaryActions: quality.visiblePrimaryActions,
+          loginRequired: quality.loginRequired,
+          pageOverflow: quality.pageOverflow,
+          roleResult
+        };
+        record.findings = summarizeQuality(qualityState, roleResult);
+        if (!record.findings.length) {
+          record.findings.push(
+            'Keine automatisierten Auffälligkeiten – Workflow, Verständlichkeit und Interaktion bleiben manuell zu prüfen.'
+          );
+        }
+        record.findings.push(
+          ...((personaFixture.reviewChecklist || []).map((item) => `Qualitätscheck: ${item}`))
+        );
+        const manualFindings =
+          manualVisualFindings[`${persona.id}/${shot.id}`]
+          || manualVisualFindings[shot.id]
+          || [];
+        record.findings.push(...manualFindings);
+        if (record.pageErrors.length || record.httpErrors.length) {
+          record.status = 'failed';
+        } else if (
+          quality.loginRequired
+          || quality.pageOverflow
+          || roleResult.forbiddenFound.length
+          || roleResult.expectedMissing.length
+        ) {
+          record.status = 'review';
+        } else {
+          record.status = 'review';
+        }
 
         const screenshotRel = path.join(
           persona.id,
@@ -271,6 +409,31 @@ async function runVisual(browser, origin = PREVIEW_ORIGIN) {
           fullPage: false
         });
         record.screenshots.push(screenshotRel);
+        if (shotIndex === 0) {
+          const mobilePage = await context.newPage();
+          await mobilePage.setViewportSize(fixture.viewports.mobile);
+          try {
+            await mobilePage.goto(`${origin}${shot.captureUrl}`, {
+              waitUntil: 'load',
+              timeout: 30000
+            });
+            await mobilePage.waitForTimeout(800);
+            await prepareVisualPage(mobilePage, shot.prepare || 'basic');
+            const mobileRel = path.join(
+              persona.id,
+              `${shot.id}-mobile.png`
+            ).replace(/\\/g, '/');
+            const mobilePath = path.join(OUT_ROOT, mobileRel);
+            await mobilePage.screenshot({
+              path: mobilePath,
+              type: 'png',
+              fullPage: false
+            });
+            record.screenshots.push(mobileRel);
+          } finally {
+            await mobilePage.close();
+          }
+        }
         const stat = await fsPromises.stat(screenshotPath);
         if (stat.size < 40 * 1024) {
           record.warnings.push(`Screenshot wirkt sehr klein (${Math.round(stat.size / 1024)} KB)`);
@@ -330,12 +493,15 @@ async function runLive(browser, origin = LIVE_ORIGIN) {
         id: `live-${persona.id}-${route.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}`,
         label: `${persona.label}: ${route}`,
         route,
-        status: 'passed',
+        status: 'review',
         pageErrors: [],
         consoleErrors: [],
         httpErrors: [],
         warnings: [],
-        screenshots: []
+        screenshots: [],
+        observations: {},
+        findings: [],
+        reviewNeeded: true
       };
       const page = await context.newPage();
       attachDiagnostics(page, record, origin);
@@ -343,20 +509,42 @@ async function runLive(browser, origin = LIVE_ORIGIN) {
         await page.goto(`${origin}${route}`, { waitUntil: 'load', timeout: 30000 });
         await page.waitForTimeout(1200);
         await clearOverlays(page);
-        const state = await page.evaluate(() => {
-          const text = String(document.body?.innerText || '');
-          return {
-            textLength: text.length,
-            loginRequired: /Anmeldung erforderlich|Mit Microsoft anmelden/i.test(text)
-          };
-        });
-        if (state.loginRequired) {
+        const quality = await collectQuality(page);
+        const personaRootRoute =
+          /^\/(index|tenant)\.html/.test(route);
+        const roleResult = personaRootRoute
+          ? evaluateRolePresence(persona, quality.text)
+          : { expectedFound: [], expectedMissing: [], forbiddenFound: [] };
+        record.observations = {
+          mainHeading: quality.mainHeading,
+          headings: quality.headings,
+          navLabels: quality.navLabels,
+          primaryActions: quality.visiblePrimaryActions,
+          loginRequired: quality.loginRequired,
+          pageOverflow: quality.pageOverflow,
+          roleResult
+        };
+        const qualityState = {
+          ...quality,
+          pageErrorCount: record.pageErrors.length,
+          httpErrorCount: record.httpErrors.length
+        };
+        record.findings = summarizeQuality(qualityState, roleResult);
+        if (!record.findings.length) {
+          record.findings.push(
+            'Live-Seite technisch erreichbar – Workflow, Berechtigung und Datenbereich bleiben manuell zu prüfen.'
+          );
+        }
+        record.findings.push(
+          ...((persona.reviewChecklist || []).map((item) => `Qualitätscheck: ${item}`))
+        );
+        if (quality.loginRequired) {
           record.status = 'failed';
           record.warnings.push('Die bestehende Playwright-Sitzung ist abgelaufen oder unzulässig.');
         }
-        if (state.textLength < 40) {
+        if (quality.textLength < 40) {
           record.status = 'failed';
-          record.warnings.push(`Sehr wenig sichtbaren Text (${state.textLength} Zeichen)`);
+          record.warnings.push(`Sehr wenig sichtbaren Text (${quality.textLength} Zeichen)`);
         }
         if (record.pageErrors.length || record.httpErrors.length) record.status = 'failed';
 
@@ -402,6 +590,7 @@ async function writeReport(results) {
           total: results.length,
           passed: results.filter((r) => r.status === 'passed').length,
           failed: results.filter((r) => r.status === 'failed').length,
+          review: results.filter((r) => r.status === 'review').length,
           skipped: results.filter((r) => r.status === 'skipped').length
         },
         results
@@ -415,6 +604,7 @@ async function writeReport(results) {
   const summary = {
     passed: results.filter((r) => r.status === 'passed').length,
     failed: results.filter((r) => r.status === 'failed').length,
+    review: results.filter((r) => r.status === 'review').length,
     skipped: results.filter((r) => r.status === 'skipped').length
   };
 
@@ -424,15 +614,33 @@ async function writeReport(results) {
       ...result.httpErrors.map((entry) => `HTTP: ${entry}`),
       ...result.warnings.map((entry) => `Hinweis: ${entry}`)
     ];
+    const findings = [
+      ...errors,
+      ...(result.findings || [])
+    ];
+    const observations = result.observations || {};
     const screenshot = result.screenshots[0];
+    const findingText = findings.length
+      ? `<ul>${findings.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('')}</ul>`
+      : 'Keine automatisierten Auffälligkeiten.';
+    const observationText = [
+      observations.mainHeading ? `Hauptüberschrift: ${observations.mainHeading}` : '',
+      observations.primaryActions?.length
+        ? `Hauptaktionen: ${observations.primaryActions.slice(0, 8).join(', ')}`
+        : '',
+      observations.navLabels?.length
+        ? `Sichtbare Navigation: ${observations.navLabels.slice(0, 12).join(', ')}`
+        : ''
+    ].filter(Boolean).join('<br>');
     return `
       <tr>
         <td><span class="status ${escapeHtml(result.status)}">${escapeHtml(result.status)}</span></td>
         <td>${escapeHtml(result.mode)}</td>
         <td>${escapeHtml(result.persona)}</td>
         <td><strong>${escapeHtml(result.label)}</strong><br><code>${escapeHtml(result.route)}</code></td>
-        <td>${errors.length ? escapeHtml(errors.join(' | ')) : '—'}</td>
-        <td>${screenshot ? `<a href="${escapeHtml(screenshot)}" target="_blank" rel="noreferrer">Screenshot</a>` : '—'}</td>
+        <td>${findingText}</td>
+        <td>${observationText || '—'}</td>
+        <td>${screenshot ? `<a href="${escapeHtml(screenshot)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(screenshot)}" alt="${escapeHtml(result.label)}" loading="lazy"></a>` : '—'}</td>
       </tr>`;
   }).join('');
 
@@ -447,16 +655,20 @@ async function writeReport(results) {
     body { margin: 0; background: #f5f7fa; color: #17212b; }
     main { max-width: 1280px; margin: 0 auto; padding: 24px; }
     h1 { margin: 0 0 8px; }
-    .summary { display: grid; grid-template-columns: repeat(3, minmax(120px, 180px)); gap: 12px; margin: 20px 0; }
+    .summary { display: grid; grid-template-columns: repeat(4, minmax(120px, 180px)); gap: 12px; margin: 20px 0; }
     .card { background: white; border: 1px solid #dfe5ec; border-radius: 12px; padding: 16px; }
     .card strong { display: block; font-size: 28px; }
-    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #dfe5ec; }
+    table { width: 100%; border-collapse: collapse; background: white; border: 1px solid #dfe5ec; table-layout: fixed; }
     th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #e8edf3; padding: 10px; }
     th { background: #edf3f7; }
+    td { overflow-wrap: anywhere; }
+    td ul { margin: 0; padding-left: 18px; }
+    img { display: block; width: 100%; max-width: 420px; border: 1px solid #dfe5ec; border-radius: 8px; background: white; }
     code { font-size: 12px; overflow-wrap: anywhere; }
     .status { display: inline-block; border-radius: 999px; padding: 3px 8px; font-weight: 700; }
     .status.passed { background: #dff5e8; color: #17653a; }
     .status.failed { background: #fde0e0; color: #9b2525; }
+    .status.review { background: #fff1c2; color: #805900; }
     .status.skipped { background: #edf0f4; color: #5e6875; }
   </style>
 </head>
@@ -467,10 +679,11 @@ async function writeReport(results) {
     <section class="summary">
       <div class="card"><span>Bestanden</span><strong>${summary.passed}</strong></div>
       <div class="card"><span>Fehlgeschlagen</span><strong>${summary.failed}</strong></div>
+      <div class="card"><span>Qualitätsprüfung</span><strong>${summary.review}</strong></div>
       <div class="card"><span>Übersprungen</span><strong>${summary.skipped}</strong></div>
     </section>
     <table>
-      <thead><tr><th>Status</th><th>Ebene</th><th>Persona</th><th>Prüfung</th><th>Details</th><th>Nachweis</th></tr></thead>
+      <thead><tr><th>Status</th><th>Ebene</th><th>Persona</th><th>Prüfung</th><th>Befunde</th><th>Beobachtungen</th><th>Nachweis</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </main>
@@ -478,6 +691,64 @@ async function writeReport(results) {
 </html>`;
 
   await fsPromises.writeFile(path.join(OUT_ROOT, 'index.html'), html, 'utf8');
+
+  const grouped = new Map();
+  for (const result of results) {
+    if (!grouped.has(result.persona)) grouped.set(result.persona, []);
+    grouped.get(result.persona).push(result);
+  }
+
+  const markdown = [
+    '# Multirollen-Qualitätsbericht',
+    '',
+    `Modus: ${MODE}`,
+    `Erstellt: ${new Date().toISOString()}`,
+    '',
+    '## Zusammenfassung',
+    '',
+    `- Bestanden: ${summary.passed}`,
+    `- Fehlgeschlagen: ${summary.failed}`,
+    `- Qualitätsprüfung offen: ${summary.review}`,
+    `- Übersprungen: ${summary.skipped}`,
+    '',
+    '## Personas',
+    ''
+  ];
+
+  for (const [persona, personaResults] of grouped) {
+    markdown.push(`### ${persona}`);
+    markdown.push('');
+    for (const result of personaResults) {
+      markdown.push(`#### ${result.label}`);
+      markdown.push('');
+      markdown.push(`- Status: **${result.status}**`);
+      markdown.push(`- Route: \`${result.route}\``);
+      const resultFindings = [
+        ...result.pageErrors.map((entry) => `JS: ${entry}`),
+        ...result.httpErrors.map((entry) => `HTTP: ${entry}`),
+        ...(result.findings || [])
+      ];
+      if (resultFindings.length) {
+        for (const finding of resultFindings) {
+          markdown.push(`- Befund: ${finding}`);
+        }
+      } else {
+        markdown.push('- Befund: Keine automatisierten Auffälligkeiten.');
+      }
+      if (result.screenshots.length) {
+        for (const screenshot of result.screenshots) {
+          markdown.push(`- Screenshot: [${path.basename(screenshot)}](./${screenshot})`);
+        }
+      }
+      markdown.push('');
+    }
+  }
+
+  await fsPromises.writeFile(
+    path.join(OUT_ROOT, 'report.md'),
+    markdown.join('\n'),
+    'utf8'
+  );
 }
 
 async function main() {

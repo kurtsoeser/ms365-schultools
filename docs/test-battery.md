@@ -3,8 +3,10 @@
 Die Testbatterie prüft die statische App in drei Ebenen:
 
 - `smoke`: alle gebauten HTML-Seiten laden ohne lokale HTTP-, JavaScript- oder CSP-Probleme
-- `visual`: Demo-Personas und Werkzeuge werden gerendert und per Screenshot protokolliert
+- `visual`: Demo-Personas werden gerendert, Hauptüberschrift/Navigations-/Aktionsstruktur gesammelt und als Qualitätsprüfung protokolliert
 - `live`: echte Playwright-Sitzungen aus `.auth/<persona>.json` werden gegen die Demo-Umgebung geprüft
+
+Screenshots sind nur Nachweise. Der Bericht enthält zusätzlich sichtbare Rollenhinweise, verbotene Rollenhinweise, Hauptüberschrift, Navigation, Hauptaktionen, Overflow, Login- und JavaScript-/HTTP-Befunde. Eine technische Prüfung allein darf nicht als qualitative UX-Freigabe interpretiert werden; solche Fälle erscheinen als `review`.
 
 ## Befehle
 
