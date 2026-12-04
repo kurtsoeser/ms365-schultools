@@ -1,7 +1,7 @@
 /* Portal-Leiste auf Werkzeugseiten: Gruppe bleibt sichtbar, Rückweg zur Übersicht. */
 
 body.portal-workspace-shell {
-    --workspace-nav-toggle-top: 64px;
+    --workspace-nav-toggle-top: auto;
     --workspace-nav-drawer-top: 56px;
 }
 
@@ -223,12 +223,26 @@ body.portal-workspace-shell .srdp-shell:not(.tool-shell-single) {
         grid-row: auto;
     }
 
-    body.portal-workspace-shell .portal-workspace-shell__rail {
+    /* Fallback ohne Drawer-JS: kompakter Stack. Mit .is-drawer: fixed Drawer, kein 42vh-Fußabdruck. */
+    body.portal-workspace-shell .portal-workspace-shell__rail:not(.is-drawer) {
         position: relative;
         top: 0;
         height: auto;
         max-height: 42vh;
         border-right: 0;
         border-bottom: 1px solid var(--border);
+    }
+
+    body.portal-workspace-shell .portal-workspace-shell__rail.is-drawer {
+        /* Fußabdruck im Grid vermeiden; Sheet-Layout steuert workspace-navigation-shell */
+        border-right: 0;
+        border-bottom: 0;
+    }
+
+    body.portal-workspace-shell > .container.page-card > :not(.header):not(.portal-workspace-shell__rail),
+    body.portal-workspace-shell > .container > :not(.header):not(.portal-workspace-shell__rail) {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
     }
 }

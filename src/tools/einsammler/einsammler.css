@@ -434,6 +434,36 @@
     }
 }
 
+@media (max-width: 720px) {
+    .ein-page .content,
+    .ein-public-page .content {
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+
+    .ein-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .ein-inline-actions button,
+    .ein-inline-actions select {
+        min-height: var(--touch-target-min, 44px);
+        padding: 8px 12px;
+    }
+
+    .ein-public-card {
+        padding: 16px 14px 18px;
+        border-radius: 12px;
+    }
+
+    .ein-form input,
+    .ein-form select,
+    .ein-form textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+}
+
 /* Public Elternseite */
 .ein-public-page .content {
     max-width: 640px;

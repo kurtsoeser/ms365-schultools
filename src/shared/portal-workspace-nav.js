@@ -273,13 +273,15 @@ export function resolvePortalLocation(tree, href) {
 }
 
 /**
- * Portal-Leiste: zuerst die aktive Ansicht, danach die andere.
- * So bekommt ein Schüler-Formular seine Leiste, auch wenn die Vorschau gerade „Lehrkraft“ ist.
+ * Portal-Leiste: zuerst die aktive Ansicht.
+ * Lehrkraft darf auf Schüler-Formulare fallen (Vorschau / gemischte Links).
+ * Schüler nie auf die Lehrkraft-Leiste – sonst erscheinen Lehrer-only-Apps
+ * (z. B. Freistellungen Lehrkräfte) in der Sidebar, sobald die URL geöffnet ist.
  * @param {'lehrer'|'schueler'|''} personaView
  * @returns {Array<'lehrer'|'schueler'>}
  */
 export function portalShellViewOrder(personaView) {
-    if (personaView === 'schueler') return ['schueler', 'lehrer'];
+    if (personaView === 'schueler') return ['schueler'];
     if (personaView === 'lehrer') return ['lehrer', 'schueler'];
     return ['lehrer', 'schueler'];
 }

@@ -10,7 +10,9 @@ import {
     refineLfrDirektionFromEntra,
     lfrAccountIsDirektion,
     enforceLfrDirektionRole,
-    applyLfrRoleFromEntra
+    applyLfrRoleFromEntra,
+    hasLfrSoftLehrerSignal,
+    isLfrSchuelerBlockedAccount
 } from '../src/tools/lehrer-freistellung-planer/lfr-entra-role.js';
 import {
     accountIsLfrDirektionAccess,
@@ -161,6 +163,94 @@ describe('lfr-entra-role policy', () => {
         expect(localStorage.getItem('ms365-lfr-planer-role-v1')).toBe('direktion');
         if (prev === undefined) delete globalThis.localStorage;
         else globalThis.localStorage = prev;
+    });
+
+    it('Demo-Schüler und Portal-Schüler bekommen keinen weichen Lehrer-Default', async () => {
+        const prev = globalThis.localStorage;
+        const prevWin = globalThis.window;
+        globalThis.localStorage = memoryStorage();
+        globalThis.window = {
+            __ms365DashboardPersonasLast: {
+                loggedIn: true,
+                isSchueler: true,
+                isLehrer: false,
+                isIt: false
+            }
+        };
+        expect(isLfrSchuelerBlockedAccount('schueler01.demo@ms365.schule')).toBe(true);
+        expect(hasLfrSoftLehrerSignal('schueler01.demo@ms365.schule', {}, { stammdaten: { teachers: [] } })).toBe(
+            false
+        );
+
+        const state = {
+            accountEmail: 'schueler01.demo@ms365.schule',
+            role: 'lehrer',
+            stammdaten: { teachers: [] }
+        };
+        await applyLfrRoleFromEntra(state, { preferShellDefault: true });
+        expect(state.planerAccessDenied).toBe(true);
+        expect(state.planerRoles).toEqual([]);
+        expect(state.roleHint).toMatch(/nur für Lehrkräfte/i);
+
+        if (prev === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = prev;
+        if (prevWin === undefined) delete globalThis.window;
+        else globalThis.window = prevWin;
+    });
+
+    it('Demo-Lehrer behält weichen Default ohne Entra-Gruppen', async () => {
+        const prev = globalThis.localStorage;
+        const prevWin = globalThis.window;
+        globalThis.localStorage = memoryStorage();
+        globalThis.window = {
+            __ms365DashboardPersonasLast: {
+                loggedIn: true,
+                isSchueler: false,
+                isLehrer: true,
+                isIt: false
+            }
+        };
+        const state = {
+            accountEmail: 'lehrer01.demo@ms365.schule',
+            role: 'lehrer',
+            stammdaten: { teachers: [] }
+        };
+        await applyLfrRoleFromEntra(state, { preferShellDefault: true });
+        expect(state.planerAccessDenied).toBe(false);
+        expect(state.planerRoles).toContain('lehrer');
+        expect(hasLfrSoftLehrerSignal('lehrer01.demo@ms365.schule', {}, state)).toBe(true);
+
+        if (prev === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = prev;
+        if (prevWin === undefined) delete globalThis.window;
+        else globalThis.window = prevWin;
+    });
+
+    it('Unbekanntes Konto ohne Lehrkraft-Signal wird ohne Entra abgelehnt', async () => {
+        const prev = globalThis.localStorage;
+        const prevWin = globalThis.window;
+        globalThis.localStorage = memoryStorage();
+        globalThis.window = {
+            __ms365DashboardPersonasLast: {
+                loggedIn: true,
+                isSchueler: false,
+                isLehrer: false,
+                isIt: false
+            }
+        };
+        const state = {
+            accountEmail: 'gast@schule.at',
+            role: 'lehrer',
+            stammdaten: { teachers: [] }
+        };
+        await applyLfrRoleFromEntra(state, { preferShellDefault: true });
+        expect(state.planerAccessDenied).toBe(true);
+        expect(state.planerRoles).toEqual([]);
+
+        if (prev === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = prev;
+        if (prevWin === undefined) delete globalThis.window;
+        else globalThis.window = prevWin;
     });
 
     it('accountIsLfrDirektionAccess ignoriert Schüler-FR-Genehmiger-Fallback', () => {

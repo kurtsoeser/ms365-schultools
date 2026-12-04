@@ -71,6 +71,9 @@ describe('playbook-ready', () => {
             removeItem: (key) => memory.delete(key)
         };
         localStorage.removeItem('ms365-onboarding-profile-verified-v1');
+        localStorage.removeItem('ms365-onboarding-org-consent-verified-v1');
+        localStorage.removeItem('ms365-org-consent-portal-v1');
+        localStorage.removeItem('ms365-org-consent-it-v1');
         localStorage.removeItem('ms365-onboarding-sharepoint-verified-v1');
         localStorage.removeItem('ms365-onboarding-source-v1');
         localStorage.removeItem('ms365-onboarding-import-verified-v1');
@@ -81,6 +84,7 @@ describe('playbook-ready', () => {
             blaupauseCountsFromSettings({ schoolName: '', domain: '', classes: [] })
         );
         expect(missing.profile.status).toBe('missing');
+        expect(missing.consent.status).toBe('missing');
         expect(missing.sharepoint.status).toBe('missing');
         expect(missing.source.status).toBe('missing');
         expect(missing.import.status).toBe('missing');
@@ -88,6 +92,9 @@ describe('playbook-ready', () => {
         expect(missing.finish.status).toBe('missing');
 
         localStorage.setItem('ms365-onboarding-profile-verified-v1', '1');
+        localStorage.setItem('ms365-onboarding-org-consent-verified-v1', '1');
+        localStorage.setItem('ms365-org-consent-portal-v1', '1');
+        localStorage.setItem('ms365-org-consent-it-v1', '1');
         localStorage.setItem('ms365-onboarding-sharepoint-verified-v1', '1');
         localStorage.setItem('ms365-onboarding-source-v1', 'webuntis');
         localStorage.setItem('ms365-onboarding-import-verified-v1', '1');
@@ -109,6 +116,7 @@ describe('playbook-ready', () => {
             })
         );
         expect(ok.profile.status).toBe('ok');
+        expect(ok.consent.status).toBe('ok');
         expect(ok.sharepoint.status).toBe('ok');
         expect(ok.finish.status).toBe('ok');
     });

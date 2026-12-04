@@ -1901,6 +1901,38 @@ label.btn.sa-import-btn {
     }
 }
 
+@media (max-width: 720px) {
+    .sa-main {
+        padding: 14px 12px 28px;
+    }
+
+    .sa-form input,
+    .sa-form select,
+    .sa-form textarea,
+    .sa-page input:not([type='checkbox']):not([type='radio']),
+    .sa-page select,
+    .sa-page textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .sa-filters,
+    .sa-listbar,
+    .sa-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .sa-dl--detail {
+        grid-template-columns: 1fr;
+    }
+
+    .sa-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
 @media print {
     .header,
     .sa-nav,

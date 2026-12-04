@@ -92,6 +92,22 @@
     }
   }
 
+  // Admin-Consent (v2.0/adminconsent) kommt als Query zurück – vor MSAL prüfen.
+  try {
+    var consentMod = await import('../shared/org-admin-consent.js');
+    var consentResult = consentMod.bootOrgAdminConsentReturn({
+      search: window.location.search,
+      assignUrl: function (url) {
+        window.location.replace(url);
+      }
+    });
+    if (consentResult && consentResult.handled) {
+      return;
+    }
+  } catch (consentErr) {
+    /* normaler Login-Flow bleibt */
+  }
+
   await tryHandleMsalRedirect();
 
   // Seite, die diese Anmeldung gestartet hat. Nicht die ältere Session-URL

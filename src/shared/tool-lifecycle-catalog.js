@@ -36,6 +36,8 @@ export const TOOL_LIFECYCLE_OVERRIDES = {
     // Pflege – IT-Setup und Listen, weiter nutzen
     'freistellung-setup': 'pflege',
     'lehrer-freistellung-setup': 'pflege',
+    'foerderkurse-planer': 'pflege',
+    'foerderkurse-setup': 'pflege',
     'schulaktivitaeten-setup': 'pflege',
     'sharepoint-liste-schularbeiten': 'pflege',
     'sharepoint-liste-schulaktivitaeten': 'pflege',

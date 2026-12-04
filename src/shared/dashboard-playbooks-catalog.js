@@ -40,13 +40,14 @@ export const DASHBOARD_PLAYBOOKS = [
         storageKey: 'ms365-playbook-daten-import-verknuepfen-v3',
         stepIds: [
             'profile',
+            'consent',
             'sharepoint',
             'source',
             'import',
             'check',
             'finish'
         ],
-        blurb: 'Geführter Einstieg für neue Schulen: Profil, SharePoint-Seite, Datenquelle, Import, Gruppenprüfung und Sicherung.',
+        blurb: 'Geführter Einstieg für neue Schulen: Profil, App-Freigabe, SharePoint-Seite, Datenquelle, Import, Gruppenprüfung und Sicherung.',
         detail: 'Einrichtung & Stammdaten'
     },
     {

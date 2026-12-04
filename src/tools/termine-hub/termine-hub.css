@@ -518,3 +518,25 @@ html[data-theme="dark"] .th-errors {
     color: var(--heading);
     border-color: var(--border);
 }
+
+@media (max-width: 720px) {
+    .th-link-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .th-link-card {
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .th-toolbar,
+    .th-filters,
+    .th-source-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .th-toolbar .btn,
+    .th-source-pill {
+        min-height: var(--touch-target-min, 44px);
+    }
+}

@@ -168,3 +168,25 @@
         flex-wrap: wrap;
     }
 }
+
+@media (max-width: 720px) {
+    .ag-main {
+        padding: 14px 12px 24px;
+    }
+
+    .ag-form__row,
+    .ag-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .ag-form input,
+    .ag-form select,
+    .ag-form textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .ag-cards {
+        grid-template-columns: 1fr;
+    }
+}

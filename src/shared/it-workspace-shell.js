@@ -260,6 +260,83 @@ function hideItMainSkeleton() {
     if (sk) sk.hidden = true;
 }
 
+function setItFrameLoading(frame, loading) {
+    if (!frame) return;
+    try {
+        if (loading) frame.classList.add('is-loading');
+        else frame.classList.remove('is-loading');
+    } catch {
+        try {
+            frame.setAttribute(
+                'class',
+                loading
+                    ? 'it-workspace-shell__frame is-loading'
+                    : 'it-workspace-shell__frame'
+            );
+        } catch {
+            /* ignore */
+        }
+    }
+}
+
+function settleItFrameLoading(frame) {
+    if (!frame) return;
+    let attempts = 0;
+    let settled = false;
+
+    const finish = () => {
+        if (settled) return;
+        settled = true;
+        setItFrameLoading(frame, false);
+        hideItMainSkeleton();
+        try {
+            quietEmbedDocument(frame.contentDocument);
+            const inner = frame.contentWindow && frame.contentWindow.location;
+            const next = inner ? inner.pathname + inner.search + inner.hash : '';
+            const here = location.pathname + location.search + location.hash;
+            if (next && next !== here) {
+                history.pushState({ ms365ItFrame: true, href: next }, '', next);
+            }
+            syncRailToWorkspaceHref(next || here);
+        } catch {
+            /* ignore */
+        }
+    };
+
+    const inspect = () => {
+        if (settled) return;
+        try {
+            const doc = frame.contentDocument;
+            if (doc && doc.readyState === 'complete') {
+                const ready =
+                    doc.documentElement &&
+                    doc.documentElement.hasAttribute &&
+                    doc.documentElement.hasAttribute('data-ms365-app-chrome-ready');
+                if (ready || attempts >= 8) {
+                    finish();
+                    return;
+                }
+            }
+        } catch {
+            /* cross-origin oder vorübergehend nicht erreichbar */
+        }
+        attempts += 1;
+        if (attempts < 30) setTimeout(inspect, 100);
+        else finish();
+    };
+
+    inspect();
+    setTimeout(finish, 2500);
+}
+
+function ensureItWorkspaceFrameLoadListener(frame) {
+    if (!frame || frame.__ms365ItFrameLoadBound) return;
+    frame.__ms365ItFrameLoadBound = true;
+    frame.addEventListener('load', function () {
+        settleItFrameLoading(frame);
+    });
+}
+
 /**
  * Stammdaten schon im iframe: nur Tab/Hash umschalten – kein Reload, kein Skeleton.
  * @param {HTMLIFrameElement} frame
@@ -499,22 +576,8 @@ export function trySoftItWorkspaceFrameNavigate(targetHref) {
             frame.title = 'IT-Werkzeug';
             frame.setAttribute('aria-label', 'IT-Werkzeug');
             main.appendChild(frame);
-            frame.addEventListener('load', function () {
-                hideItMainSkeleton();
-                try {
-                    quietEmbedDocument(frame.contentDocument);
-                    const inner = frame.contentWindow && frame.contentWindow.location;
-                    const next = inner ? inner.pathname + inner.search + inner.hash : '';
-                    const here = location.pathname + location.search + location.hash;
-                    if (next && next !== here) {
-                        history.pushState({ ms365ItFrame: true, href: next }, '', next);
-                    }
-                    syncRailToWorkspaceHref(next || here);
-                } catch {
-                    /* ignore */
-                }
-            });
         }
+        ensureItWorkspaceFrameLoadListener(frame);
 
         const nextUrl = abs.pathname + abs.search + abs.hash;
         history.pushState({ ms365ItFrame: true, href: nextUrl }, '', nextUrl);
@@ -522,14 +585,17 @@ export function trySoftItWorkspaceFrameNavigate(targetHref) {
 
         /* Stammdaten: Hash/Tab im bestehenden Frame – sonst hängt Skeleton ohne load */
         if (tryActivateTenantTabInExistingFrame(frame, abs)) {
+            setItFrameLoading(frame, false);
             hideItMainSkeleton();
             return true;
         }
 
         if (itWorkspaceFrameNeedsSrc(frame, abs)) {
             showItMainSkeleton();
+            setItFrameLoading(frame, true);
             frame.src = abs.href;
         } else {
+            setItFrameLoading(frame, false);
             hideItMainSkeleton();
             try {
                 quietEmbedDocument(frame.contentDocument);
@@ -562,18 +628,13 @@ function wireItWorkspaceFramePopstate() {
             return;
         }
         if (tryActivateTenantTabInExistingFrame(frame, abs)) {
+            setItFrameLoading(frame, false);
             hideItMainSkeleton();
             return;
         }
+        ensureItWorkspaceFrameLoadListener(frame);
         showItMainSkeleton();
-        frame.onload = function () {
-            hideItMainSkeleton();
-            try {
-                quietEmbedDocument(frame.contentDocument);
-            } catch {
-                /* ignore */
-            }
-        };
+        setItFrameLoading(frame, true);
         frame.src = abs.href;
     });
 }

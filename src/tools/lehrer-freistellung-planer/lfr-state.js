@@ -10,6 +10,7 @@ import {
 } from './lfr-permissions.js';
 import { resolveSchoolToolSiteUrl } from '../../shared/school-tool-sites.js';
 import { loadEffectiveTeachersForPersona } from '../../shared/live-school-stammdaten-cache.js';
+import { resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 
 const ROLE_KEY = 'ms365-lfr-planer-role-v1';
 const SITE_KEY = 'ms365-lfr-planer-site-v1';
@@ -123,7 +124,7 @@ export function createInitialState() {
         detailId: null,
         calYear: now.getFullYear(),
         calMonth: now.getMonth() + 1,
-        calMode: 'month',
+        calMode: resolveCalMode(null, { fallback: 'month' }),
         calWeekAnchor: now.toISOString(),
         ctx: null,
         localDemoOnly: false,

@@ -359,3 +359,31 @@
         grid-template-columns: 1fr;
     }
 }
+
+@media (max-width: 720px) {
+    .ag-main {
+        padding: 14px 12px 24px;
+    }
+
+    .ag-form input,
+    .ag-form select,
+    .ag-form textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .ag-cards {
+        grid-template-columns: 1fr;
+    }
+
+    /* Raumplan (teilt ausgaben.css): Gitter horizontal scrollen, Liste vor Matrix */
+    .rp-grid,
+    .rp-matrix,
+    .ag-raum-grid,
+    [data-rp-grid],
+    .ag-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+}

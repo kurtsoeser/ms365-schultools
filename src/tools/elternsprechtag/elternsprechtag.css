@@ -205,3 +205,28 @@
         justify-self: start;
     }
 }
+
+@media (max-width: 720px) {
+    .est-slot {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .est-action .btn,
+    .est-slot__links a,
+    .est-slot__links .btn {
+        min-height: var(--touch-target-min, 44px);
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .est-form__row,
+    .est-form-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .est-table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}

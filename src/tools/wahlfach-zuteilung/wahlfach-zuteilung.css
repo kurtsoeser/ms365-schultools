@@ -674,3 +674,42 @@ body.app-shell-chrome .wz-shell.wz-shell--form {
         grid-template-columns: 1fr;
     }
 }
+
+@media (max-width: 720px) {
+    .wz-main {
+        padding: 14px 12px 40px;
+    }
+
+    .wz-form__row,
+    .wz-form-grid,
+    .wz-admin-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .wz-student__grid input,
+    .wz-student__grid select,
+    .wz-form input,
+    .wz-form select,
+    .wz-form textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .wz-matrix-wrap,
+    .wz-table-wrap,
+    .wz-assign-matrix {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    .wz-matrix-wrap::before,
+    .wz-assign-matrix::before {
+        content: 'Seitlich scrollen für die volle Zuteilung';
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 6px;
+    }
+}

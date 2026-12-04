@@ -78,7 +78,7 @@ import {
 } from './srdp-abschlussarbeiten-graph.js';
 import { hydrateStammdatenFromLiveSite } from '../../shared/school-stammdaten-spo-lists.js';
 import { announcePlannerState } from '../../shared/app-role-chrome.js';
-import { toIsoDateOnly, startOfWeekMonday } from '../../shared/ms365-calendar-shell.js';
+import { toIsoDateOnly, startOfWeekMonday, resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 import {
     isToolAccessDeniedError,
     toolRemoteSoftError
@@ -464,7 +464,7 @@ function focusCalendarOnExams() {
     state.calYear = parts[0];
     state.calMonth = parts[1];
     state.calWeekAnchor = iso;
-    state.calMode = 'month';
+    state.calMode = resolveCalMode(state.calMode, { fallback: 'month' });
 }
 
 function alignCalendarToToday() {
@@ -473,7 +473,7 @@ function alignCalendarToToday() {
     const d = new Date();
     state.calYear = d.getFullYear();
     state.calMonth = d.getMonth() + 1;
-    state.calMode = 'month';
+    state.calMode = resolveCalMode(state.calMode, { fallback: 'month' });
 }
 
 /**

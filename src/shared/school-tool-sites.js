@@ -3,7 +3,7 @@
  * Auflösung: Tool-localStorage (Override) → setup.planerSiteUrls[kind] → planerDefaultSiteUrl → Intranet.
  */
 
-/** @typedef {'schularbeiten'|'projektwochen'|'freistellung'|'lehrerFreistellung'|'aktivitaeten'|'wahlfach'|'srdp'|'krankmeldung'|'einsammler'|'elternbrief'|'technik'|'aufgaben'|'ausgaben'|'raumplan'|'kollegium'|'teamsAntrag'|'stammdatenPortal'} SchoolToolSiteKind */
+/** @typedef {'schularbeiten'|'projektwochen'|'freistellung'|'lehrerFreistellung'|'aktivitaeten'|'foerderkurse'|'wahlfach'|'srdp'|'krankmeldung'|'einsammler'|'elternbrief'|'technik'|'aufgaben'|'ausgaben'|'raumplan'|'kollegium'|'teamsAntrag'|'stammdatenPortal'} SchoolToolSiteKind */
 
 /** @type {Record<SchoolToolSiteKind, string>} */
 export const SCHOOL_TOOL_SITE_KEYS = {
@@ -12,6 +12,7 @@ export const SCHOOL_TOOL_SITE_KEYS = {
     freistellung: 'ms365-freistellung-planer-site-v1',
     lehrerFreistellung: 'ms365-lfr-planer-site-v1',
     aktivitaeten: 'ms365-akt-planer-site-v1',
+    foerderkurse: 'ms365-fk-planer-site-v1',
     wahlfach: '', // in ms365-wahlfach-zuteilung-settings-v1.siteUrl
     srdp: 'ms365-srdp-planer-site-v1',
     krankmeldung: '', // in ms365-krankmeldung-sp-settings-v1.siteUrl
@@ -33,6 +34,7 @@ export const SCHOOL_TOOL_SITE_KINDS = [
     { id: 'freistellung', label: 'Freistellungen Schüler' },
     { id: 'lehrerFreistellung', label: 'Freistellungen Lehrkräfte' },
     { id: 'aktivitaeten', label: 'Schulaktivitäten' },
+    { id: 'foerderkurse', label: 'Förderkurse' },
     { id: 'wahlfach', label: 'Wahlfach-Zuteilung' },
     { id: 'srdp', label: 'sRDP-Anmeldung' },
     { id: 'krankmeldung', label: 'Krankmeldung' },

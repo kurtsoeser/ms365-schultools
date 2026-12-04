@@ -157,6 +157,38 @@
     }
 }
 
+@media (max-width: 720px) {
+    .lfr-page .lfr-antrag__grid,
+    .lfr-page .lfr-antrag__grid--dates,
+    .lfr-page .lfr-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lfr-page .lfr-antrag-panel,
+    .lfr-page .lfr-antrag__grid,
+    .lfr-page .lfr-antrag__grid--dates {
+        max-width: none;
+        width: 100%;
+    }
+
+    .lfr-page input,
+    .lfr-page select,
+    .lfr-page textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .lfr-page .fr-filters,
+    .lfr-page .lfr-filters {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .lfr-page .fr-drawer {
+        width: 100%;
+    }
+}
+
 .lfr-page .fr-cal-layout {
     display: flex;
     flex-direction: column;

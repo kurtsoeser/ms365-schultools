@@ -1887,4 +1887,31 @@ html[data-theme='dark'] .fr-badge--warn {
     .fr-drawer {
         width: 100%;
     }
+
+    .fr-shell--student .fr-main,
+    .fr-page .content {
+        padding-left: max(8px, env(safe-area-inset-left, 0px));
+        padding-right: max(8px, env(safe-area-inset-right, 0px));
+    }
+
+    .fr-form-grid,
+    .fr-form__row {
+        grid-template-columns: 1fr !important;
+    }
+
+    .fr-form input,
+    .fr-form select,
+    .fr-form textarea,
+    .fr-shell--student input,
+    .fr-shell--student select,
+    .fr-shell--student textarea {
+        font-size: 16px;
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .fr-filters,
+    .fr-filter-bar {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
 }

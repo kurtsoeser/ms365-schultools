@@ -23,6 +23,7 @@ import {
 } from './freistellung-planer-class-context.js';
 import { loadEffectivePermissionsConfig } from './freistellung-planer-permissions.js';
 import { resolveSchoolToolSiteUrl } from '../../shared/school-tool-sites.js';
+import { resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 
 export { filterFreistellungen as filterItems };
 
@@ -267,7 +268,7 @@ export function createInitialState() {
         calYear: now.getFullYear(),
         calMonth: now.getMonth() + 1,
         /** @type {'agenda'|'week'|'month'} */
-        calMode: 'month',
+        calMode: resolveCalMode(null, { fallback: 'month' }),
         calWeekAnchor: weekAnchor,
         /** Aus SharePoint-Liste „Freistellungen“, Spalte Klasse (Choice). */
         klasseColumnChoices: []

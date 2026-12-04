@@ -237,12 +237,24 @@ body.it-workspace-shell a[data-it-workspace-hidden-back='1'] {
         grid-template-columns: 1fr;
     }
 
-    body.it-workspace-shell .it-workspace-shell__rail {
+    body.it-workspace-shell .it-workspace-shell__rail:not(.is-drawer) {
         position: relative;
         height: auto;
         max-height: 42vh;
         border-right: 0;
         border-bottom: 1px solid var(--border);
+    }
+
+    body.it-workspace-shell .it-workspace-shell__rail.is-drawer {
+        border-right: 0;
+        border-bottom: 0;
+    }
+
+    body.it-workspace-shell #itWorkspaceMain,
+    body.it-workspace-shell .it-workspace-shell__main {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
     }
 }
 
@@ -266,6 +278,10 @@ body.it-workspace-shell .it-workspace-shell__frame {
     height: 100%;
     border: 0;
     background: var(--paper);
+}
+
+body.it-workspace-shell .it-workspace-shell__frame.is-loading {
+    visibility: hidden !important;
 }
 
 body.it-workspace-shell .it-main-skel {

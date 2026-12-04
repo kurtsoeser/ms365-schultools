@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <script src="../src/shared/theme-boot.js?v=5"></script>
+    <meta charset="UTF-8">
+    <script src="../access-config.js"></script>
+    <script src="../src/shared/pin-gate.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="ms365-graph-client-id" content="e1d877c3-004c-4040-8c3b-81a59e0c7050">
+    <meta name="ms365-graph-it-client-id" content="a1f27f94-78c2-4503-9603-192c86924842">
+    <title>MS365-Schul-Tools – Förderkurse Setup</title>
+    <link rel="stylesheet" href="../app.css?v=14">
+    <link rel="stylesheet" href="../src/shared/tool-modern.css">
+    <link rel="stylesheet" href="../src/shared/it-setup-shell.css">
+    <link rel="stylesheet" href="../src/shared/planner-entra-perms.css">
+    <link rel="stylesheet" href="../src/tools/power-automate/freistellung-setup.css">
+    <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
+</head>
+<body>
+    <div class="container page-card tm-page">
+        <div class="header">
+            <h1>MS365-Schul-Tools</h1>
+            <div class="header-tool-indicator" aria-label="Aktuelles Werkzeug">
+                <span class="header-tool-indicator__label">Werkzeug:</span>
+                <span class="header-tool-indicator__name"><i class="bi bi-mortarboard"></i>Förderkurse Setup</span>
+            </div>
+            <p>Vier Schritte: Konten → Gruppen &amp; Rechte → Listen → Flow-Paket.</p>
+            <p class="header-help-row"><a href="../hilfe.html" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
+            <div id="ms365AuthWidget" class="header-auth-slot" style="margin:10px 0 4px;"></div>
+            <div class="toolbar">
+                <a class="btn" href="../index.html" style="text-decoration:none;display:inline-block;"><i class="bi bi-arrow-left"></i>Dashboard</a>
+                <a class="btn" href="foerderkurse-planer.html" data-ms365-open-portal-app="1" style="text-decoration:none;display:inline-block;"><i class="bi bi-mortarboard"></i>Zur Anwendung</a>
+                <a class="btn" href="pa-erst-setup.html"><i class="bi bi-signpost-2"></i>Erst-Setup</a>
+                <a class="btn" href="https://make.powerautomate.com/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>Power Automate</a>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="tm-hero__actions it-setup-status" style="margin:0 0 14px;" aria-label="Status">
+                <span class="tm-perm"><i class="bi bi-signpost-2"></i><span id="fkPhaseHint">Schritt 1 von 4: Konten</span></span>
+                <span class="tm-perm"><i class="bi bi-shield-check"></i>Schreibrechte + AllSites.FullControl für Rechte</span>
+            </div>
+
+            <section class="tm-glance tm-glance--compact it-setup-glance it-setup-glance--nav it-setup-glance--cols-4" id="fkSetupGlance" role="tablist" aria-label="Setup-Schritte">
+                <button type="button" role="tab" class="tm-glance__card is-active" data-fk-setup-step="1" aria-selected="true" aria-controls="fkSetupStep1">
+                    <i class="bi bi-envelope-check" aria-hidden="true"></i>
+                    <span class="tm-glance__label">1 · Konten</span>
+                    <span class="tm-glance__value" data-it-setup-glance-value>Offen</span>
+                </button>
+                <button type="button" role="tab" class="tm-glance__card" data-fk-setup-step="2" aria-selected="false" aria-controls="fkSetupStep2">
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                    <span class="tm-glance__label">2 · Rechte</span>
+                    <span class="tm-glance__value" data-it-setup-glance-value>Offen</span>
+                </button>
+                <button type="button" role="tab" class="tm-glance__card" data-fk-setup-step="3" aria-selected="false" aria-controls="fkSetupStep3">
+                    <i class="bi bi-list-ul" aria-hidden="true"></i>
+                    <span class="tm-glance__label">3 · Listen</span>
+                    <span class="tm-glance__value" data-it-setup-glance-value>Offen</span>
+                </button>
+                <button type="button" role="tab" class="tm-glance__card" data-fk-setup-step="4" aria-selected="false" aria-controls="fkSetupStep4">
+                    <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+                    <span class="tm-glance__label">4 · Flow</span>
+                    <span class="tm-glance__value" data-it-setup-glance-value>Offen</span>
+                </button>
+            </section>
+
+            <section class="tm-wizard" aria-label="Förderkurse einrichten">
+                <div class="tm-wizard__body">
+                    <div id="fkSetupStep1" class="tm-wizard__pane" role="tabpanel">
+                        <h3 class="tm-wizard__pane-title">Konten &amp; Genehmigung</h3>
+                        <p class="tm-wizard__pane-lead">Koordinator für Teams/Approvals (Hauptfreigabe), Shared Mailbox als Absender, Technik-Konto für den Flow-Import. Freigaben gehen parallel auch in der Förderkurse-App – SharePoint-Status gewinnt.</p>
+                        <section class="tm-panel fr-setup-panel">
+                            <div class="tm-field">
+                                <label for="fkEmailKoordinator">Koordinator:in (Approvals)</label>
+                                <div class="fr-setup-egp fr-setup-egp--tight">
+                                    <input type="email" id="fkEmailKoordinator" placeholder="koordination@schule.at" autocomplete="off">
+                                    <button type="button" class="btn btn-sm alt" id="fkEmailKoordinatorPick"><i class="bi bi-person-bounding-box"></i>Suchen</button>
+                                </div>
+                            </div>
+                            <div class="tm-field">
+                                <label for="fkEmailMailbox">Shared Mailbox (Absender)</label>
+                                <div class="fr-setup-egp fr-setup-egp--tight">
+                                    <input type="email" id="fkEmailMailbox" placeholder="foerderkurse@schule.at" autocomplete="off">
+                                    <button type="button" class="btn btn-sm alt" id="fkEmailMailboxPick"><i class="bi bi-person-bounding-box"></i>Suchen</button>
+                                </div>
+                            </div>
+                            <div class="tm-field fr-flow-account-field">
+                                <label for="fkFlowAccount">Technik-Konto (Flow-Import)</label>
+                                <div class="fr-setup-egp fr-setup-egp--tight">
+                                    <input type="email" id="fkFlowAccount" placeholder="automate@schule.at" autocomplete="off">
+                                    <button type="button" class="btn btn-sm alt" id="fkFlowAccountPick"><i class="bi bi-person-bounding-box"></i>Suchen</button>
+                                    <button type="button" class="btn btn-sm alt" id="fkFlowAccountUseMailbox"><i class="bi bi-arrow-down-up"></i>Wie Absender</button>
+                                </div>
+                            </div>
+                            <div class="tm-field">
+                                <label for="fkDauer">Standard-Dauer (Minuten)</label>
+                                <input type="number" id="fkDauer" value="50" min="15" max="240">
+                            </div>
+                            <div class="tm-field">
+                                <label for="fkFlowName">Flow-Anzeigename</label>
+                                <input type="text" id="fkFlowName" value="Foerderkurse - Genehmigungsprozess (Hybrid v2)" maxlength="200">
+                            </div>
+                            <label class="checkbox-label" style="display:block;margin-top:8px;font-size:0.9em;">
+                                <input type="checkbox" id="fkMailAsTechnikUser" checked>
+                                E-Mail als angemeldetes Technik-Konto senden (empfohlen – keine Shared Mailbox nötig)
+                            </label>
+                        </section>
+                        <div class="tm-actions fr-setup-actions">
+                            <button type="button" class="btn" id="fkSaveCfg"><i class="bi bi-save"></i>Konten speichern</button>
+                        </div>
+                    </div>
+
+                    <div id="fkSetupStep2" class="tm-wizard__pane" role="tabpanel" hidden>
+                        <h3 class="tm-wizard__pane-title">Gruppen &amp; Rechte</h3>
+                        <p class="tm-wizard__pane-lead">
+                            Microsoft-365-Gruppen und optional Einzelpersonen je Stufe zuweisen:
+                            <strong>Vollzugriff</strong>, <strong>Gesamtliste lesen</strong> (alle Kurse),
+                            <strong>Antrag stellen</strong> (nur eigene Zeilen). Danach Vererbung brechen und breite Site-Rollen entfernen – wie bei der sRDP-Anmeldung.
+                        </p>
+                        <div id="fkEntraPermHost" class="fr-setup-perm-host"></div>
+                        <label class="checkbox-label fr-setup-perm-foot" style="display:flex;gap:0.5rem;align-items:flex-start;margin-top:12px;font-size:0.92em;">
+                            <input type="checkbox" id="fkSkipPerms">
+                            <span>Rechte diesmal überspringen (nur Liste/Ansichten)</span>
+                        </label>
+                    </div>
+
+                    <div id="fkSetupStep3" class="tm-wizard__pane" role="tabpanel" hidden>
+                        <h3 class="tm-wizard__pane-title">SharePoint-Listen</h3>
+                        <p class="tm-wizard__pane-lead">Vier Listen auf der Site: Lehrerinnen, Klassen, Fächer (Stammdaten) und Foerderkurse (Arbeitsliste). Status und Inhaltsvorschau erscheinen hier – nicht nur im Protokoll.</p>
+                        <section class="tm-panel fr-setup-panel">
+                            <div class="tm-field">
+                                <label for="fkSiteUrl">SharePoint-Website</label>
+                                <input type="url" id="fkSiteUrl" placeholder="https://…sharepoint.com/sites/…" autocomplete="off">
+                            </div>
+                            <div class="tm-field">
+                                <label for="fkListName">Förderkurse-Listenname</label>
+                                <input type="text" id="fkListName" value="Foerderkurse" maxlength="200">
+                            </div>
+                            <div class="tm-field">
+                                <label for="fkListId">Listen-ID <span class="muted">(nach Anlegen)</span></label>
+                                <input type="text" id="fkListId" placeholder="wird automatisch gesetzt" autocomplete="off" readonly>
+                            </div>
+                        </section>
+
+                        <section class="tm-panel fr-setup-panel fk-listen-dash" aria-label="Listenstatus">
+                            <div class="fk-listen-dash__head">
+                                <h4 class="fk-listen-dash__title">Listenstatus</h4>
+                                <button type="button" class="btn btn-sm" id="fkProbeLists"><i class="bi bi-search"></i>Status prüfen</button>
+                            </div>
+                            <div id="fkStammdatenHealth" class="fk-listen-cards" aria-live="polite">
+                                <p class="muted" style="margin:0;font-size:0.92em;">Site-URL eintragen und „Status prüfen“ – oder direkt „Listen anlegen“.</p>
+                            </div>
+                        </section>
+
+                        <section class="tm-panel fr-setup-panel fk-listen-preview" aria-label="Inhaltsvorschau">
+                            <h4 class="fk-listen-dash__title">Inhaltsvorschau</h4>
+                            <p class="muted" style="margin:0 0 10px;font-size:0.9em;">Lokal (Browser/Tenant) vs. SharePoint auf der Site – so siehst du, was schon da ist und was beim Anlegen nachgezogen wird.</p>
+                            <div id="fkListenPreview" class="fk-listen-preview__grid">
+                                <p class="muted" style="margin:0;font-size:0.92em;">Noch keine Vorschau – „Status prüfen“ ausführen.</p>
+                            </div>
+                        </section>
+
+                        <p class="muted" style="margin:8px 0 0;font-size:0.9em;">
+                            „Rechte nachziehen“ setzt auch <strong>Lesen</strong> auf Lehrerinnen/Klassen/Fächer für die Antragsteller-Gruppe – sonst sehen Schüler:innen Fach/Klasse nicht.
+                        </p>
+                        <div class="tm-actions fr-setup-actions">
+                            <button type="button" class="btn btn-success" id="fkEnsureList"><i class="bi bi-list-ul"></i>Listen anlegen / prüfen + Rechte</button>
+                            <button type="button" class="btn" id="fkReapplyPerms"><i class="bi bi-shield-lock"></i>Rechte nachziehen</button>
+                            <a class="btn" href="../tenant.html"><i class="bi bi-journal-bookmark"></i>Stammdaten pflegen</a>
+                        </div>
+                        <details class="tm-tech">
+                            <summary>Technisches Protokoll</summary>
+                            <div id="fkLog" class="tm-log" style="margin-top:10px;" aria-live="polite"></div>
+                        </details>
+                    </div>
+
+                    <div id="fkSetupStep4" class="tm-wizard__pane" role="tabpanel" hidden>
+                        <h3 class="tm-wizard__pane-title">Power-Automate-Paket</h3>
+                        <p class="tm-wizard__pane-lead">Hybrid-ZIP v2: Vor-Status-Check, Kalender nur bei gesetzten Terminen, klare Mail-Texte. Import unter dem Technik-Konto; Outlook-Kalender-Connection danach in PA prüfen.</p>
+                        <section class="tm-panel fr-setup-panel">
+                            <div class="tm-callout" role="note" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid #cfe2d8;background:#f3faf6;">
+                                <strong>Ablauf für die Schule</strong>
+                                <ol style="margin:6px 0 0;padding-left:1.2rem;font-size:0.92em;line-height:1.45;">
+                                    <li>Stammdaten-Listen befüllen</li>
+                                    <li>Gruppen &amp; Rechte setzen, Liste anlegen</li>
+                                    <li>Antrag in der Förderkurse-App</li>
+                                    <li>Freigabe in Teams/Approvals (oder parallel in der App)</li>
+                                </ol>
+                            </div>
+                            <ul class="it-setup-summary-list" id="fkFlowSummary">
+                                <li>Site, Liste und Koordinator werden in das Paket geschrieben.</li>
+                            </ul>
+                            <div class="tm-actions fr-setup-actions" style="margin-top:12px;">
+                                <button type="button" class="btn btn-success" id="fkDownloadZip"><i class="bi bi-download"></i>Flow-ZIP herunterladen</button>
+                            </div>
+                            <p class="muted" style="margin-top:10px;font-size:0.9em;">
+                                Import: <a href="https://make.powerautomate.com/" target="_blank" rel="noopener">make.powerautomate.com</a>
+                                → Paket importieren (Legacy), angemeldet als Technik-Konto.
+                            </p>
+                            <p class="muted" style="font-size:0.9em;">
+                                Approvals landen automatisch in Teams. Optionaler Kanal-Ping: nach dem Import in PA ergänzen – nicht Teil des ZIP.
+                            </p>
+                            <p class="muted" style="font-size:0.9em;">
+                                Danach oben „Zur Anwendung“ nutzen (Portal-Ansicht der Förderkurse).
+                            </p>
+                        </section>
+                    </div>
+                </div>
+
+                <div class="tm-wizard__footer">
+                    <button type="button" class="btn" id="fkSetupBack" disabled><i class="bi bi-arrow-left"></i>Zurück</button>
+                    <button type="button" class="btn btn-primary" id="fkSetupNext">Weiter <i class="bi bi-arrow-right"></i></button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="../ms365-config.js"></script>
+    <script type="module" src="../src/shared/msal-auth-ui.js"></script>
+    <script src="../src/shared/theme-toggle.js?v=5" defer></script>
+    <script src="../src/shared/app-dialog.js" defer></script>
+    <script src="../src/tools/sharepoint/spo-graph-shared.js"></script>
+    <script src="../vendor/jszip/jszip.min.js" vite-ignore></script>
+    <script type="module" src="../src/tools/power-automate/foerderkurse-setup.js"></script>
+</body>
+</html>

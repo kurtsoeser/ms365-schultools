@@ -286,6 +286,17 @@ Kein Prompt nötig – fertig.
 | Docs | [lehrer-freistellung-planer.md](./lehrer-freistellung-planer.md) |
 | Notiz | SoR via `lfr-graph` (Pull/Push); Site-Kind `lehrerFreistellung` + Mapping-Tests; Demo nicht pushen; 403 kein Wipe; Delete bewusst weggelassen (Status-Pipeline). |
 
+---
+
+### 16b Förderkurse
+
+| | |
+|--|--|
+| Status | ✅ 2026-12-04 |
+| Familie | `approval-planer` |
+| Docs | [foerderkurse-planer.md](./foerderkurse-planer.md) |
+| Notiz | SoR via `foerderkurse-planer-graph.js`; Site-Kind `foerderkurse`; Setup+PA-Template; Demo local-first; Statusmaschine inkl. Nachforderung/Absage; ICS-Fallback. |
+
 ```text
 SPO Live Sync für Lehrer-Freistellung-Planer.
 Skill: schulplaner-tool-upgrade

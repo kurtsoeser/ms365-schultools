@@ -64,10 +64,12 @@ button.btn-success {
     <script src="../src/tools/sharepoint/spo-graph-shared.js"></script>
     <script type="module">
         import { mountAntwortApp } from '../src/tools/kollegium-umfragen/kollegium-umfragen-antwort-ui.js';
+        import { bootMobileSurface } from '../src/shared/mobile-surface.js';
         function boot() {
             const host = document.getElementById('kuAntwortApp');
             if (!host) return;
             mountAntwortApp(host);
+            bootMobileSurface();
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
         else boot();

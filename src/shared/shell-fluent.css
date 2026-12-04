@@ -121,15 +121,17 @@ body.app-shell-chrome [class$='-nav__btn']:hover {
 }
 
 body.page-dashboard.app-shell-chrome {
-    --workspace-nav-toggle-top: 64px;
+    --workspace-nav-toggle-top: auto;
     --workspace-nav-drawer-top: 56px;
 }
 
 body.page-dashboard.app-shell-chrome .dash-portal-shell {
+    display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
     gap: 0;
     align-items: stretch;
     min-height: calc(100vh - 56px);
+    width: 100%;
 }
 
 body.page-dashboard.app-shell-chrome .dash-portal-shell__nav {
@@ -248,7 +250,71 @@ body.page-dashboard .dash-portal-shell__subitem .bi {
 }
 
 body.page-dashboard .dash-portal-shell__main {
+    min-width: 0;
+    width: 100%;
+    max-width: none;
     padding: 28px 40px 64px;
+}
+
+/* Mobile: eine Spalte – keine leere 260px-Rail neben dem Inhalt */
+@media (max-width: 900px) {
+    body.page-dashboard.app-shell-chrome .dash-portal-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.page-dashboard.app-shell-chrome .dash-portal-shell__nav,
+    body.page-dashboard.app-shell-chrome .dash-portal-shell__main {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    body.page-dashboard.app-shell-chrome .dash-portal-shell__nav.is-drawer {
+        /* Sheet-Layout steuert workspace-navigation-shell; kein linker Rail-Fußabdruck */
+        border-right: 0 !important;
+    }
+
+    body.page-dashboard .dash-portal-shell__main {
+        padding: 16px 16px 96px;
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+    }
+
+    body.page-dashboard .dash-portal-rows,
+    body.page-dashboard .dash-portal-section,
+    body.page-dashboard .dash-portal-briefing,
+    body.page-dashboard .dash-portal-school {
+        max-width: none;
+        width: 100%;
+    }
+
+    body.page-dashboard .dash-portal-briefing__week {
+        display: flex;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        grid-template-columns: none;
+    }
+
+    body.page-dashboard .dash-portal-briefing__day {
+        flex: 0 0 min(42vw, 9.5rem);
+        min-width: 8.5rem;
+    }
+
+    body.app-shell-chrome .akt-main,
+    body.app-shell-chrome .fr-main,
+    body.app-shell-chrome .lfr-main,
+    body.app-shell-chrome .sa-main,
+    body.app-shell-chrome .pw-main,
+    body.app-shell-chrome .srdp-main,
+    body.app-shell-chrome .eb-main,
+    body.app-shell-chrome .km-main,
+    body.app-shell-chrome .ein-main,
+    body.app-shell-chrome .ku-main,
+    body.app-shell-chrome .ag-main,
+    body.app-shell-chrome .wz-main,
+    body.app-shell-chrome .onv-main {
+        padding: 16px 14px 96px !important;
+    }
 }
 
 body.page-dashboard .dash-portal-hero--section {

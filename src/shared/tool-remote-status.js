@@ -3,6 +3,12 @@
  * Die Meldung bleibt tool-spezifisch konfigurierbar; Erkennung und Statusmodell sind zentral.
  */
 
+import {
+    isAdminConsentRequiredError,
+    resolvePlaybookConsentHref,
+    teacherAdminConsentHint
+} from './org-admin-consent.js';
+
 export function readToolRemoteErrorText(error) {
     if (error == null) return '';
     if (typeof error === 'string') return error.trim();
@@ -31,6 +37,9 @@ export function classifyToolRemoteError(error) {
         ) || 0;
     const text = raw.toLowerCase();
 
+    if (isAdminConsentRequiredError(error) || isAdminConsentRequiredError({ message: raw })) {
+        return { kind: 'admin_consent_required', status, text: raw };
+    }
     if (
         status === 401 ||
         status === 403 ||
@@ -84,6 +93,19 @@ export function toolRemoteSoftError(error, options) {
     if (classified.kind === 'access_denied') {
         return opts.accessDeniedMessage ||
             'Kein Zugriff auf die Datenquelle – vorhandener lokaler Stand bleibt erhalten.';
+    }
+    if (classified.kind === 'admin_consent_required') {
+        if (opts.adminConsentMessage) return opts.adminConsentMessage;
+        const hint = teacherAdminConsentHint(
+            typeof location !== 'undefined' ? location.pathname : ''
+        );
+        return (
+            hint.message +
+            ' Link für die Schul-IT: ' +
+            resolvePlaybookConsentHref(
+                typeof location !== 'undefined' ? location.pathname : ''
+            )
+        );
     }
     if (classified.kind === 'auth_required') {
         return opts.authMessage ||

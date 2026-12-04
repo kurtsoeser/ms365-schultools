@@ -21,6 +21,7 @@ import {
     resolveSchoolToolSiteUrl,
     patchSchoolToolSitesSetup
 } from '../../shared/school-tool-sites.js';
+import { resolveCalMode } from '../../shared/ms365-calendar-shell.js';
 
 const ROLE_KEY = 'ms365-srdp-anmeldung-role-v1';
 const SITE_OVERRIDE_KEY = 'ms365-srdp-planer-site-v1';
@@ -609,7 +610,7 @@ export function createInitialState() {
         detailItemId: '',
         teacherLabel: '',
         kvKlassen: /** @type {string[]} */ ([]),
-        calMode: 'month',
+        calMode: resolveCalMode(null, { fallback: 'month' }),
         calYear: today.getFullYear(),
         calMonth: today.getMonth() + 1,
         calWeekAnchor: today.toISOString().slice(0, 10),

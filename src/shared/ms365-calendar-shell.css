@@ -705,6 +705,15 @@
         align-items: center;
     }
 
+    /* Monat auf Phone nur als Übersicht – Agenda ist Default (resolveCalMode). */
+    .ms365-month__list {
+        display: none;
+    }
+
+    .ms365-month__cell.is-today .ms365-month__day {
+        font-weight: 700;
+    }
+
     .ms365-drawer {
         width: 100%;
         max-width: none;
@@ -719,6 +728,17 @@
     .ms365-cal__actions {
         flex-wrap: wrap;
         justify-content: flex-start;
+    }
+
+    .ms365-cal__modes button,
+    .ms365-cal__nav button {
+        min-height: var(--touch-target-min, 44px);
+    }
+
+    .ms365-agenda__row {
+        min-height: var(--touch-target-min, 44px);
+        padding-top: 10px;
+        padding-bottom: 10px;
     }
 }
 

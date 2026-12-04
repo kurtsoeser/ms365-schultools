@@ -148,6 +148,8 @@ const LICENSE_PACKAGES = [
             'schularbeiten-planer',
             'schulaktivitaeten-planer',
             'schulaktivitaeten-setup',
+            'foerderkurse-planer',
+            'foerderkurse-setup',
             'termine-hub',
             'aufgaben',
             'technik-meldungen',

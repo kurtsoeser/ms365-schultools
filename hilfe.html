@@ -572,22 +572,23 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                         <h2 id="voraussetzungen">Anmeldung &amp; Berechtigungen</h2>
                         <p>
                             Online-Aktionen nutzen MSAL im Browser. Die App-Registrierung in Entra braucht passende
-                            <strong>delegierte Berechtigungen</strong> und in der Regel <strong>Administratorzustimmung</strong>.
+                            <strong>delegierte Berechtigungen</strong> und in der Regel <strong>Administratorzustimmung für die Organisation</strong>.
                             Zusätzlich entscheidet das angemeldete Konto, was wirklich erlaubt ist.
                         </p>
                         <div class="warn">
                             <strong>Zwei Schichten:</strong> (a) in Entra erteilte Scopes <em>und</em>
-                            (b) die Rechte des Kontos (Gruppen verwalten, Teams erstellen, Verzeichnis schreiben).
+                            (b) die Rechte des Kontos (Gruppen verwalten, Teams erstellen, Verzeichnis schreiben, Websitebesitzer auf der Tool-Site).
                             Fehlt eines von beiden, schlägt die Aktion fehl – auch wenn die App „Online“ anbietet.
                         </div>
                         <div class="hint">
-                            <strong>Praxis:</strong> Für den Schulalltag ein IT-/Admin-Konto verwenden, nicht das persönliche Lehrkräfte-Konto.
-                            Nach der Anmeldung bleiben Sie in diesem Browser angemeldet, bis Sie sich abmelden oder die Websitedaten löschen.
+                            <strong>Praxis:</strong> In der <a href="tools/playbook-daten-import-verknuepfen.html#consent">Blaupause → App für die ganze Schule freigeben</a>
+                            einmal als Global Admin die Portal- und IT-App freigeben. Persönlich „Zustimmen“ beim eigenen Login reicht nicht –
+                            sonst sehen Lehrkräfte „Administratorgenehmigung erforderlich“.
                         </div>
                         <p>
                             Welche Graph-Berechtigungen die App anfordert, steht in <code>ms365-config.example.js</code>
                             (Vorlage zur Entra-App). Schul-Admins legen in der Regel <em>keine</em> eigene App an:
-                            sie öffnen die vorhandene URL und stimmen einmal pro Mandant zu.
+                            sie öffnen die vorhandene URL und nutzen den Freigabe-Button in der Blaupause.
                         </p>
                     </article>
 
@@ -1701,7 +1702,7 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                     </article>
                     <article class="help-article" data-help-article data-search="playbook import verknüpfen webuntis stammdaten slg klassen hygiene">
                         <h3 id="tool-playbook-daten-import-verknuepfen">Erste Einrichtung (Blaupause) <span class="pill">Checkliste</span></h3>
-                        <p>Blaupause für neue Schulen: Schulprofil, <strong>Primär-/Tool-Site</strong>, Datei-Import (WebUntis/Sokrates/M365), Review, Sammelgruppen, Klassen, Hygiene und IT-Sicherung. <strong>Bildungsportal</strong> ist optional und für später – nicht Teil des Startpfads.</p>
+                        <p>Blaupause für neue Schulen: Schulprofil, <strong>App für die ganze Schule freigeben</strong>, <strong>Primär-/Tool-Site</strong>, Datei-Import (WebUntis/Sokrates/M365), Review, Sammelgruppen, Klassen, Hygiene und IT-Sicherung. <strong>Bildungsportal</strong> ist optional und für später – nicht Teil des Startpfads.</p>
                         <p class="help-open"><a href="tools/playbook-daten-import-verknuepfen.html">→ Blaupause öffnen</a> · <a href="tools/stammdaten-quelle-waehlen.html">Quelle wählen</a> · <a href="tools/bildungsportal-stammdaten.html">Bildungsportal-Roadmap</a></p>
                     </article>
                     <article class="help-article" data-help-article data-search="bildungsportal edtech stammdaten readorgdata readuserdata bip bmb">
@@ -1969,7 +1970,7 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                     <details class="help-faq" data-help-faq data-search="berechtigung 403 consent admin zustimmung">
                         <summary>Die Anmeldung klappt, Schreiben aber nicht (403 / Consent).</summary>
                         <div class="faq-body">
-                            <p>In Entra prüfen: delegierte Graph-Berechtigungen inkl. Administratorzustimmung. Danach das Konto: darf diese Person Gruppen/Benutzer ändern? Nach neu erteilter Zustimmung einmal ab- und wieder anmelden. Einzelne Werkzeuge listen die nötigen Scopes in ihrem Hinweisblock.</p>
+                            <p>Zuerst in der <a href="tools/playbook-daten-import-verknuepfen.html#consent">Blaupause</a> prüfen, ob die App für die Organisation freigegeben ist (Portal + IT). Persönliche Admin-Zustimmung reicht oft nicht. Danach das Konto: Websitebesitzer auf der Tool-Site bzw. Rechte für Gruppen/Benutzer? Nach Freigabe einmal ab- und wieder anmelden.</p>
                         </div>
                     </details>
 

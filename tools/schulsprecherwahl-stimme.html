@@ -62,12 +62,14 @@ button.btn-success {
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
     <script type="module">
         import { mountVoteApp } from '../src/tools/schulsprecherwahl/schulsprecherwahl-vote-ui.js';
+        import { bootMobileSurface } from '../src/shared/mobile-surface.js';
         function boot() {
             const host = document.getElementById('sswVoteApp');
             if (!host) return;
             const params = new URLSearchParams(window.location.search);
             const electionId = params.get('wahl') || params.get('e') || '';
             mountVoteApp(host, { electionId });
+            bootMobileSurface();
         }
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', boot);

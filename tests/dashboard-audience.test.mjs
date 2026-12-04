@@ -33,6 +33,7 @@ describe('dashboard-audience-catalog', () => {
         expect(isToolVisibleForView('krankmeldung', {}, 'lehrer')).toBe(true);
         expect(isToolVisibleForView('kollegium-umfragen', {}, 'lehrer')).toBe(true);
         expect(isToolVisibleForView('lehrer-freistellung-planer', {}, 'lehrer')).toBe(true);
+        expect(isToolVisibleForView('lehrer-freistellung-planer', {}, 'schueler')).toBe(false);
         expect(isToolVisibleForView('projektwochen', {}, 'lehrer')).toBe(true);
         expect(isToolVisibleForView('projektwochen', {}, 'schueler')).toBe(false);
         expect(isToolVisibleForView('ausgaben', {}, 'lehrer')).toBe(true);
@@ -101,6 +102,7 @@ describe('dashboard-audience-catalog', () => {
         expect(lehrerAntraege.toolIds).toEqual([
             'lehrer-freistellung-planer',
             'freistellung-planer',
+            'foerderkurse-planer',
             'srdp-anmeldung',
             'wahlfach-zuteilung'
         ]);

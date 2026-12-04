@@ -7,6 +7,7 @@ import { bootItWorkspaceShell } from './it-workspace-shell.js';
 import { bootPortalWorkspaceShell } from './portal-workspace-shell.js';
 import { bootOnboardingOverlay } from './onboarding-overlay.js';
 import { bindPortalApplicationLinks } from './portal-app-link.js';
+import { bootMobileSurface } from './mobile-surface.js';
 import { refreshWahlfachMenuRole } from '../tools/wahlfach-zuteilung/wahlfach-portal-menu.js';
 
 function refreshWahlfachRail() {
@@ -30,6 +31,7 @@ function run() {
     bootItWorkspaceShell();
     bootPortalWorkspaceShell();
     bootOnboardingOverlay();
+    bootMobileSurface();
     refreshWahlfachRail();
 }
 

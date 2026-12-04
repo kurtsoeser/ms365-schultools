@@ -372,3 +372,97 @@
     border-radius: 8px;
     border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
+
+/* Förderkurse Setup – Listenstatus + Vorschau */
+.fk-listen-dash,
+.fk-listen-preview {
+    margin-top: 14px;
+}
+.fk-listen-dash__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 10px;
+}
+.fk-listen-dash__title {
+    margin: 0;
+    font-size: 1rem;
+}
+.fk-listen-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.65rem;
+}
+.fk-listen-card {
+    border: 1px solid var(--border, #dde3ea);
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+    background: var(--card, #fff);
+}
+.fk-listen-card.is-ok {
+    border-color: color-mix(in srgb, var(--brand1, #0f6e56) 45%, #cfe2d8);
+    background: #f3faf6;
+}
+.fk-listen-card.is-warn {
+    border-color: #e6c35c;
+    background: #fffbeb;
+}
+.fk-listen-card.is-missing {
+    border-color: #e2a8a8;
+    background: #fff5f5;
+}
+.fk-listen-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+}
+.fk-listen-card__badge {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    opacity: 0.8;
+}
+.fk-listen-card__detail {
+    margin: 0.35rem 0 0;
+    font-size: 0.86rem;
+    color: var(--muted, #5b6b66);
+    line-height: 1.35;
+}
+.fk-listen-preview__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+}
+.fk-listen-preview__col h5 {
+    margin: 0 0 0.35rem;
+    font-size: 0.95rem;
+}
+.fk-listen-preview__counts {
+    margin: 0 0 0.65rem;
+    font-size: 0.86rem;
+}
+.fk-listen-preview__block {
+    margin-bottom: 0.75rem;
+}
+.fk-listen-preview__label {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+    margin-bottom: 0.25rem;
+}
+.fk-listen-preview__list {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+.fk-listen-preview__empty {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted, #5b6b66);
+}

@@ -284,6 +284,7 @@ function welcomePanels() {
             bodyHtml:
                 '<p>Empfohlene Reihenfolge für neue Schulen:</p>' +
                 '<ul><li><strong>Stammdaten → Schulprofil</strong> – Name, Domain, Logo, danach E-Mail-Muster</li>' +
+                '<li><strong>App für die ganze Schule freigeben</strong> – einmal als Global Admin in der Blaupause (Portal + IT), sonst sehen Lehrkräfte „Administratorgenehmigung erforderlich“</li>' +
                 '<li><strong>SharePoint-Seite anlegen oder auswählen</strong> – leere Tool-Site mit Listen für die Schul-Apps</li>' +
                 '<li><strong>Datenquelle wählen</strong> – empfohlen WebUntis, alternativ Sokrates/Excel oder Microsoft&nbsp;365</li>' +
                 '<li><strong>Import prüfen</strong> – Schüler, Eltern, Lehrkräfte, Klassen und Fächer gemeinsam prüfen</li>' +

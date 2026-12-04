@@ -64,6 +64,8 @@ describe('it-workspace-shell & nav gating', () => {
         expect(shell).toContain('shell.insertBefore(globalHeader, main)');
         expect(css).toContain('.it-workspace-shell > #dashCompactHeader');
         expect(css).toContain('grid-row: 1;');
+        expect(css).toContain('.it-workspace-shell__frame.is-loading');
+        expect(css).toContain('visibility: hidden !important');
     });
 
     beforeEach(() => {
@@ -688,6 +690,7 @@ describe('it-workspace-shell & nav gating', () => {
         window.location = loc;
 
         const frameState = { src: '', attr: null };
+        const frameClasses = new Set();
         const frame = {
             id: 'itWorkspaceFrame',
             className: '',
@@ -697,6 +700,10 @@ describe('it-workspace-shell & nav gating', () => {
             getAttribute: (name) => (name === 'src' ? frameState.attr : null),
             setAttribute: () => {},
             addEventListener: () => {},
+            classList: {
+                add: (name) => frameClasses.add(name),
+                remove: (name) => frameClasses.delete(name)
+            },
             set src(v) {
                 frameState.src = String(v || '');
                 frameState.attr = frameState.src;
@@ -757,6 +764,7 @@ describe('it-workspace-shell & nav gating', () => {
 
         expect(trySoftItWorkspaceFrameNavigate('/tools/jahrgangsgruppen.html')).toBe(true);
         expect(frameState.src).toContain('/tools/jahrgangsgruppen.html');
+        expect(frameClasses.has('is-loading')).toBe(true);
 
         frame.contentWindow.location = {
             href: 'https://app.ms365.schule/tools/jahrgangsgruppen.html',

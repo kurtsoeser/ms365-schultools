@@ -3,6 +3,10 @@
 import { loadMsalBrowser } from './msal-loader.js';
 import { pinAuthReturnToThisPage } from './auth-return-url.js';
 import { isCurrentItStorageAdmin } from './stammdaten-it-admin-policy.js';
+import {
+    isAdminConsentRequiredError,
+    teacherAdminConsentHint
+} from './org-admin-consent.js';
 
 try {
     pinAuthReturnToThisPage();
@@ -1975,9 +1979,22 @@ try {
                     btn.innerHTML = '<i class="bi bi-hourglass-split"></i>Anmelden …';
                     login(resolvePreferredLoginScopes())
                         .catch(function (e) {
-                            const msg = (e && e.message) || String(e || 'Anmeldung fehlgeschlagen');
+                            let msg = (e && e.message) || String(e || 'Anmeldung fehlgeschlagen');
+                            if (isAdminConsentRequiredError(e) || isAdminConsentRequiredError({ message: msg })) {
+                                const hint = teacherAdminConsentHint(
+                                    typeof location !== 'undefined' ? location.pathname : ''
+                                );
+                                msg =
+                                    hint.message +
+                                    ' Schul-IT: Blaupause öffnen → „App für die ganze Schule freigeben“ (' +
+                                    hint.href +
+                                    ').';
+                            }
                             if (typeof window.ms365ToastOrAlert === 'function') {
-                                window.ms365ToastOrAlert(msg);
+                                window.ms365ToastOrAlert(msg, {
+                                    kind: 'error',
+                                    forceDialog: isAdminConsentRequiredError(e) || /Administratorgenehmigung/i.test(msg)
+                                });
                             } else {
                                 window.alert(msg);
                             }
