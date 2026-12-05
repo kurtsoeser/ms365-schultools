@@ -121,6 +121,27 @@ describe('playbook-ready', () => {
         expect(ok.finish.status).toBe('ok');
     });
 
+    it('zeigt Consent als Warnung wenn nur Portal freigegeben ist', () => {
+        const memory = new Map();
+        globalThis.localStorage = {
+            getItem: (key) => (memory.has(key) ? memory.get(key) : null),
+            setItem: (key, value) => memory.set(key, String(value)),
+            removeItem: (key) => memory.delete(key)
+        };
+        localStorage.setItem('ms365-org-consent-portal-v1', '1');
+        localStorage.removeItem('ms365-org-consent-it-v1');
+        localStorage.removeItem('ms365-onboarding-org-consent-verified-v1');
+        const partial = evaluateBlaupauseReadyChecks(
+            blaupauseCountsFromSettings({
+                schoolName: 'Demo',
+                domain: 'schule.at',
+                schoolYear: '2026/27'
+            })
+        );
+        expect(partial.consent.status).toBe('warn');
+        expect(String(partial.consent.message || '')).toMatch(/IT-App/i);
+    });
+
     it('liest vorhandene Blaupause-Daten direkt aus dem kanonischen Stammdaten-Speicher', () => {
         const memory = new Map();
         globalThis.localStorage = {

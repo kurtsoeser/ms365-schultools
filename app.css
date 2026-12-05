@@ -4239,11 +4239,61 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
 }
 .ms365-bcmp-scroll {
     overflow: auto;
-    padding: 22px 22px 8px;
+    padding: 22px 22px 12px;
     flex: 1 1 auto;
+    min-height: 0;
+}
+.ms365-bcmp-page-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 920px;
+}
+.ms365-bcmp-page-shell .ms365-bcmp-scroll {
+    padding: 0 0 12px;
 }
 .ms365-bcmp-head {
     margin-bottom: 16px;
+}
+.ms365-bcmp-status {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 92%, var(--brand1) 8%);
+}
+.ms365-bcmp-status > .bi {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    margin-top: 1px;
+    flex: 0 0 auto;
+}
+.ms365-bcmp-status__text {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+.ms365-bcmp-status--ok {
+    border-color: color-mix(in srgb, var(--success) 35%, var(--border));
+    background: color-mix(in srgb, var(--success) 10%, var(--card));
+}
+.ms365-bcmp-status--ok > .bi {
+    color: var(--status-ok-strong);
+}
+.ms365-bcmp-status--info {
+    border-color: color-mix(in srgb, var(--brand1) 32%, var(--border));
+    background: color-mix(in srgb, var(--brand1) 10%, var(--card));
+}
+.ms365-bcmp-status--info > .bi {
+    color: var(--brand1);
+}
+.ms365-bcmp-status--warn {
+    border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+    background: color-mix(in srgb, var(--warning) 12%, var(--card));
+}
+.ms365-bcmp-status--warn > .bi {
+    color: var(--status-warn-strong);
 }
 .ms365-bcmp-summary {
     margin: 0 0 4px;
@@ -4255,9 +4305,10 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     margin: 0;
     color: var(--text-secondary);
     line-height: 1.45;
+    font-size: 0.92rem;
 }
 .ms365-bcmp-title {
-    margin: 0 0 8px;
+    margin: 0 0 12px;
     font-size: 1.35rem;
     font-weight: 900;
     letter-spacing: -0.02em;
@@ -4391,32 +4442,78 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
 }
 .ms365-bcmp-actions {
     flex-shrink: 0;
-    padding: 12px 22px 18px;
+    padding: 14px 22px 18px;
     border-top: 1px solid var(--border);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-end;
+    background: color-mix(in srgb, var(--card) 96%, var(--brand1) 4%);
+    display: grid;
+    gap: 10px;
+}
+.ms365-bcmp-page-shell > [data-bcmp-actions] .ms365-bcmp-actions,
+.ms365-bcmp-page-shell .ms365-bcmp-actions {
+    padding-left: 0;
+    padding-right: 0;
+    margin-top: 8px;
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+.ms365-bcmp-actions__hint {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+}
+.ms365-bcmp-actions__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+.ms365-bcmp-actions__row .btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.3;
+    min-height: 44px;
 }
 .ms365-bcmp-actions .ms365-bcmp-open-page {
     margin-right: auto;
 }
 .ms365-bcmp-full-import {
-    margin-left: auto;
+    margin: 0;
+    padding-top: 4px;
 }
 .ms365-bcmp-full-import summary {
     cursor: pointer;
     color: var(--text-secondary);
     font-size: 0.88rem;
-    padding: 8px 4px;
+    padding: 4px 0;
+    list-style: none;
+}
+.ms365-bcmp-full-import summary::-webkit-details-marker {
+    display: none;
+}
+.ms365-bcmp-full-import summary::before {
+    content: '▸';
+    display: inline-block;
+    margin-right: 6px;
+    transition: transform 0.15s ease;
+}
+.ms365-bcmp-full-import[open] summary::before {
+    transform: rotate(90deg);
 }
 .ms365-bcmp-full-import[open] {
-    flex: 1 1 100%;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    border-top: 1px dashed color-mix(in srgb, var(--border) 85%, transparent);
 }
 .ms365-bcmp-full-import[open] .btn {
     margin-top: 8px;
+    width: 100%;
+    max-width: 360px;
+}
+.ms365-bcmp-full-import__note {
+    margin: 8px 0 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    max-width: 42rem;
 }
 .ms365-bcmp-technical {
     margin-top: 12px;
@@ -4429,6 +4526,19 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     padding: 10px 12px;
     color: var(--text-secondary);
     font-weight: 700;
+    list-style: none;
+}
+.ms365-bcmp-technical summary::-webkit-details-marker {
+    display: none;
+}
+.ms365-bcmp-technical summary::before {
+    content: '▸';
+    display: inline-block;
+    margin-right: 6px;
+    transition: transform 0.15s ease;
+}
+.ms365-bcmp-technical[open] summary::before {
+    transform: rotate(90deg);
 }
 .ms365-bcmp-technical__grid {
     display: grid;
@@ -4505,14 +4615,29 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     border-top: 1px solid var(--border);
 }
 .ms365-bcmp-selective-empty {
-    padding: 12px 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 16px;
     border: 1px solid color-mix(in srgb, var(--success) 28%, var(--border));
     border-radius: 12px;
     background: color-mix(in srgb, var(--success) 8%, var(--card));
 }
-.ms365-bcmp-selective-empty p {
-    margin: 0;
+.ms365-bcmp-selective-empty > .bi {
     color: var(--status-ok-strong);
+    font-size: 1.15rem;
+    margin-top: 2px;
+}
+.ms365-bcmp-selective-empty__title {
+    margin: 0 0 4px;
+    font-weight: 800;
+    color: var(--heading);
+}
+.ms365-bcmp-selective-empty__text {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.45;
 }
 .ms365-bcmp-sel-intro {
     margin: 0 0 12px;
@@ -4616,15 +4741,11 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     .ms365-bcmp-sel-preview__grid {
         grid-template-columns: 1fr;
     }
-    .ms365-bcmp-actions {
-        display: grid;
+    .ms365-bcmp-actions__row {
         grid-template-columns: 1fr;
     }
-    .ms365-bcmp-actions .btn,
-    .ms365-bcmp-full-import,
-    .ms365-bcmp-full-import[open] {
-        width: 100%;
-        margin-left: 0;
+    .ms365-bcmp-full-import[open] .btn {
+        max-width: none;
     }
     .ms365-bcmp-full-import summary {
         text-align: left;

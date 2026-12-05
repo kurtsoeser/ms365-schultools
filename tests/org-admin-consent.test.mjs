@@ -10,6 +10,7 @@ import {
     isAdminConsentRequiredError,
     isOrgAdminConsentComplete,
     markOrgAdminConsentApp,
+    markOrgAdminConsentComplete,
     orgConsentScopesForApp,
     parseOrgConsentState,
     resolvePlaybookConsentHref,
@@ -75,6 +76,32 @@ describe('org-admin-consent', () => {
         expect(storage.getItem(ORG_CONSENT_IT_KEY)).toBe('1');
         expect(storage.getItem(ORG_CONSENT_STORAGE_KEY)).toBe('1');
         expect(isOrgAdminConsentComplete(storage)).toBe(true);
+    });
+
+    it('markiert beide Apps auf einmal als freigegeben', () => {
+        const storage = memoryStorage();
+        markOrgAdminConsentComplete(storage);
+        expect(isOrgAdminConsentComplete(storage)).toBe(true);
+        expect(getOrgAdminConsentStatus(storage)).toEqual({
+            portal: true,
+            it: true,
+            complete: true
+        });
+    });
+
+    it('startet IT-only ohne Portal-Kette', () => {
+        const session = memoryStorage();
+        const assigned = [];
+        const url = startOrgAdminConsentFlow({
+            env,
+            session,
+            app: 'it',
+            assignUrl: (u) => assigned.push(u),
+            returnHref: 'tools/playbook-daten-import-verknuepfen.html#consent'
+        });
+        expect(assigned[0]).toBe(url);
+        expect(assigned[0]).toContain('it-client-id');
+        expect(String(session.getItem('ms365-org-consent-chain-v1'))).toBe('0');
     });
 
     it('verkettet nach Portal-Return zur IT-Consent-URL', () => {

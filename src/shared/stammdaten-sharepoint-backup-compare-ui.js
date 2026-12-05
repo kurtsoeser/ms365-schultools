@@ -46,6 +46,95 @@ function groupLabelDe(group) {
     return group || 'Bereiche';
 }
 
+/** Sichtbare, wählbare Datenbereiche (ohne reine Technik-Schlüssel). */
+function getSelectableSections(plan) {
+    const sections = plan && Array.isArray(plan.sections) ? plan.sections : [];
+    return sections.filter(function (s) {
+        if (!s) return false;
+        if (s.group === 'weitere') return false;
+        if (s.kind === 'storage-key') return false;
+        if (s.status === 'same' || s.status === 'missing' || s.status === 'local-only') return false;
+        return true;
+    });
+}
+
+function countTechnicalDifferences(cmp) {
+    return (
+        (Number(cmp && cmp.changedCount) || 0) +
+        (Number(cmp && cmp.onlyLocalCount) || 0) +
+        (Number(cmp && cmp.onlyRemoteCount) || 0)
+    );
+}
+
+function buildCompareStatus(cmp, selectivePlan) {
+    const technicalCount = countTechnicalDifferences(cmp);
+    const selectable = getSelectableSections(selectivePlan);
+    const areaCount = selectable.length;
+    const newerSide = cmp && cmp.newerSide;
+
+    if (technicalCount === 0 && areaCount === 0) {
+        return {
+            tone: 'ok',
+            headline: 'Browser und SharePoint sind inhaltlich gleich.',
+            detail: 'Es gibt nichts zu übernehmen.',
+            technicalOnly: false,
+            areaCount: 0,
+            technicalCount: 0
+        };
+    }
+
+    if (areaCount === 0) {
+        const detailParts = [
+            'Stammdaten und Werkzeug-Konfiguration stimmen überein.',
+            technicalCount === 1
+                ? '1 technischer Browser-Unterschied (Einstellungen, Navigation oder Cache) – für den Schulbetrieb meist unkritisch.'
+                : technicalCount +
+                  ' technische Browser-Unterschiede (Einstellungen, Navigation oder Cache) – für den Schulbetrieb meist unkritisch.'
+        ];
+        if (newerSide === 'local') {
+            detailParts.push('Der Browserstand wirkt aktueller.');
+        } else if (newerSide === 'remote') {
+            detailParts.push('Der SharePoint-Stand wirkt aktueller.');
+        }
+        return {
+            tone: 'info',
+            headline:
+                technicalCount === 1
+                    ? 'Nur 1 technischer Unterschied – keine abweichenden Schuldaten.'
+                    : 'Nur technische Unterschiede – keine abweichenden Schuldaten.',
+            detail: detailParts.join(' '),
+            technicalOnly: true,
+            areaCount: 0,
+            technicalCount: technicalCount
+        };
+    }
+
+    const headline =
+        areaCount === 1
+            ? '1 Datenbereich unterscheidet sich.'
+            : areaCount + ' Datenbereiche unterscheiden sich.';
+    let detail =
+        newerSide === 'remote'
+            ? 'Der SharePoint-Stand wirkt aktueller. Wählen Sie, welche Bereiche übernommen werden sollen.'
+            : newerSide === 'local'
+              ? 'Der Browserstand wirkt aktueller. Übernehmen Sie gezielt Bereiche oder behalten Sie den lokalen Stand.'
+              : 'Wählen Sie die Bereiche, die aus SharePoint übernommen werden sollen.';
+    if (technicalCount > areaCount) {
+        detail +=
+            ' Zusätzlich gibt es ' +
+            technicalCount +
+            ' technische Schlüssel-Unterschiede (unter Technische Details).';
+    }
+    return {
+        tone: 'warn',
+        headline: headline,
+        detail: detail,
+        technicalOnly: false,
+        areaCount: areaCount,
+        technicalCount: technicalCount
+    };
+}
+
 function collectSelectedSectionIds(root) {
     if (!root) return [];
     return Array.from(root.querySelectorAll('[data-bcmp-section]:checked')).map(function (el) {
@@ -129,23 +218,25 @@ function renderSelectivePreview(section) {
     );
 }
 
-function renderSelectiveSection(plan) {
+function renderSelectiveSection(plan, status) {
     const p = plan || {};
-    const sections = Array.isArray(p.sections) ? p.sections : [];
-    if (!sections.length) return '';
-
-    const visibleSections = sections.filter(function (s) {
-        if (!s) return false;
-        if (s.group === 'weitere') return false;
-        if (s.kind === 'storage-key') return false;
-        if (s.status === 'same' || s.status === 'missing' || s.status === 'local-only') return false;
-        return true;
-    });
+    const visibleSections = getSelectableSections(p);
     if (!visibleSections.length) {
+        const techCount = status && status.technicalCount ? status.technicalCount : 0;
+        const emptyText =
+            techCount > 0
+                ? 'Stammdaten und Werkzeuge sind gleich. Die Unterschiede liegen nur bei technischen Browser-Schlüsseln – Details unten.'
+                : 'Keine abweichenden Datenbereiche.';
         return (
-            '<section class="ms365-bcmp-selective ms365-bcmp-selective--empty" aria-label="Unterschiede">' +
-            '<p class="ms365-bcmp-selective-empty"><i class="bi bi-check-circle" aria-hidden="true"></i>Keine Datenbereiche unterscheiden sich.</p>' +
-            '</section>'
+            '<section class="ms365-bcmp-selective ms365-bcmp-selective--empty" aria-label="Datenbereiche">' +
+            '<div class="ms365-bcmp-selective-empty">' +
+            '<i class="bi bi-check-circle" aria-hidden="true"></i>' +
+            '<div>' +
+            '<p class="ms365-bcmp-selective-empty__title">Keine Schuldaten zum Abgleich nötig</p>' +
+            '<p class="ms365-bcmp-selective-empty__text">' +
+            escapeHtml(emptyText) +
+            '</p>' +
+            '</div></div></section>'
         );
     }
 
@@ -225,12 +316,11 @@ function renderSelectiveSection(plan) {
 
     return (
         '<section class="ms365-bcmp-selective" aria-label="Selektiver Import" data-bcmp-selective>' +
-        '<h3 class="ms365-bcmp-diff__title">Selektiver Import</h3>' +
+        '<h3 class="ms365-bcmp-diff__title">Bereiche aus SharePoint wählen</h3>' +
         '<p class="muted ms365-bcmp-sel-intro">' +
-        'Nur markierte Bereiche aus SharePoint übernehmen – der Rest bleibt lokal. ' +
-        'Gesamt-Backup: ' +
+        'Nur markierte Bereiche werden übernommen – alles andere bleibt im Browser. ' +
         escapeHtml(newerHintDe(p.newerSide)) +
-        (p.remoteExportedAt ? ' (SP-Export ' + escapeHtml(formatWhen(p.remoteExportedAt)) + ')' : '') +
+        (p.remoteExportedAt ? ' (SharePoint-Export ' + escapeHtml(formatWhen(p.remoteExportedAt)) + ')' : '') +
         '.' +
         '</p>' +
         '<div class="ms365-bcmp-sel-toolbar" role="group" aria-label="Schnellauswahl">' +
@@ -289,35 +379,46 @@ function renderCompareBody(opts) {
     const cmp = o.compare || {};
     const title = o.title || 'Sicherung abgleichen';
     const remoteLm = o.remoteLastModified ? formatWhen(o.remoteLastModified) : '';
-    const selectiveHtml = o.selectivePlan ? renderSelectiveSection(o.selectivePlan) : '';
-    const differenceCount =
-        (Number(cmp.changedCount) || 0) +
-        (Number(cmp.onlyLocalCount) || 0) +
-        (Number(cmp.onlyRemoteCount) || 0);
-    const summaryText =
-        differenceCount === 0
-            ? 'Browser und SharePoint sind inhaltlich aktuell gleich.'
-            : differenceCount === 1
-              ? 'Es gibt 1 Unterschied.'
-              : 'Es gibt ' + differenceCount + ' Unterschiede.';
-    const decisionText =
-        cmp.newerSide === 'remote'
-            ? 'Der SharePoint-Stand wirkt aktueller.'
-            : cmp.newerSide === 'local'
-              ? 'Der Browserstand wirkt aktueller.'
-              : 'Welcher Stand verwendet werden soll, lässt sich über die Bereiche entscheiden.';
+    const status = o.status || buildCompareStatus(cmp, o.selectivePlan);
+    const selectiveHtml = o.selectivePlan ? renderSelectiveSection(o.selectivePlan, status) : '';
+    const toneIcon =
+        status.tone === 'ok'
+            ? 'bi-check-circle-fill'
+            : status.tone === 'warn'
+              ? 'bi-exclamation-triangle-fill'
+              : 'bi-info-circle-fill';
+    const techSummary =
+        status.technicalCount > 0
+            ? 'Technische Details (' + status.technicalCount + ')'
+            : 'Technische Details';
 
     return (
         '<header class="ms365-bcmp-head">' +
         '<h2 class="ms365-bcmp-title" id="ms365BcmpTitle">' +
         escapeHtml(title) +
         '</h2>' +
-        '<p class="ms365-bcmp-summary">' + escapeHtml(summaryText) + '</p>' +
-        '<p class="ms365-bcmp-decision">' + escapeHtml(decisionText) + '</p>' +
+        '<div class="ms365-bcmp-status ms365-bcmp-status--' +
+        escapeHtml(status.tone) +
+        '" role="status">' +
+        '<i class="bi ' +
+        toneIcon +
+        '" aria-hidden="true"></i>' +
+        '<div class="ms365-bcmp-status__text">' +
+        '<p class="ms365-bcmp-summary">' +
+        escapeHtml(status.headline) +
+        '</p>' +
+        '<p class="ms365-bcmp-decision">' +
+        escapeHtml(status.detail) +
+        '</p>' +
+        '</div></div>' +
         '</header>' +
         selectiveHtml +
-        '<details class="ms365-bcmp-technical">' +
-        '<summary>Technische Details</summary>' +
+        '<details class="ms365-bcmp-technical"' +
+        (status.technicalOnly ? ' open' : '') +
+        '>' +
+        '<summary>' +
+        escapeHtml(techSummary) +
+        '</summary>' +
         '<div class="ms365-bcmp-technical__grid">' +
         '<p><strong>Browserstand</strong><br>' +
         escapeHtml(formatWhen(cmp.localExportedAt)) +
@@ -327,7 +428,7 @@ function renderCompareBody(opts) {
         '</p>' +
         '</div>' +
         '<section class="ms365-bcmp-diff" aria-label="Technische Unterschiede">' +
-        renderDetails('Unterschiedliche Werte', cmp.changedCount, cmp.changedKeys, false) +
+        renderDetails('Unterschiedliche Werte', cmp.changedCount, cmp.changedKeys, status.technicalOnly) +
         renderDetails('Nur im Browser', cmp.onlyLocalCount, cmp.onlyLocalKeys, false) +
         renderDetails('Nur in SharePoint', cmp.onlyRemoteCount, cmp.onlyRemoteKeys, false) +
         '</section>' +
@@ -335,19 +436,58 @@ function renderCompareBody(opts) {
     );
 }
 
-function renderActions(cmp) {
+function renderActions(cmp, status) {
     const showPush = cmp && cmp.newerSide === 'local';
+    const hasAreas = !!(status && status.areaCount > 0);
+    const technicalOnly = !!(status && status.technicalOnly);
+    const keepPrimary = !hasAreas || cmp.newerSide === 'local';
+
+    const keepBtn =
+        '<button type="button" class="btn' +
+        (keepPrimary ? ' btn-success' : '') +
+        '" data-bcmp-action="keep-local">' +
+        '<i class="bi bi-laptop" aria-hidden="true"></i>' +
+        (keepPrimary && technicalOnly
+            ? 'Browserstand behalten'
+            : 'Aktuellen Browserstand behalten') +
+        '</button>';
+
+    const pushBtn = showPush
+        ? '<button type="button" class="btn' +
+          (technicalOnly ? '' : ' alt') +
+          '" data-bcmp-action="push-local">' +
+          '<i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>Browserstand in SharePoint speichern</button>'
+        : '';
+
+    const selectiveBtn = hasAreas
+        ? '<button type="button" class="btn' +
+          (keepPrimary ? ' alt' : ' btn-success') +
+          '" data-bcmp-action="import-selective">' +
+          '<i class="bi bi-check2-square" aria-hidden="true"></i>Ausgewählte Bereiche übernehmen</button>'
+        : '';
+
+    const primaryHint = technicalOnly
+        ? 'Empfehlung: lokalen Stand behalten' +
+          (showPush ? ' – oder nach SharePoint sichern, wenn dieser Stand der richtige ist.' : '.')
+        : hasAreas
+          ? 'Wählen Sie oben Bereiche aus oder behalten Sie den Browserstand.'
+          : '';
+
     return (
-        '<div class="ms365-bcmp-actions modal-actions">' +
-        '<button type="button" class="btn" data-bcmp-action="keep-local">Aktuellen Browserstand behalten</button>' +
-        (showPush
-            ? '<button type="button" class="btn alt" data-bcmp-action="push-local">Browserstand in SharePoint speichern</button>'
+        '<div class="ms365-bcmp-actions">' +
+        (primaryHint
+            ? '<p class="ms365-bcmp-actions__hint muted">' + escapeHtml(primaryHint) + '</p>'
             : '') +
-        '<button type="button" class="btn btn-success" data-bcmp-action="import-selective">' +
-        '<i class="bi bi-check2-square" aria-hidden="true"></i>Ausgewählte Bereiche übernehmen</button>' +
-        '<details class="ms365-bcmp-full-import"><summary>Weitere Option</summary>' +
+        '<div class="ms365-bcmp-actions__row">' +
+        keepBtn +
+        pushBtn +
+        selectiveBtn +
+        '</div>' +
+        '<details class="ms365-bcmp-full-import">' +
+        '<summary>Weitere Option</summary>' +
         '<button type="button" class="btn alt" data-bcmp-action="import" title="Ersetzt den gesamten lokalen App-Datenstand">' +
-        'Vollständig aus SharePoint übernehmen</button>' +
+        '<i class="bi bi-cloud-arrow-down" aria-hidden="true"></i>Vollständig aus SharePoint übernehmen</button>' +
+        '<p class="ms365-bcmp-full-import__note muted">Ersetzt den gesamten Browserstand durch die SharePoint-Sicherung.</p>' +
         '</details>' +
         '</div>'
     );
@@ -355,26 +495,42 @@ function renderActions(cmp) {
 
 function ensureOverlay() {
     let root = document.getElementById(OVERLAY_ID);
-    if (root) return root;
-    root = document.createElement('div');
-    root.id = OVERLAY_ID;
-    root.className = 'modal-overlay ms365-backup-compare-overlay';
-    root.setAttribute('aria-hidden', 'true');
-    root.innerHTML =
-        '<div class="modal-box ms365-backup-compare-box" role="dialog" aria-modal="true" aria-labelledby="ms365BcmpTitle" tabindex="-1">' +
-        '<div class="ms365-bcmp-scroll" data-bcmp-mount></div>' +
-        '</div>';
-    document.body.appendChild(root);
-    root.addEventListener('click', function (e) {
-        if (e.target === root) {
-            root.dispatchEvent(new CustomEvent('ms365-bcmp-cancel', { bubbles: true }));
+    if (!root) {
+        root = document.createElement('div');
+        root.id = OVERLAY_ID;
+        root.className = 'modal-overlay ms365-backup-compare-overlay';
+        root.setAttribute('aria-hidden', 'true');
+        root.innerHTML =
+            '<div class="modal-box ms365-backup-compare-box" role="dialog" aria-modal="true" aria-labelledby="ms365BcmpTitle" tabindex="-1">' +
+            '<div class="ms365-bcmp-scroll" data-bcmp-mount></div>' +
+            '<div data-bcmp-actions></div>' +
+            '</div>';
+        document.body.appendChild(root);
+        root.addEventListener('click', function (e) {
+            if (e.target === root) {
+                root.dispatchEvent(new CustomEvent('ms365-bcmp-cancel', { bubbles: true }));
+            }
+        });
+        return root;
+    }
+    const box = root.querySelector('.ms365-backup-compare-box');
+    if (box && !box.querySelector('[data-bcmp-actions]')) {
+        if (!box.querySelector('[data-bcmp-mount]')) {
+            const scroll = document.createElement('div');
+            scroll.className = 'ms365-bcmp-scroll';
+            scroll.setAttribute('data-bcmp-mount', '');
+            box.appendChild(scroll);
         }
-    });
+        const actions = document.createElement('div');
+        actions.setAttribute('data-bcmp-actions', '');
+        box.appendChild(actions);
+    }
     return root;
 }
 
-function bindCompareActions(mount, cmp, options, onChoice) {
+function bindCompareActions(root, cmp, options, onChoice) {
     const plan = options.selectivePlan || null;
+    const mount = root.querySelector('[data-bcmp-mount]') || root;
 
     function onClick(ev) {
         const selBtn = ev.target.closest('[data-bcmp-sel]');
@@ -384,6 +540,7 @@ function bindCompareActions(mount, cmp, options, onChoice) {
         }
         const btn = ev.target.closest('[data-bcmp-action]');
         if (!btn || btn.disabled) return;
+        if (!root.contains(btn)) return;
         handleAction(btn.getAttribute('data-bcmp-action'));
     }
 
@@ -500,11 +657,11 @@ function bindCompareActions(mount, cmp, options, onChoice) {
         }
     }
 
-    mount.addEventListener('click', onClick);
+    root.addEventListener('click', onClick);
     mount.addEventListener('change', onChange);
     updateSelectiveSummary(mount, plan);
     return function unbind() {
-        mount.removeEventListener('click', onClick);
+        root.removeEventListener('click', onClick);
         mount.removeEventListener('change', onChange);
     };
 }
@@ -517,7 +674,7 @@ function ensureSelectivePlan(options, cmp) {
     });
 }
 
-function renderIntoMount(mount, options) {
+function renderIntoMount(root, options) {
     const cmp = options.compare || {};
     const coverage =
         options.coverage ||
@@ -529,14 +686,28 @@ function renderIntoMount(mount, options) {
     const selectivePlan = ensureSelectivePlan(options, cmp);
     options.selectivePlan = selectivePlan;
     options.coverage = coverage;
-    mount.innerHTML =
-        renderCompareBody({
-            compare: cmp,
-            title: options.title,
-            remoteLastModified: options.remoteLastModified,
-            coverage: coverage,
-            selectivePlan: selectivePlan
-        }) + renderActions(cmp);
+    const status = buildCompareStatus(cmp, selectivePlan);
+    options.compareStatus = status;
+
+    const mount = root.querySelector('[data-bcmp-mount]') || root;
+    const actionsEl = root.querySelector('[data-bcmp-actions]');
+    const bodyHtml = renderCompareBody({
+        compare: cmp,
+        title: options.title,
+        remoteLastModified: options.remoteLastModified,
+        coverage: coverage,
+        selectivePlan: selectivePlan,
+        status: status
+    });
+    const actionsHtml = renderActions(cmp, status);
+
+    if (actionsEl) {
+        mount.innerHTML = bodyHtml;
+        actionsEl.innerHTML = actionsHtml;
+    } else {
+        // Vollseite ohne separates Footer-Element
+        mount.innerHTML = bodyHtml + actionsHtml;
+    }
     return cmp;
 }
 
@@ -566,7 +737,7 @@ export function promptBackupCompareChoice(opts) {
             return;
         }
 
-        const cmp = renderIntoMount(mount, options);
+        const cmp = renderIntoMount(overlay, options);
         let unbind = function () {};
 
         function finish(choice) {
@@ -586,7 +757,7 @@ export function promptBackupCompareChoice(opts) {
             finish('keep-local');
         }
 
-        unbind = bindCompareActions(mount, cmp, options, finish);
+        unbind = bindCompareActions(overlay, cmp, options, finish);
         document.addEventListener('keydown', onKey, true);
 
         overlay.classList.add('open');
@@ -894,10 +1065,19 @@ function mountPageCompare(mount, session) {
         coverage: session.coverage,
         selectivePlan: session.selectivePlan
     };
-    const cmp = renderIntoMount(mount, options);
+    // Auf der Vollseite Actions im gleichen Container halten
+    if (!mount.querySelector('[data-bcmp-mount]')) {
+        mount.innerHTML =
+            '<div class="ms365-bcmp-page-shell">' +
+            '<div class="ms365-bcmp-scroll" data-bcmp-mount></div>' +
+            '<div data-bcmp-actions></div>' +
+            '</div>';
+    }
+    const shell = mount.querySelector('.ms365-bcmp-page-shell') || mount;
+    const cmp = renderIntoMount(shell, options);
     session.selectivePlan = options.selectivePlan;
-    bindCompareActions(mount, cmp, options, function (choice) {
-        const buttons = mount.querySelectorAll('[data-bcmp-action]');
+    bindCompareActions(shell, cmp, options, function (choice) {
+        const buttons = shell.querySelectorAll('[data-bcmp-action]');
         buttons.forEach(function (b) {
             b.disabled = true;
         });

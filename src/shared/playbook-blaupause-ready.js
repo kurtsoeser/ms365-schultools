@@ -107,6 +107,8 @@ export function blaupauseCountsFromSettings(settings) {
     let profileVerified = false;
     let backupVerified = false;
     let orgConsentVerified = false;
+    let orgConsentPortal = false;
+    let orgConsentIt = false;
     let actionLog = Array.isArray(setup.actionLog) ? setup.actionLog : [];
     try {
         emailPattern =
@@ -125,10 +127,11 @@ export function blaupauseCountsFromSettings(settings) {
             String(localStorage.getItem('ms365-onboarding-profile-verified-v1') || '') === '1';
         backupVerified =
             String(localStorage.getItem('ms365-onboarding-backup-verified-v1') || '') === '1';
+        orgConsentPortal = String(localStorage.getItem('ms365-org-consent-portal-v1') || '') === '1';
+        orgConsentIt = String(localStorage.getItem('ms365-org-consent-it-v1') || '') === '1';
         orgConsentVerified =
             String(localStorage.getItem('ms365-onboarding-org-consent-verified-v1') || '') === '1' ||
-            (String(localStorage.getItem('ms365-org-consent-portal-v1') || '') === '1' &&
-                String(localStorage.getItem('ms365-org-consent-it-v1') || '') === '1');
+            (orgConsentPortal && orgConsentIt);
         try {
             syncMeta = JSON.parse(localStorage.getItem('ms365-stammdaten-spo-sync-v1') || '{}') || {};
         } catch {
@@ -142,6 +145,8 @@ export function blaupauseCountsFromSettings(settings) {
         verifiedLists = false;
         explicitCheck = false;
         orgConsentVerified = false;
+        orgConsentPortal = false;
+        orgConsentIt = false;
     }
     const matched = setup.matched && typeof setup.matched === 'object' ? setup.matched : {};
     const classGroupMap =
@@ -274,7 +279,9 @@ export function blaupauseCountsFromSettings(settings) {
         explicitCheck,
         profileVerified,
         backupVerified,
-        orgConsentVerified
+        orgConsentVerified,
+        orgConsentPortal,
+        orgConsentIt
     };
 }
 
@@ -318,6 +325,14 @@ export function evaluateBlaupauseReadyChecks(counts) {
     const orgConsentOk =
         c.orgConsentVerified === true ||
         c.orgConsentVerified === '1';
+    const orgConsentPortal =
+        c.orgConsentPortal === true ||
+        c.orgConsentPortal === '1' ||
+        orgConsentOk;
+    const orgConsentIt =
+        c.orgConsentIt === true ||
+        c.orgConsentIt === '1' ||
+        orgConsentOk;
 
     /** @type {Record<string, { status: string, message: string }>} */
     const map = {
@@ -336,11 +351,22 @@ export function evaluateBlaupauseReadyChecks(counts) {
                   status: 'ok',
                   message: 'Portal- und IT-App für die Organisation freigegeben'
               }
-            : {
-                  status: 'missing',
-                  message:
-                      'Als Global Admin einmal „App für die ganze Schule freigeben“ – sonst sehen Lehrkräfte Administratorgenehmigung'
-              },
+            : orgConsentPortal && !orgConsentIt
+              ? {
+                    status: 'warn',
+                    message:
+                        'Portal freigegeben (Lehrkräfte ok) – IT-App-Freigabe fehlt noch (Button „IT-App nachholen“)'
+                }
+              : orgConsentIt && !orgConsentPortal
+                ? {
+                      status: 'warn',
+                      message: 'IT-App freigegeben – Portal-Freigabe fehlt noch'
+                  }
+                : {
+                      status: 'missing',
+                      message:
+                          'Als Global Admin einmal „App für die ganze Schule freigeben“ – sonst sehen Lehrkräfte Administratorgenehmigung'
+                  },
         sharepoint: toolSite && c.verifiedSharePoint
             ? {
                   status: 'ok',

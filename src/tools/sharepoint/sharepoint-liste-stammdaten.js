@@ -46,6 +46,55 @@
         return await G.getGraphToken(SCOPES);
     }
 
+    function isTransientAccessDenied(err) {
+        const status = Number(err && err.status) || 0;
+        const msg = String((err && err.message) || err || '').toLowerCase();
+        if (status === 403) return true;
+        return (
+            msg.indexOf('access denied') !== -1 ||
+            msg.indexOf('accessdenied') !== -1 ||
+            msg.indexOf('forbidden') !== -1 ||
+            msg.indexOf('authorization_requestdenied') !== -1
+        );
+    }
+
+    /**
+     * Kurzer Retry bei transientem SharePoint/Graph-403 (Token/Rechte-Propagation).
+     * @template T
+     * @param {string} label
+     * @param {() => Promise<T>} fn
+     * @param {(msg: string) => void} [write]
+     * @param {number} [attempts]
+     * @returns {Promise<T>}
+     */
+    async function withAccessDeniedRetry(label, fn, write, attempts) {
+        const max = typeof attempts === 'number' && attempts > 0 ? attempts : 3;
+        let lastErr = null;
+        for (let i = 0; i < max; i++) {
+            try {
+                return await fn();
+            } catch (e) {
+                lastErr = e;
+                if (!isTransientAccessDenied(e) || i >= max - 1) throw e;
+                const waitMs = 900 * (i + 1);
+                if (typeof write === 'function') {
+                    write(
+                        'Zugriff vorübergehend verweigert bei „' +
+                            label +
+                            '“ – neuer Versuch in ' +
+                            Math.round(waitMs / 100) / 10 +
+                            ' s …'
+                    );
+                }
+                if (typeof G.sleep === 'function') await G.sleep(waitMs);
+                else await new Promise(function (r) {
+                    setTimeout(r, waitMs);
+                });
+            }
+        }
+        throw lastErr || new Error('Zugriff verweigert.');
+    }
+
     async function findListByDisplayName(token, siteId, listTitle) {
         const title = String(listTitle || '').trim();
         const path =
@@ -61,15 +110,21 @@
         const title = String(listTitle || '').trim();
         if (!title) throw new Error('Listenname fehlt.');
         write('Erstelle neue Liste „' + title + '" …');
-        const created = await G.graphJson(
-            'POST',
-            G.graphPathSite(siteId) + '/lists',
-            token,
-            {
-                displayName: title,
-                list: { template: 'genericList' }
+        const created = await withAccessDeniedRetry(
+            'Liste anlegen',
+            function () {
+                return G.graphJson(
+                    'POST',
+                    G.graphPathSite(siteId) + '/lists',
+                    token,
+                    {
+                        displayName: title,
+                        list: { template: 'genericList' }
+                    },
+                    'v1.0'
+                );
             },
-            'v1.0'
+            write
         );
         const listId = created && created.id ? String(created.id) : '';
         if (!listId) throw new Error('Listen-ID fehlt in der Antwort.');
@@ -83,7 +138,13 @@
         if (!syncMode) {
             return await createGenericList(siteId, title, token, write);
         }
-        const existing = await findListByDisplayName(token, siteId, title);
+        const existing = await withAccessDeniedRetry(
+            'Liste suchen',
+            function () {
+                return findListByDisplayName(token, siteId, title);
+            },
+            write
+        );
         if (existing && existing.id) {
             write('Liste „' + title + '" vorhanden – Abgleich der Zeilen.');
             return {
@@ -252,7 +313,13 @@
 
     async function resolveSite(webUrl, token, write) {
         write('Löse Website auf …');
-        const site = await G.resolveSiteFromWebUrl(token, webUrl);
+        const site = await withAccessDeniedRetry(
+            'Website auflösen',
+            function () {
+                return G.resolveSiteFromWebUrl(token, webUrl);
+            },
+            write
+        );
         const siteId = site && site.id ? String(site.id) : '';
         if (!siteId) throw new Error('Site-ID fehlt in der Graph-Antwort.');
         write('Site: ' + (site.displayName || siteId));

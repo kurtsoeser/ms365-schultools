@@ -85,15 +85,22 @@
                                         <li><strong>Schul-IT (IT-App):</strong> Gruppen und Teams anlegen, Verzeichnis lesen, Sites verwalten, Kursteams-Backend.</li>
                                         <li><strong>Später bei Bedarf:</strong> SharePoint-Vollzugriff für Listenrechte/Hub – nach der Site-Wahl, wenn ein IT-Assistent das anfordert. Zusätzlich muss das ausführende Konto Websitebesitzer der Tool-Site sein.</li>
                                     </ul>
-                                    <p class="muted">Zwei kurze Microsoft-Dialoge hintereinander (Portal, dann IT). Schuldaten bleiben im Schul-Tenant.</p>
+                                    <p class="muted">Zwei kurze Microsoft-Dialoge hintereinander (Portal, dann IT) – immer im Hauptfenster, nicht im iframe. Schuldaten bleiben im Schul-Tenant.</p>
+                                    <p class="muted">Wenn Lehrkräfte sich schon ohne „Administratorgenehmigung“ anmelden können, die Rückkehr aber abgebrochen war: zuerst hart neu laden, Freigabe erneut durchklicken (beide Dialoge) oder unten „Als erledigt markieren“.</p>
                                     <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="consent"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <button type="button" class="btn btn-primary" id="cpOrgConsentStart">
                                         <i class="bi bi-shield-check"></i>App für die ganze Schule freigeben
                                     </button>
+                                    <button type="button" class="btn" id="cpOrgConsentItOnly" title="Nur den zweiten Dialog (IT-App), wenn Portal schon freigegeben ist">
+                                        <i class="bi bi-shield"></i>IT-App nachholen
+                                    </button>
                                     <button type="button" class="btn" id="cpOrgConsentRefresh" title="Status nach Rückkehr aktualisieren">
                                         <i class="bi bi-arrow-clockwise"></i>Status prüfen
+                                    </button>
+                                    <button type="button" class="btn" id="cpOrgConsentMarkDone" title="Nur wenn Lehrkräfte sich bereits ohne Admin-Dialog anmelden können">
+                                        <i class="bi bi-check2-circle"></i>Als erledigt markieren
                                     </button>
                                 </div>
                             </article>
@@ -206,7 +213,8 @@
         import {
             getOrgAdminConsentStatus,
             startOrgAdminConsentFlow,
-            isOrgAdminConsentComplete
+            isOrgAdminConsentComplete,
+            markOrgAdminConsentComplete
         } from '../src/shared/org-admin-consent.js';
 
         function loadTenantSettings() {
@@ -260,6 +268,27 @@
             }
         });
 
+        function toastConsent(msg, kind) {
+            if (typeof window.ms365ToastOrAlert === 'function') {
+                window.ms365ToastOrAlert(msg, { kind: kind || 'info' });
+            } else {
+                window.alert(msg);
+            }
+        }
+
+        function bumpConsentReady() {
+            refreshConsentUi();
+            try {
+                window.dispatchEvent(
+                    new CustomEvent('ms365-app-local-data-changed', {
+                        detail: { source: 'org-consent-refresh' }
+                    })
+                );
+            } catch {
+                /* ignore */
+            }
+        }
+
         const startBtn = document.getElementById('cpOrgConsentStart');
         if (startBtn) {
             startBtn.addEventListener('click', function () {
@@ -269,36 +298,55 @@
                         returnHref: 'tools/playbook-daten-import-verknuepfen.html#consent'
                     });
                 } catch (e) {
-                    const msg = e && e.message ? e.message : String(e || 'Consent-Start fehlgeschlagen');
-                    if (typeof window.ms365ToastOrAlert === 'function') {
-                        window.ms365ToastOrAlert(msg, { kind: 'error' });
-                    } else {
-                        window.alert(msg);
-                    }
+                    toastConsent(e && e.message ? e.message : String(e || 'Consent-Start fehlgeschlagen'), 'error');
                 }
+            });
+        }
+
+        const itOnlyBtn = document.getElementById('cpOrgConsentItOnly');
+        if (itOnlyBtn) {
+            itOnlyBtn.addEventListener('click', function () {
+                try {
+                    startOrgAdminConsentFlow({
+                        app: 'it',
+                        chainIt: false,
+                        returnHref: 'tools/playbook-daten-import-verknuepfen.html#consent'
+                    });
+                } catch (e) {
+                    toastConsent(e && e.message ? e.message : String(e || 'IT-Consent-Start fehlgeschlagen'), 'error');
+                }
+            });
+        }
+
+        const markDoneBtn = document.getElementById('cpOrgConsentMarkDone');
+        if (markDoneBtn) {
+            markDoneBtn.addEventListener('click', function () {
+                const ok = window.confirm(
+                    'Nur bestätigen, wenn ein Test-Lehrkonto sich bereits ohne „Administratorgenehmigung erforderlich“ anmelden kann.\n\nDann wird Schritt 2 hier als erledigt markiert (lokaler Status).'
+                );
+                if (!ok) return;
+                markOrgAdminConsentComplete();
+                bumpConsentReady();
+                toastConsent('Organisations-Freigabe als erledigt markiert.', 'success');
             });
         }
 
         const refreshConsent = document.getElementById('cpOrgConsentRefresh');
         if (refreshConsent) {
             refreshConsent.addEventListener('click', function () {
-                refreshConsentUi();
-                try {
-                    window.dispatchEvent(
-                        new CustomEvent('ms365-app-local-data-changed', {
-                            detail: { source: 'org-consent-refresh' }
-                        })
+                bumpConsentReady();
+                const status = getOrgAdminConsentStatus();
+                if (status.complete) {
+                    toastConsent('Organisations-Freigabe erkannt (Portal + IT).', 'success');
+                } else if (status.portal && !status.it) {
+                    toastConsent(
+                        'Portal freigegeben – IT-App fehlt noch. Button „IT-App nachholen“ oder Freigabe erneut.',
+                        'info'
                     );
-                } catch {
-                    /* ignore */
-                }
-                const done = isOrgAdminConsentComplete();
-                if (typeof window.ms365ToastOrAlert === 'function') {
-                    window.ms365ToastOrAlert(
-                        done
-                            ? 'Organisations-Freigabe erkannt (Portal + IT).'
-                            : 'Freigabe noch unvollständig – Button „App für die ganze Schule freigeben“ erneut.',
-                        { kind: done ? 'success' : 'info' }
+                } else {
+                    toastConsent(
+                        'Freigabe noch offen – Button „App für die ganze Schule freigeben“ (beide Dialoge) oder „Als erledigt markieren“, wenn Lehrkräfte schon können.',
+                        'info'
                     );
                 }
             });

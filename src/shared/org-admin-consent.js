@@ -216,6 +216,18 @@ export function markOrgAdminConsentApp(app, storage) {
 }
 
 /**
+ * Beide Apps als freigegeben markieren (z. B. wenn Lehrkräfte schon ohne Admin-Dialog
+ * arbeiten, die Rückkehr-Flags aber fehlen – Entra-Seite ist dann schon erledigt).
+ * @param {Storage|null|undefined} [storage]
+ */
+export function markOrgAdminConsentComplete(storage) {
+    writeFlag(ORG_CONSENT_PORTAL_KEY, true, storage);
+    writeFlag(ORG_CONSENT_IT_KEY, true, storage);
+    writeFlag(ORG_CONSENT_STORAGE_KEY, true, storage);
+    return getOrgAdminConsentStatus(storage);
+}
+
+/**
  * Relativer Pfad zur Blaupause-Consent-Stelle (aus Root oder /tools/).
  * @param {string} [pathname]
  */
@@ -257,25 +269,12 @@ export function teacherAdminConsentHint(pathname) {
 }
 
 /**
- * Startet Portal-Consent und merkt sich Ketten-Flow + Rückkehrziel.
- * Öffnet immer im Haupt-Tab (top), damit der Microsoft-Login nicht in
- * eingebetteten Frames (IT-Workspace / iframe) blockiert wird.
- * @param {{ chainIt?: boolean, returnHref?: string, env?: object, session?: Storage, assignUrl?: (url: string) => void }} [opts]
+ * Navigiert zur Admin-Consent-URL im Haupt-Tab (kein iframe).
+ * @param {string} url
+ * @param {{ assignUrl?: (url: string) => void }} [opts]
  */
-export function startOrgAdminConsentFlow(opts) {
+function assignConsentUrl(url, opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
-    const session = sessionOf(options.session);
-    const env = options.env || (typeof window !== 'undefined' ? window : {});
-    if (session) {
-        try {
-            session.setItem(ORG_CONSENT_CHAIN_KEY, options.chainIt === false ? '0' : '1');
-            const ret = String(options.returnHref || PLAYBOOK_CONSENT_HREF).trim();
-            if (ret) session.setItem(ORG_CONSENT_RETURN_KEY, ret);
-        } catch {
-            /* ignore */
-        }
-    }
-    const url = buildOrgAdminConsentUrl({ app: 'portal', env });
     if (typeof options.assignUrl === 'function') {
         options.assignUrl(url);
         return url;
@@ -294,6 +293,33 @@ export function startOrgAdminConsentFlow(opts) {
         }
     }
     return url;
+}
+
+/**
+ * Startet Portal-Consent und merkt sich Ketten-Flow + Rückkehrziel.
+ * Öffnet immer im Haupt-Tab (top), damit der Microsoft-Login nicht in
+ * eingebetteten Frames (IT-Workspace / iframe) blockiert wird.
+ * @param {{ chainIt?: boolean, returnHref?: string, env?: object, session?: Storage, assignUrl?: (url: string) => void, app?: 'portal'|'it' }} [opts]
+ */
+export function startOrgAdminConsentFlow(opts) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const session = sessionOf(options.session);
+    const env = options.env || (typeof window !== 'undefined' ? window : {});
+    const app = options.app === 'it' ? 'it' : 'portal';
+    if (session) {
+        try {
+            // IT-only: keine weitere Kette; Portal-Start verkettet standardmäßig zur IT-App.
+            const chain =
+                app === 'it' ? false : options.chainIt !== false;
+            session.setItem(ORG_CONSENT_CHAIN_KEY, chain ? '1' : '0');
+            const ret = String(options.returnHref || PLAYBOOK_CONSENT_HREF).trim();
+            if (ret) session.setItem(ORG_CONSENT_RETURN_KEY, ret);
+        } catch {
+            /* ignore */
+        }
+    }
+    const url = buildOrgAdminConsentUrl({ app, env });
+    return assignConsentUrl(url, options);
 }
 
 /**
@@ -411,6 +437,8 @@ if (typeof window !== 'undefined') {
         consumeOrgAdminConsentReturn,
         getOrgAdminConsentStatus,
         isOrgAdminConsentComplete,
+        markOrgAdminConsentApp,
+        markOrgAdminConsentComplete,
         isAdminConsentRequiredError,
         teacherAdminConsentHint,
         resolvePlaybookConsentHref,
