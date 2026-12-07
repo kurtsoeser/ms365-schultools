@@ -9,42 +9,14 @@
     <title>MS365-Schul-Tools – Stammdaten-Listen (SharePoint)</title>
     <link rel="stylesheet" href="../app.css?v=14">
     <link rel="stylesheet" href="../src/shared/tool-modern.css">
+    <link rel="stylesheet" href="../src/shared/it-setup-shell.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
         .sps-summary-list { margin: 0; padding-left: 1.15em; line-height: 1.55; }
         .sps-summary-list li { margin-bottom: 8px; }
         #spsWizardRunFooter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-        .sps-wizard-glance { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-        .sps-wizard-glance--nav .tm-glance__card {
-            appearance: none;
-            margin: 0;
-            cursor: pointer;
-            text-align: left;
-            font: inherit;
-            color: inherit;
-            width: 100%;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-        }
-        .sps-wizard-glance--nav .tm-glance__card:hover {
-            border-color: color-mix(in srgb, var(--brand1) 45%, var(--border));
-        }
-        .sps-wizard-glance--nav .tm-glance__card.is-active {
-            border-color: var(--brand1);
-            background: color-mix(in srgb, var(--brand1) 14%, var(--card));
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand1) 28%, transparent);
-        }
-        .sps-wizard-glance--nav .tm-glance__card.is-active .tm-glance__label {
-            color: var(--brand1);
-        }
-        .sps-wizard-glance--nav .tm-glance__card.is-active i {
-            color: var(--brand1);
-        }
-        @media (max-width: 900px) {
-            .sps-wizard-glance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-        @media (max-width: 560px) {
-            .sps-wizard-glance { grid-template-columns: 1fr 1fr; }
-        }
+        .sps-preview-stack { display: flex; flex-direction: column; gap: 14px; }
+        .sps-preview-block .tm-list-preview { margin-top: 4px; }
         .sps-list-rows {
             --sps-list-name-col: 14rem;
             display: flex;
@@ -57,7 +29,7 @@
             gap: 16px;
             padding: 0 14px 2px;
             font-size: 0.75rem;
-            font-weight: 800;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.03em;
             color: var(--muted);
@@ -70,7 +42,7 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 12px 14px;
-            background: var(--soft, #f8f9fa);
+            background: var(--card, #fff);
         }
         .sps-list-row__pick {
             display: grid;
@@ -82,17 +54,17 @@
             min-width: 0;
         }
         .sps-list-row__pick input { margin-top: 4px; }
-        .sps-list-row__title { font-weight: 800; color: #32325d; grid-column: 2; }
+        .sps-list-row__title { font-weight: 700; color: var(--heading); grid-column: 2; }
         .sps-list-row__desc { font-size: 0.88em; color: var(--muted); grid-column: 2; line-height: 1.4; }
         .sps-list-row__name { margin: 0; min-width: 0; }
         .sps-list-row__name input { width: 100%; box-sizing: border-box; }
         .sps-list-row__name input:disabled { opacity: 0.55; }
-        .sps-list-row--off { opacity: 0.72; }
+        .sps-list-row--off { opacity: 0.68; background: var(--soft, #f8f9fa); }
         .sps-list-row--sub {
             grid-template-columns: 1fr;
             margin-left: 12px;
             border-style: dashed;
-            background: #fff;
+            background: var(--soft, #f8f9fa);
         }
         @media (max-width: 720px) {
             .sps-list-rows__head { display: none; }
@@ -112,48 +84,213 @@
                 letter-spacing: normal;
             }
         }
-        .sps-perm-matrix { margin-bottom: 12px; }
-        .sps-perm-matrix__cell { padding: 6px 8px; vertical-align: middle; }
+        .sps-perm-matrix-wrap {
+            overflow-x: auto;
+            margin: 0 0 12px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--card, #fff);
+        }
+        .sps-perm-matrix {
+            margin: 0;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.86rem;
+        }
+        .sps-perm-matrix thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--soft, #f4f6f8);
+            color: var(--heading);
+            font-weight: 700;
+            font-size: 0.78rem;
+            text-transform: none;
+            letter-spacing: 0;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 8px;
+            white-space: nowrap;
+        }
+        .sps-perm-matrix thead th:first-child,
+        .sps-perm-matrix tbody td:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: var(--card, #fff);
+            box-shadow: 1px 0 0 var(--border);
+        }
+        .sps-perm-matrix thead th:first-child {
+            z-index: 3;
+            background: var(--soft, #f4f6f8);
+        }
+        .sps-perm-matrix tbody tr:nth-child(even) td {
+            background: color-mix(in srgb, var(--soft, #f8f9fa) 70%, var(--card, #fff));
+        }
+        .sps-perm-matrix tbody tr:nth-child(even) td:first-child {
+            background: color-mix(in srgb, var(--soft, #f8f9fa) 70%, var(--card, #fff));
+        }
+        .sps-perm-matrix__cell { padding: 8px; vertical-align: middle; }
         .sps-perm-matrix__select {
             width: 100%;
-            min-width: 7.5rem;
-            max-width: 11rem;
+            min-width: 7rem;
+            max-width: 10.5rem;
             font: inherit;
-            font-size: 0.88em;
+            font-size: 0.86em;
             padding: 6px 8px;
             border-radius: 8px;
             border: 1px solid var(--border);
             background: var(--card, #fff);
-            color: var(--heading, #32325d);
+            color: var(--heading);
             cursor: pointer;
         }
         .sps-perm-matrix__select:hover,
         .sps-perm-matrix__select:focus {
-            border-color: color-mix(in srgb, var(--brand1) 50%, var(--border));
+            border-color: color-mix(in srgb, var(--brand1) 40%, var(--border));
             outline: none;
-            box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand1) 22%, transparent);
         }
-        .sps-perm-matrix__group { min-width: 11rem; vertical-align: middle; }
+        .sps-perm-matrix__group { min-width: 12rem; vertical-align: middle; padding: 8px; }
         .sps-perm-matrix__group-inner {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             gap: 6px;
             align-items: center;
         }
         .sps-perm-matrix__group-label {
-            flex: 1 1 8rem;
-            min-width: 6rem;
-            font-size: 0.85em;
+            flex: 1 1 auto;
+            min-width: 7rem;
+            font-size: 0.86em;
             padding: 6px 8px;
             border-radius: 8px;
             border: 1px solid var(--border);
             background: var(--input-bg, var(--card));
+            color: var(--heading);
         }
-        .sps-perm-matrix__actions-head { width: 2.5rem; }
-        .sps-perm-matrix-wrap { overflow-x: auto; margin-bottom: 8px; }
+        .sps-perm-matrix__icon-btn {
+            appearance: none;
+            flex: 0 0 auto;
+            width: 2rem;
+            height: 2rem;
+            padding: 0;
+            display: inline-grid;
+            place-items: center;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card, #fff);
+            color: var(--muted);
+            cursor: pointer;
+        }
+        .sps-perm-matrix__icon-btn:hover {
+            color: var(--heading);
+            border-color: color-mix(in srgb, var(--brand1) 35%, var(--border));
+        }
+        .sps-perm-matrix__actions,
+        .sps-perm-matrix__actions-head { width: 2.75rem; text-align: center; }
+        .sps-perm-matrix__actions { padding: 8px; }
+        .sps-site-status {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--soft, #f8f9fa);
+        }
+        .sps-site-status[hidden] { display: none !important; }
+        .sps-site-status__icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            color: #fff;
+            background: var(--muted, #6c757d);
+        }
+        .sps-site-status--ok .sps-site-status__icon { background: var(--brand1); }
+        .sps-site-status--error .sps-site-status__icon { background: #c0392b; }
+        .sps-site-status--busy .sps-site-status__icon { background: var(--muted, #6c757d); }
+        .sps-site-status__title {
+            display: block;
+            margin: 0 0 4px;
+            font-size: 0.95rem;
+            color: var(--heading);
+        }
+        .sps-site-status__msg {
+            margin: 0;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            color: var(--muted);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .sps-protocol {
+            margin: 0 18px 4px;
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+        }
+        .sps-protocol .tm-log { max-height: 220px; }
+        .sps-callout {
+            margin: 0 0 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--soft, #f8f9fa);
+            font-size: 0.88rem;
+            line-height: 1.45;
+            color: var(--text-secondary, #495057);
+        }
+        .sps-callout strong { color: var(--heading); }
+        .sps-callout--warn {
+            border-color: color-mix(in srgb, #b08900 35%, var(--border));
+            background: color-mix(in srgb, #f7f1d8 55%, var(--card, #fff));
+        }
+        .sps-btn-primary {
+            background: var(--brand1);
+            color: #fff;
+            border-color: var(--brand1);
+        }
+        .sps-btn-primary:hover {
+            filter: brightness(0.96);
+        }
+        /* Schlanker Kopf: Schritte reichen, keine Status-Pillen-Leiste */
+        body.app-shell-chrome .tm-page > .header.app-tool-chrome .header-tool-indicator__label {
+            display: none;
+        }
+        body.app-shell-chrome .tm-page > .header.app-tool-chrome .header-tool-indicator__name {
+            font-size: 0.72rem;
+            font-weight: 750;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted, #6c757d);
+        }
+        body.it-workspace-shell .tm-page > .header.app-tool-chrome .header-tool-indicator {
+            display: none !important;
+        }
+        body.it-workspace-shell .tm-page > .header.app-tool-chrome .app-tool-chrome__nav,
+        body.it-workspace-shell .tm-page > .header.app-tool-chrome .toolbar {
+            display: none !important;
+        }
+        .sps-wizard-glance {
+            margin: 0 0 16px;
+        }
+        .sps-callout {
+            margin: 0 0 14px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid color-mix(in srgb, #c98900 35%, var(--border, #dee2e6));
+            background: color-mix(in srgb, #c98900 10%, var(--card, #fff));
+            font-size: 0.9rem;
+            line-height: 1.45;
+            color: var(--heading, #1e2440);
+        }
+        .sps-callout--warn strong {
+            display: inline;
+        }
     </style>
 </head>
-<body>
+<body class="app-shell-chrome">
     <div class="container page-card tm-page">
         <div class="header">
             <h1>MS365-Schul-Tools</h1>
@@ -161,22 +298,15 @@
                 <span class="header-tool-indicator__label">Werkzeug:</span>
                 <span class="header-tool-indicator__name"><i class="bi bi-database"></i>Stammdaten-Listen</span>
             </div>
-            <p>Schülerinnen, Fächer, Fachgruppen, ARGEs und Klassen – in <strong>5 Schritten</strong> Website wählen, Modus festlegen, Listen abgleichen und Berechtigungen setzen.</p>
+            <p>Intranet-Listen für Schüler:innen, Lehrkräfte, Fächer, Klassen und ARGEs anlegen und abgleichen.</p>
             <p class="header-help-row"><a href="../hilfe.html#tool-stammdaten-listen" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
             <div class="toolbar">
                 <a class="btn" href="../index.html" style="text-decoration:none;display:inline-block;"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                <a class="btn" href="sharepoint-liste-lehrer.html" style="text-decoration:none;display:inline-block;"><i class="bi bi-people"></i>Lehrerliste</a>
             </div>
         </div>
 
         <div class="content">
-            <div class="tm-hero__actions" style="margin:0 0 14px;" aria-label="Status">
-                <span class="tm-perm"><i class="bi bi-signpost-2"></i><span id="spsPhaseHint">Schritt 1 von 5: Website</span></span>
-                <span class="tm-perm" id="spsCounts"><i class="bi bi-bar-chart"></i>Stammdaten werden geladen …</span>
-                <span class="tm-perm"><i class="bi bi-shield-check"></i>Schreibrechte auf der Website</span>
-            </div>
-
-            <section class="tm-glance tm-glance--compact sps-wizard-glance sps-wizard-glance--nav" id="spsWizardGlance" role="tablist" aria-label="Stammdaten-Listen Schritte">
+            <section class="tm-glance tm-glance--compact sps-wizard-glance it-setup-glance it-setup-glance--nav it-setup-glance--cols-6" id="spsWizardGlance" role="tablist" aria-label="Stammdaten-Listen Schritte">
                 <button type="button" role="tab" class="tm-glance__card is-active" data-sps-wizard-step="1" aria-selected="true" aria-controls="spsWizardStep1">
                     <i class="bi bi-link-45deg" aria-hidden="true"></i>
                     <span class="tm-glance__label">1 · Website</span>
@@ -186,16 +316,20 @@
                     <span class="tm-glance__label">2 · Listen</span>
                 </button>
                 <button type="button" role="tab" class="tm-glance__card" data-sps-wizard-step="3" aria-controls="spsWizardStep3">
-                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-                    <span class="tm-glance__label">3 · Modus</span>
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                    <span class="tm-glance__label">3 · Vorschau</span>
                 </button>
                 <button type="button" role="tab" class="tm-glance__card" data-sps-wizard-step="4" aria-controls="spsWizardStep4">
-                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
-                    <span class="tm-glance__label">4 · Rechte</span>
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                    <span class="tm-glance__label">4 · Modus</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card" data-sps-wizard-step="5" aria-controls="spsWizardStep5">
+                <button type="button" role="tab" class="tm-glance__card" data-sps-wizard-step="5" aria-controls="spsWizardStep5" title="Optional: Entra-Rechte für Intranet-Listen">
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                    <span class="tm-glance__label">5 · Rechte</span>
+                </button>
+                <button type="button" role="tab" class="tm-glance__card" data-sps-wizard-step="6" aria-controls="spsWizardStep6">
                     <i class="bi bi-play-circle" aria-hidden="true"></i>
-                    <span class="tm-glance__label">5 · Start</span>
+                    <span class="tm-glance__label">6 · Start</span>
                 </button>
             </section>
 
@@ -212,12 +346,26 @@
                             <div class="tm-actions">
                                 <button type="button" class="btn" id="spsBtnProbe"><i class="bi bi-search"></i>Website prüfen</button>
                             </div>
+                            <div id="spsSiteStatus" class="sps-site-status" hidden aria-live="polite">
+                                <div class="sps-site-status__icon" aria-hidden="true"><i class="bi bi-info-circle"></i></div>
+                                <div>
+                                    <strong class="sps-site-status__title" id="spsSiteStatusTitle"></strong>
+                                    <p class="sps-site-status__msg" id="spsSiteStatusMsg"></p>
+                                </div>
+                            </div>
                         </section>
                     </div>
 
                     <div id="spsWizardStep2" class="tm-wizard__pane" role="tabpanel" hidden>
                         <h3 class="tm-wizard__pane-title">Listen wählen &amp; benennen</h3>
                         <p class="tm-wizard__pane-lead">Welche Listen in diesem Lauf bearbeitet werden – und unter welchem Namen sie auf der Website stehen.</p>
+                        <p class="sps-callout">
+                            <strong>Vollständig für Stammdaten:</strong>
+                            Die sieben Listen unten decken den aktuellen Bedarf ab
+                            (Klassen / Lehrerinnen / Fächer für Planer;
+                            Schülerinnen, ARGEs, Fachgruppen und „Lehrer je Klasse“ für Intranet &amp; Organigramm).
+                            Fachlisten der Schultools (Freistellung, sRDP, Schularbeiten …) liegen auf den jeweiligen Tool-Sites – nicht hier.
+                        </p>
                         <section class="tm-panel">
                             <div class="sps-list-rows">
                                 <div class="sps-list-rows__head" aria-hidden="true">
@@ -321,8 +469,16 @@
                     </div>
 
                     <div id="spsWizardStep3" class="tm-wizard__pane" role="tabpanel" hidden>
+                        <h3 class="tm-wizard__pane-title">Vorschau aus Stammdaten</h3>
+                        <p class="tm-wizard__pane-lead">So wirken die gewählten Listen in SharePoint – Zeilen aus Ihren Stammdaten (ohne Schreiben).</p>
+                        <div class="sps-preview-stack" id="spsPreviewHost" aria-live="polite">
+                            <p class="hint" style="margin:0;">Vorschau wird geladen …</p>
+                        </div>
+                    </div>
+
+                    <div id="spsWizardStep4" class="tm-wizard__pane" role="tabpanel" hidden>
                         <h3 class="tm-wizard__pane-title">Abgleich-Modus</h3>
-                        <p class="tm-wizard__pane-lead">Wie mit der Lehrerliste: vorhandene Listen (gleicher Name aus Schritt 2) aktualisieren statt Duplikate anzulegen.</p>
+                        <p class="tm-wizard__pane-lead">Vorhandene Listen (gleicher Name aus Schritt 2) aktualisieren statt Duplikate anzulegen.</p>
                         <section class="tm-panel">
                             <div class="tm-toggle-grid" style="grid-template-columns:1fr;">
                                 <label class="tm-toggle" for="spsAlwaysNew">
@@ -341,50 +497,73 @@
                                         <span class="tm-toggle__desc">Einträge in SharePoint, die nicht mehr in den Stammdaten sind.</span>
                                     </span>
                                 </label>
+                                <label class="tm-toggle" for="spsClearFirst">
+                                    <input type="checkbox" id="spsClearFirst">
+                                    <span class="tm-toggle__icon"><i class="bi bi-arrow-repeat"></i></span>
+                                    <span>
+                                        <span class="tm-toggle__title">Lehrerinnenliste zuerst leeren</span>
+                                        <span class="tm-toggle__desc">Alle Zeilen der Lehrerinnenliste löschen, dann Stammdaten neu einspielen (bei Duplikaten). Andere Listen bleiben im normalen Abgleich.</span>
+                                    </span>
+                                </label>
                             </div>
-                        </section>
-                    </div>
-
-                    <div id="spsWizardStep4" class="tm-wizard__pane" role="tabpanel" hidden>
-                        <h3 class="tm-wizard__pane-title">Berechtigungen (Entra-Gruppen)</h3>
-                        <p class="tm-wizard__pane-lead">Optional jetzt oder nach dem Abgleich in Schritt 5. Vererbung brechen, Site-Breite entfernen, Gruppen zuweisen.</p>
-                        <section class="tm-panel">
-                            <div class="sps-perm-matrix-wrap">
-                                <table class="tm-table sps-perm-matrix" style="width:100%;font-size:0.88em;" aria-label="Berechtigungen pro Entra-Gruppe und Liste">
-                                    <thead></thead>
-                                    <tbody id="spsPermMatrixBody" data-sps-add-btn="spsPermMatrixAddRow"></tbody>
-                                </table>
-                            </div>
-                            <p class="hint" style="margin:0 0 8px;">Pro Zeile eine Entra-Gruppe (Tenant-Suche) und die Rechte je Stammdaten-Liste. — = kein Zugriff. Wird beim Berechtigungslauf übertragen (Browser).</p>
-                            <button type="button" class="btn btn-sm" id="spsPermMatrixAddRow" style="margin-bottom:12px;"><i class="bi bi-plus-lg"></i>Gruppe hinzufügen</button>
-                            <p class="hint">Voraussetzung Berechtigungslauf: <code>AllSites.FullControl</code>. Beim ersten Öffnen werden bestehende Drei-Gruppen-Einstellungen übernommen; weitere Gruppen per „Gruppe hinzufügen“.</p>
-                            <label class="checkbox-label" style="display:block;margin:8px 0;">
-                                <input type="checkbox" id="spsSkipPerms"> Berechtigungen beim Start überspringen (nur Listen abgleichen)
-                            </label>
-                            <div class="tm-actions">
-                                <button type="button" class="btn" id="spsmBtnPerms"><i class="bi bi-shield-lock"></i>Nur Berechtigungen (ohne Abgleich)</button>
-                            </div>
+                            <p class="hint" style="margin:12px 0 0;">Personenfeld „Lehrkraft“ steuert Schritt 2 (Haken unter Lehrerinnenliste).</p>
                         </section>
                     </div>
 
                     <div id="spsWizardStep5" class="tm-wizard__pane" role="tabpanel" hidden>
+                        <h3 class="tm-wizard__pane-title">Berechtigungen (Entra-Gruppen)</h3>
+                        <p class="tm-wizard__pane-lead">Optional – wer die Intranet-Stammdaten-Listen lesen oder schreiben darf. Kann beim Start auch übersprungen und später gesetzt werden.</p>
+                        <p class="sps-callout sps-callout--warn">
+                            <strong>Zwei Welten, eine Stammdaten-Wahrheit:</strong>
+                            Hier richten Sie Rechte nur für die <em>Intranet-Listen</em> (Lehrerinnen, Klassen, Fächer …) ein.
+                            Schultools (Schulaktivitäten, Freistellung, …) legen ihre <em>Arbeitslisten</em> auf der Tool-Site an und lesen Stammdaten von dort bzw. über denselben Listen-Namen – sie brauchen <strong>eigene</strong> Rechte auf der Tool-Site, nicht dieselben Site-weiten Gruppen wie hier.
+                            Deshalb: keine Schüler-„Beitragen“-Rechte auf Stammdaten; Schülerinnenliste ohne Schüler-Gruppe (Datenschutz). Lehrkräfte typisch lesen, schreiben nur wo nötig (z.&nbsp;B. Klassen / Lehrer je Klasse).
+                        </p>
+                        <section class="tm-panel">
+                            <div class="tm-panel__head">
+                                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                                <div>
+                                    <h3>Rechte-Matrix</h3>
+                                    <p>Pro Zeile eine Entra-Gruppe, Spalten = Listen. „—“ = kein Zugriff.</p>
+                                </div>
+                            </div>
+                            <div class="sps-perm-matrix-wrap">
+                                <table class="sps-perm-matrix" aria-label="Berechtigungen pro Entra-Gruppe und Liste">
+                                    <thead></thead>
+                                    <tbody id="spsPermMatrixBody" data-sps-add-btn="spsPermMatrixAddRow"></tbody>
+                                </table>
+                            </div>
+                            <div class="tm-actions" style="margin-bottom:10px;">
+                                <button type="button" class="btn" id="spsPermMatrixAddRow"><i class="bi bi-plus-lg"></i>Gruppe hinzufügen</button>
+                                <button type="button" class="btn" id="spsmBtnPerms"><i class="bi bi-shield-lock"></i>Nur Berechtigungen</button>
+                            </div>
+                            <label class="checkbox-label" style="display:block;margin:0 0 8px;">
+                                <input type="checkbox" id="spsSkipPerms"> Berechtigungen beim Start überspringen (nur Listen abgleichen)
+                            </label>
+                            <p class="hint" style="margin:0;">Voraussetzung: <code>AllSites.FullControl</code>. Beim ersten Öffnen werden bestehende Drei-Gruppen-Einstellungen übernommen.</p>
+                        </section>
+                    </div>
+
+                    <div id="spsWizardStep6" class="tm-wizard__pane" role="tabpanel" hidden>
                         <h3 class="tm-wizard__pane-title">Zusammenfassung &amp; Start</h3>
-                        <p class="tm-wizard__pane-lead">Prüfen Sie die Einstellungen, dann Abgleich starten. Protokoll unten.</p>
+                        <p class="tm-wizard__pane-lead">Prüfen Sie die Einstellungen, dann Abgleich starten. Das Protokoll darunter bleibt in allen Schritten sichtbar.</p>
                         <section class="tm-panel">
                             <div id="spsSummary" class="sps-summary" aria-live="polite"></div>
                             <div class="tm-actions" id="spsWizardRunFooter">
-                                <button type="button" class="btn btn-success" id="spsBtnRun"><i class="bi bi-arrow-repeat"></i>Abgleichen / anlegen</button>
+                                <button type="button" class="btn sps-btn-primary" id="spsBtnRun"><i class="bi bi-arrow-repeat"></i>Abgleichen / anlegen</button>
+                                <button type="button" class="btn" id="spsBtnReplaceLehrer" title="Nur Lehrerinnenliste: alle Zeilen löschen und aus Stammdaten neu schreiben"><i class="bi bi-arrow-repeat"></i>Lehrerinnenliste leeren &amp; neu</button>
                             </div>
-                            <details class="tm-tech" open>
-                                <summary>Protokoll</summary>
-                                <div id="spsLog" class="tm-log" style="margin-top:10px;" aria-live="polite"></div>
-                            </details>
+                            <p class="hint" style="margin:10px 0 0;">Bei doppelten Lehrkräften: <strong>Lehrerinnenliste leeren &amp; neu</strong> – danach genau eine Zeile pro Kürzel aus den Stammdaten.</p>
                         </section>
                     </div>
                 </div>
+                <details class="tm-tech sps-protocol" id="spsProtocol">
+                    <summary>Protokoll</summary>
+                    <div id="spsLog" class="tm-log" style="margin-top:10px;" aria-live="polite">Noch keine Aktion.</div>
+                </details>
                 <footer class="tm-wizard__footer">
                     <button type="button" class="btn" id="spsWizardBack" disabled><i class="bi bi-arrow-left"></i>Zurück</button>
-                    <button type="button" class="btn btn-success" id="spsWizardNext">Weiter</button>
+                    <button type="button" class="btn sps-btn-primary" id="spsWizardNext">Weiter</button>
                 </footer>
             </section>
         </div>

@@ -5,8 +5,6 @@ import { normalizeDashboardCatalogTab } from './dashboard-catalog-layout.js';
 
 /** @type {Record<string, string>} */
 export const CATALOG_PANEL_HASH = {
-    gruppen: 'mitgliedschaften',
-    unterricht: 'klassen',
     personen: 'personen',
     schuljahr: 'schuljahresstart',
     intranet: 'intranet',
@@ -21,15 +19,19 @@ const HASH_TO_PANEL = (function () {
     Object.keys(CATALOG_PANEL_HASH).forEach(function (panel) {
         map[CATALOG_PANEL_HASH[panel]] = panel;
     });
-    map.import = 'gruppen';
+    map.import = 'schuljahr';
     map.sonstiges = 'schulapps';
+    // Legacy „Gruppen und Teams“
+    map.mitgliedschaften = 'schuljahr';
+    map.klassen = 'schuljahr';
+    map.gruppen = 'schuljahr';
     return map;
 })();
 
 /** @type {Record<string, string>} */
 const TASK_ID_BY_PANEL = {
-    gruppen: 'dashTaskGruppen',
-    unterricht: 'dashTaskUnterricht',
+    gruppen: 'dashTaskSchuljahr',
+    unterricht: 'dashTaskSchuljahr',
     personen: 'dashTaskPersonen',
     schuljahr: 'dashTaskSchuljahr',
     intranet: 'dashTaskIntranet',

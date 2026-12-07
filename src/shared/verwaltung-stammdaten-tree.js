@@ -1,6 +1,6 @@
 /**
- * Stammdaten-Verwaltung: Baum aus Schul-Organigramm (Bereiche → Unterbereiche → Funktionen → Personen).
- * Quelle der Wahrheit für die Struktur: core.schulOrganigramm (+ admin / adminRoles).
+ * Stammdaten-Verwaltung / Schulleitung: Baum aus Schul-Organigramm.
+ * Quelle der Wahrheit: core.schulOrganigramm (+ admin / adminRoles).
  */
 import {
     audienceIdForArea,
@@ -12,12 +12,66 @@ import {
 } from '../tools/schul-organigramm/schul-organigramm-logic.js';
 import { normalizeAdminAudienceMemberships } from './administration-audience-groups.js';
 
+/** @typedef {'schulleitung'|'verwaltung'} AdminStructureScope */
+
 function normStr(v) {
     return String(v ?? '').trim();
 }
 
 function normEmail(v) {
     return normStr(v).toLowerCase();
+}
+
+/**
+ * @param {AdminStructureScope|string} [scope]
+ * @returns {AdminStructureScope}
+ */
+export function normalizeAdminStructureScope(scope) {
+    return String(scope || '').toLowerCase() === 'schulleitung' ? 'schulleitung' : 'verwaltung';
+}
+
+/**
+ * @param {AdminStructureScope|string} [scope]
+ * @returns {string}
+ */
+export function adminStructureScopeRootId(scope) {
+    return normalizeAdminStructureScope(scope) === 'schulleitung'
+        ? 'sec_schulleitung'
+        : 'sec_verwaltung';
+}
+
+/**
+ * @param {object} layout
+ * @param {object} area
+ * @param {AdminStructureScope|string} scope
+ * @returns {boolean}
+ */
+export function areaMatchesAdminStructureScope(layout, area, scope) {
+    if (!area || !area.id) return false;
+    const want = adminStructureScopeRootId(scope);
+    const base = normalizeSchulOrganigramm(layout);
+    /** @type {Map<string, object>} */
+    const byId = new Map();
+    (base.nodes || []).forEach(function (n) {
+        if (n && n.id) byId.set(String(n.id), n);
+    });
+    let walk = /** @type {object|null} */ (area);
+    let guard = 0;
+    while (walk && guard < 48) {
+        guard += 1;
+        if (String(walk.id) === want) return true;
+        const pid =
+            walk.parentId == null || walk.parentId === '' ? '' : String(walk.parentId);
+        if (!pid) {
+            // Top-Level ohne Parent: Schulleitung nur lead / Label; sonst Verwaltung
+            const isLead =
+                String(walk.tone || '').toLowerCase() === 'lead' ||
+                /schulleitung/i.test(String(walk.label || ''));
+            return normalizeAdminStructureScope(scope) === 'schulleitung' ? isLead : !isLead;
+        }
+        walk = byId.get(pid) || null;
+    }
+    return false;
 }
 
 /**
@@ -84,18 +138,23 @@ function directAreaPeople(settings, areaNode, layout) {
 }
 
 /**
- * Verwaltungs-Baum aus Organigramm + Stammdaten-Rollen/Personen.
+ * Verwaltungs-/Schulleitungs-Baum aus Organigramm + Stammdaten-Rollen/Personen.
  * @param {object} settings
+ * @param {{ scope?: AdminStructureScope|string }} [opts]
  * @returns {{
  *   roots: Array<object>,
  *   counts: { areas: number, roles: number, people: number },
- *   source: 'organigramm' | 'empty'
+ *   source: 'organigramm' | 'empty',
+ *   scope: AdminStructureScope
  * }}
  */
-export function buildVerwaltungStammdatenTree(settings) {
+export function buildVerwaltungStammdatenTree(settings, opts) {
+    const scope = normalizeAdminStructureScope(opts && opts.scope);
     const s = settings && typeof settings === 'object' ? settings : {};
     const layout = normalizeSchulOrganigramm(s.schulOrganigramm);
-    const parentAreas = listSchulOrgRoleParentAreas(layout);
+    const parentAreas = listSchulOrgRoleParentAreas(layout).filter(function (a) {
+        return areaMatchesAdminStructureScope(layout, a, scope);
+    });
     /** @type {Map<string, object>} */
     const areaById = new Map();
     parentAreas.forEach(function (a) {
@@ -218,10 +277,14 @@ export function buildVerwaltungStammdatenTree(settings) {
             roles: roleCount,
             people: peopleCount
         },
-        source: parentAreas.length ? 'organigramm' : 'empty'
+        source: parentAreas.length ? 'organigramm' : 'empty',
+        scope: scope
     };
 }
 
 export default {
-    buildVerwaltungStammdatenTree: buildVerwaltungStammdatenTree
+    buildVerwaltungStammdatenTree: buildVerwaltungStammdatenTree,
+    normalizeAdminStructureScope: normalizeAdminStructureScope,
+    adminStructureScopeRootId: adminStructureScopeRootId,
+    areaMatchesAdminStructureScope: areaMatchesAdminStructureScope
 };

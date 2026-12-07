@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { clientKindForScopes } from '../src/shared/auth-login-scopes.js';
 import {
     fetchAllPages,
+    formatGraphErrorMessage,
     getDefaultGraphScopes,
     getGraphApi,
     graphJson,
@@ -72,6 +73,19 @@ describe('graph-client', () => {
         expect(shouldRetryGraphStatus(500)).toBe(true);
         expect(shouldRetryGraphStatus(404)).toBe(false);
         expect(shouldRetryGraphStatus(400)).toBe(false);
+    });
+
+    it('formatGraphErrorMessage nimmt Code und innerError mit', () => {
+        expect(
+            formatGraphErrorMessage({
+                error: {
+                    code: 'invalidRequest',
+                    message: 'Invalid request',
+                    innerError: { message: 'Field SchuelerinnenLookupId is not recognized', code: 'badField' }
+                }
+            })
+        ).toContain('Field SchuelerinnenLookupId');
+        expect(formatGraphErrorMessage(null, 'raw', 400)).toBe('raw');
     });
 
     it('resolveRetryWaitMs bevorzugt Retry-After', () => {

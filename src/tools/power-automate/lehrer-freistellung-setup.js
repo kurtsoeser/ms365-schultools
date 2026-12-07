@@ -203,30 +203,53 @@
         ];
     }
 
-    async function ensureColumns(siteId, listId, token, write) {
+    async function ensureColumns(siteId, listId, token, write, siteWebUrl, listTitle) {
         const logFn = typeof write === 'function' ? write : log;
         const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
-        const existing = await G.graphJson(
-            'GET',
-            base + '?$select=id,name,displayName,dateTime&$top=200',
-            token,
-            undefined,
-            'v1.0'
-        );
-        const have = {};
-        const byName = {};
-        ((existing && existing.value) || []).forEach(function (c) {
-            if (c && c.name) {
-                const key = String(c.name).toLowerCase();
-                have[key] = true;
-                byName[key] = c;
-            }
-        });
+        let have = {};
+        let byName = {};
+        let graphColumnsOk = true;
+        try {
+            const existing = await G.graphJson(
+                'GET',
+                base + '?$select=id,name,displayName,dateTime&$top=200',
+                token,
+                undefined,
+                'v1.0'
+            );
+            ((existing && existing.value) || []).forEach(function (c) {
+                if (c && c.name) {
+                    const key = String(c.name).toLowerCase();
+                    have[key] = true;
+                    byName[key] = c;
+                }
+            });
+        } catch (e) {
+            graphColumnsOk = false;
+            logFn(
+                'Graph-Spalten lesen fehlgeschlagen – nutze SharePoint REST: ' +
+                    (e && e.message ? e.message : e)
+            );
+        }
+
+        let spoCtx = null;
+        async function ensureSpoCtx() {
+            if (spoCtx) return spoCtx;
+            const url = String(siteWebUrl || '').trim();
+            if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+            const host = new URL(url).hostname;
+            const spoToken = await G.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+            const digest = await G.getSpoRequestDigest(url, spoToken);
+            spoCtx = { url: url, spoToken: spoToken, digest: digest };
+            return spoCtx;
+        }
 
         const defs = columnDefsLfr();
         const added = [];
         const skipped = [];
         const upgraded = [];
+        const titleForSpo = String(listTitle || '').trim();
+
         for (let i = 0; i < defs.length; i++) {
             const d = defs[i];
             const key = String(d.name).toLowerCase();
@@ -263,7 +286,35 @@
                 continue;
             }
             logFn('Lege Spalte an: ' + d.name + ' …');
-            await G.graphJson('POST', base, token, d, 'v1.0');
+            let created = false;
+            if (graphColumnsOk) {
+                try {
+                    await G.graphJson('POST', base, token, d, 'v1.0');
+                    created = true;
+                } catch (e) {
+                    const msg = String((e && e.message) || e || '');
+                    if (!/access denied|AccessDenied|403/i.test(msg)) throw e;
+                    logFn('  Graph accessDenied für „' + d.name + '“ – SharePoint REST …');
+                    graphColumnsOk = false;
+                }
+            }
+            if (!created) {
+                if (typeof G.spoCreateListFieldFromGraphDef !== 'function') {
+                    throw new Error(
+                        'Spalte „' +
+                            d.name +
+                            '“: Graph accessDenied und kein SPO-Feld-Helper geladen (Seite neu laden).'
+                    );
+                }
+                const ctx = await ensureSpoCtx();
+                await G.spoCreateListFieldFromGraphDef(
+                    ctx.url,
+                    ctx.spoToken,
+                    ctx.digest,
+                    titleForSpo || listId,
+                    d
+                );
+            }
             have[key] = true;
             added.push(d.name);
             await G.sleep(140);
@@ -357,27 +408,49 @@
                 write('Bereits vorhanden – ID: ' + listId);
             } else {
                 write('Erstelle Liste „' + cfg.listName + '" …');
-                const created = await G.graphJson(
-                    'POST',
-                    G.graphPathSite(siteId) + '/lists',
-                    token,
-                    {
-                        displayName: cfg.listName,
-                        description: 'Freistellungen Lehrkräfte (Genehmigung nur Direktion)',
-                        list: { template: 'genericList' }
-                    },
-                    'v1.0'
-                );
+                let created;
+                if (typeof G.createGenericListPreferGraph === 'function') {
+                    created = await G.createGenericListPreferGraph(
+                        siteId,
+                        cfg.siteUrl,
+                        token,
+                        cfg.listName,
+                        'Freistellungen Lehrkräfte (Genehmigung nur Direktion)',
+                        write
+                    );
+                } else {
+                    created = await G.graphJson(
+                        'POST',
+                        G.graphPathSite(siteId) + '/lists',
+                        token,
+                        {
+                            displayName: cfg.listName,
+                            description: 'Freistellungen Lehrkräfte (Genehmigung nur Direktion)',
+                            list: { template: 'genericList' }
+                        },
+                        'v1.0'
+                    );
+                    created = {
+                        id: created && created.id ? String(created.id) : '',
+                        displayName: String((created && created.displayName) || cfg.listName).trim(),
+                        webUrl: created && created.webUrl ? String(created.webUrl) : '',
+                        via: 'graph'
+                    };
+                }
                 listId = created && created.id ? String(created.id) : '';
                 listWeb = created && created.webUrl ? String(created.webUrl) : '';
                 listDisplayName = String((created && created.displayName) || cfg.listName).trim();
                 if (!listId) throw new Error('Listen-ID fehlt in der Antwort.');
-                write('Liste angelegt, ID: ' + listId);
+                write(
+                    'Liste angelegt, ID: ' +
+                        listId +
+                        (created.via === 'spo' ? ' (via SharePoint REST)' : '')
+                );
             }
         }
 
         write('Prüfe / ergänze Spalten …');
-        await ensureColumns(siteId, listId, token, write);
+        await ensureColumns(siteId, listId, token, write, cfg.siteUrl, listDisplayName || cfg.listName);
 
         const flowAccount = effectiveFlowAccount(cfg);
 
@@ -796,16 +869,16 @@
             }
         } else if (step === 2) {
             el.textContent = g.emailsOk
-                ? 'Schritt 2: Konten sind gesetzt – weiter zur SharePoint-Liste.'
+                ? 'Schritt 2: Konten sind gesetzt – weiter zu Berechtigungen (Schritt 3).'
                 : 'Schritt 2: Technik-Konto, Direktion und Absender eintragen (Suchen-Button).';
         } else if (step === 3) {
-            el.textContent = g.listOk
-                ? 'Schritt 3: Liste ist bereit – weiter zu Berechtigungen.'
-                : 'Schritt 3: Website wählen und „Liste anlegen / prüfen“.';
-        } else if (step === 4) {
             el.textContent = permsStepConfigured()
-                ? 'Schritt 4: Rollen gespeichert – „Listenrechte setzen“ schreibt auf SharePoint.'
-                : 'Schritt 4: Genehmigung & Einreicher wählen, dann speichern & Listenrechte setzen.';
+                ? 'Schritt 3: Rollen gespeichert – weiter zur SharePoint-Liste (Schritt 4).'
+                : 'Schritt 3: Genehmigung & Einreicher wählen, dann „Rollen speichern“.';
+        } else if (step === 4) {
+            el.textContent = g.listOk
+                ? 'Schritt 4: Liste ist bereit – Rechte aus Schritt 3 sind mitangelegt; weiter zum Flow.'
+                : 'Schritt 4: Website wählen und „Liste anlegen / prüfen“ (setzt auch die Rollen).';
         } else {
             el.textContent = g.flowOk
                 ? 'Schritt 5: Flow als importiert markiert – im Planer testen.'
@@ -928,7 +1001,7 @@
             btnPerms.addEventListener('click', async function () {
                 const cfg = persistFromForm();
                 if (!cfg.siteUrl || !cfg.listName) {
-                    toast('Site-URL und Listenname fehlen (Schritt 3).');
+                    toast('Site-URL und Listenname fehlen (Schritt 4).');
                     return;
                 }
                 const permLogEl = $('frPermsLog');
@@ -958,7 +1031,7 @@
                             writePerm
                         );
                         if ($('frListName') && listTitle) $('frListName').value = listTitle;
-                        toast('Listenrechte angewendet – Protokoll in Schritt 4 prüfen.');
+                        toast('Listenrechte angewendet – Protokoll in Schritt 3 prüfen.');
                     }
                 } catch (e) {
                     toast(String((e && e.message) || e));

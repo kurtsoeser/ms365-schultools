@@ -13,8 +13,8 @@
     <link rel="stylesheet" href="../src/shared/design-tokens.css?v=2">
     <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=10">
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=9">
-    <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=3">
-    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=3">
+    <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=5">
+    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=8">
     <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
@@ -301,63 +301,51 @@ button.btn-success {
                 <span class="header-tool-indicator__label">Werkzeug:</span>
                 <span class="header-tool-indicator__name"><i class="bi bi-diagram-3"></i>Klassengruppen</span>
             </div>
-            <p>Klassen aus den Stammdaten mit Microsoft&nbsp;365 verknüpfen oder anlegen – Live-Details wie in der Gruppenverwaltung.</p>
-            <p class="header-help-row"><a href="../hilfe.html#tool-jahrgang" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
+            <p>Klassen mit Microsoft&nbsp;365 verknüpfen oder anlegen · Katalog links · Live-Details rechts.</p>
             <div id="ms365AuthWidget" class="header-auth-slot"></div>
-            <div class="toolbar">
-                <a class="btn" href="../index.html"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                <a class="btn" href="../tenant.html"><i class="bi bi-database"></i>Stammdaten</a>
-                <a class="btn" href="klassenvorstaende.html"><i class="bi bi-person-vcard"></i>Klassenvorstände</a>
+            <div class="toolbar tm-act-rail" aria-label="Werkzeug-Aktionen">
+                <button type="button" class="btn" id="slgBtnReloadLists" title="Klassenliste aus den Stammdaten neu laden"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Aktualisieren</button>
+                <button type="button" class="btn btn-success" id="jgBtnAddClass" title="Neue Klasse anlegen und in die Stammdaten schreiben"><i class="bi bi-plus-lg" aria-hidden="true"></i>Neue Klasse</button>
+                <a class="btn" href="klassenvorstaende.html"><i class="bi bi-person-vcard" aria-hidden="true"></i>Klassenvorstände</a>
+                <details class="gd-overflow" id="jgMasterOverflow">
+                    <summary class="btn" aria-label="Weitere Aktionen" title="Weitere Aktionen">Mehr</summary>
+                    <div class="gd-overflow__menu" role="menu">
+                        <button type="button" id="jgBtnEditClass" role="menuitem" disabled><i class="bi bi-pencil" aria-hidden="true"></i>Bearbeiten</button>
+                        <button type="button" class="gd-overflow__danger" id="jgBtnDeleteClass" role="menuitem" disabled><i class="bi bi-trash" aria-hidden="true"></i>Löschen</button>
+                        <button type="button" id="jgBtnSelectUnmatched" role="menuitem"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Nicht verknüpfte ankreuzen</button>
+                        <button type="button" id="jgBtnSelectMatched" role="menuitem"><i class="bi bi-check2-all" aria-hidden="true"></i>Verknüpfte ankreuzen</button>
+                    </div>
+                </details>
             </div>
         </div>
 
         <div class="content">
-            <section class="mg-hero" aria-label="Stand">
-                <h1 class="fb-greet">Klassengruppen</h1>
-                <p class="fb-sub">Links Klasse wählen · rechts Besitzer und Mitglieder · fehlende Gruppen können Sie gebündelt anlegen.</p>
-            </section>
             <div data-ms365-empty-state data-ms365-empty-message="Noch keine Klassen in den Stammdaten. Legen Sie Klassen in den Stammdaten an – oder starten Sie die Demo."></div>
             <div class="gd-layout">
                 <section class="panel" aria-label="Klassen auswählen">
                     <div class="panel-body">
-                        <div class="gd-master-head">
-                            <div class="gd-master-head__titles">
-                                <h2>Klassengruppen</h2>
-                                <p class="gd-master-head__count" id="jgListSummary">–</p>
-                                <p class="muted" style="margin:4px 0 0;font-size:0.86em;" id="jgYearLabel">Aktuelles Schuljahr</p>
-                            </div>
-                            <div class="gd-master-head__actions">
-                                <button type="button" class="btn btn-success" id="jgBtnAddClass" title="Neue Klasse anlegen und in die Stammdaten schreiben"><i class="bi bi-plus-lg"></i>Neue Klasse</button>
-                                <details class="gd-overflow" id="jgMasterOverflow">
-                                    <summary aria-label="Weitere Aktionen" title="Weitere Aktionen">···</summary>
-                                    <div class="gd-overflow__menu" role="menu">
-                                        <button type="button" id="jgBtnEditClass" role="menuitem" disabled><i class="bi bi-pencil" aria-hidden="true"></i>Bearbeiten</button>
-                                        <button type="button" class="gd-overflow__danger" id="jgBtnDeleteClass" role="menuitem" disabled><i class="bi bi-trash" aria-hidden="true"></i>Löschen</button>
-                                        <button type="button" id="slgBtnReloadLists" role="menuitem" title="Klassenliste aus den Stammdaten neu laden"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Aktualisieren</button>
-                                        <button type="button" id="jgBtnSelectUnmatched" role="menuitem"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Nicht verknüpfte ankreuzen</button>
-                                        <button type="button" id="jgBtnSelectMatched" role="menuitem"><i class="bi bi-check2-all" aria-hidden="true"></i>Verknüpfte ankreuzen</button>
-                                    </div>
-                                </details>
-                            </div>
-                        </div>
+                        <p class="gd-master-head__count" id="jgListSummary" style="margin:0 0 4px;">–</p>
+                        <p class="muted" style="margin:0 0 8px;font-size:0.86em;" id="jgYearLabel">Aktuelles Schuljahr</p>
                         <div class="field" style="margin:0 0 10px;">
                             <label class="visually-hidden" for="jgListFilter">Klassen suchen</label>
                             <input type="search" id="jgListFilter" placeholder="Klassen suchen" autocomplete="off" style="width:100%; box-sizing:border-box;">
                         </div>
                         <div class="gd-selection-bar" id="jgSelectionBar" aria-label="Auswahlaktionen">
-                            <span class="gd-selection-bar__count" id="jgBulkCount">0 ausgewählt</span>
+                            <div class="gd-selection-bar__head">
+                                <span class="gd-selection-bar__count" id="jgBulkCount">0 ausgewählt</span>
+                                <button type="button" class="btn btn-ghost gd-selection-bar__clear" id="jgBtnSelectNone" title="Auswahl aufheben"><i class="bi bi-x-lg" aria-hidden="true"></i>Aufheben</button>
+                            </div>
                             <div class="gd-selection-bar__actions">
-                                <button type="button" class="btn" id="jgBtnBulkCreate" title="Fehlende Klassengruppen in Microsoft 365 anlegen">Fehlende anlegen</button>
-                                <button type="button" class="btn" id="jgBtnBulkSyncMembers" title="Mitglieder mit Stammliste abgleichen">Mitglieder abgleichen</button>
-                                <button type="button" class="btn" id="jgBtnBulkOwner" title="Besitzer setzen">Besitzer setzen</button>
+                                <button type="button" class="btn" id="jgBtnBulkCreate" title="Fehlende Klassengruppen in Microsoft 365 anlegen"><i class="bi bi-plus-lg" aria-hidden="true"></i>Anlegen</button>
+                                <button type="button" class="btn" id="jgBtnBulkSyncMembers" title="Mitglieder mit Stammliste abgleichen"><i class="bi bi-arrow-left-right" aria-hidden="true"></i>Abgleichen</button>
+                                <button type="button" class="btn" id="jgBtnBulkOwner" title="Besitzer setzen"><i class="bi bi-person-gear" aria-hidden="true"></i>Besitzer</button>
                                 <details class="gd-overflow" id="jgBulkOverflow">
-                                    <summary aria-label="Weitere Aktionen">Weitere Aktionen</summary>
+                                    <summary class="btn" aria-label="Weitere Aktionen" title="Weitere Aktionen">Mehr</summary>
                                     <div class="gd-overflow__menu" role="menu">
-                                        <button type="button" id="jgBtnSmtpAll" role="menuitem">SMTP-Skript</button>
-                                        <button type="button" class="gd-overflow__danger" id="jgBtnBulkDelete" role="menuitem">Löschen</button>
+                                        <button type="button" id="jgBtnSmtpAll" role="menuitem"><i class="bi bi-envelope" aria-hidden="true"></i>SMTP-Skript</button>
+                                        <button type="button" class="gd-overflow__danger" id="jgBtnBulkDelete" role="menuitem"><i class="bi bi-trash" aria-hidden="true"></i>Löschen</button>
                                     </div>
                                 </details>
-                                <button type="button" class="btn btn-ghost" id="jgBtnSelectNone">Auswahl aufheben</button>
                             </div>
                         </div>
                         <div class="jg-bulk-progress ms365-bulk-progress" id="jgBulkProgress" data-ms365-bulk-progress hidden>

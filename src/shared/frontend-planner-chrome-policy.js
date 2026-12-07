@@ -119,24 +119,35 @@ const HEADER_IT_IDS = [
     'dashRegisterToolbar'
 ];
 
+/** @type {boolean|null} */
+let lastAppliedItChrome = null;
+
 /**
  * @param {boolean} showIt
  */
 export function applyFrontendPlannerItChrome(showIt) {
-    const hide = !showIt;
+    const next = !!showIt;
+    if (lastAppliedItChrome === next) {
+        // Trotzdem Attribute prüfen (andere Stellen können hidden umsetzen)
+        const sample = document.getElementById('ms365BackupHeader') || document.getElementById('ms365HeaderSchulregister');
+        if (sample && sample.hidden === !next) return;
+    }
+    lastAppliedItChrome = next;
+    const hide = !next;
     HEADER_IT_IDS.forEach(function (id) {
         const el = document.getElementById(id);
         if (!el) return;
-        el.hidden = hide;
-        el.setAttribute('aria-hidden', hide ? 'true' : 'false');
+        if (el.hidden !== hide) el.hidden = hide;
+        const aria = hide ? 'true' : 'false';
+        if (el.getAttribute('aria-hidden') !== aria) el.setAttribute('aria-hidden', aria);
     });
     document.querySelectorAll('[data-ms365-frontend-it-only], [data-sa-it-only]').forEach(function (el) {
-        el.hidden = hide;
+        if (el.hidden !== hide) el.hidden = hide;
     });
     if (typeof document !== 'undefined' && document.documentElement) {
-        document.documentElement.toggleAttribute('data-frontend-planner-it', showIt);
+        document.documentElement.toggleAttribute('data-frontend-planner-it', next);
         // Gleiches Signal wie Dashboard-IT-Shell – CSS blendet Organigramm/Stammdaten aus
-        document.documentElement.toggleAttribute('data-dash-it-shell', showIt);
+        document.documentElement.toggleAttribute('data-dash-it-shell', next);
     }
 }
 

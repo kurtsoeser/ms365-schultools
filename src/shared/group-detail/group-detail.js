@@ -45,6 +45,8 @@
             smtpSlot: !!f.smtpSlot,
             syncMembers: f.syncMembers !== false,
             membershipReview: f.membershipReview === true,
+            importMembers: f.importMembers === true || f.membershipReview === true,
+            linkNonUnified: f.linkNonUnified === true,
             emptyHint: !!f.emptyHint,
             header: f.header !== false,
             matchUi: f.matchUi !== false,
@@ -211,6 +213,9 @@
                 '<div id="slgUnmatchedPanel">' +
                 '<div class="field" style="margin-top:0;">' +
                 '<label for="slgGroupSearch">Bestehende Gruppe suchen (Name, Mail, Alias, Beschreibung)</label>' +
+                (f.linkNonUnified
+                    ? '<p class="muted" style="margin:4px 0 8px;font-size:0.88em;">Auch <strong>E-Mail-Sicherheitsgruppen</strong> – Verknüpfung zum Einlesen der Mitglieder (kein Write-back).</p>'
+                    : '') +
                 '<div class="slg-search-wrap">' +
                 '<input type="text" id="slgGroupSearch" autocomplete="off" placeholder="' +
                 escapeHtml(t.searchPlaceholder) +
@@ -544,14 +549,19 @@
             '</div>' +
             '<div id="slgMembersList" class="slg-owner-member-box" data-child="gd-person-row" aria-label="Mitglieder-Liste"></div>';
 
-        /* Sync card */
-        if (f.syncMembers) {
+        /* Sync / Import card */
+        if (f.syncMembers || f.importMembers) {
             html +=
                 '<div class="gd-sync-card" id="slgSyncTrustHost">' +
-                '<div class="gd-sync-card__title">Microsoft\u201065\u2011Abgleich</div>' +
+                '<div class="gd-sync-card__title" id="slgSyncCardTitle">Microsoft\u201065\u2011Abgleich</div>' +
                 '<p class="gd-sync-card__status" id="slgSyncStatusLine">Mitglieder mit Stammdaten abgleichen.</p>' +
                 '<div class="gd-sync-card__actions">' +
-                '<button type="button" class="btn" id="slgBtnSync"><i class="bi bi-search"></i>Änderungen prüfen</button>';
+                '<button type="button" class="btn btn-success" id="slgBtnImportMembers"' +
+                (f.importMembers ? '' : ' hidden') +
+                '><i class="bi bi-download"></i>Mitglieder einlesen</button>' +
+                '<button type="button" class="btn" id="slgBtnSync"' +
+                (f.syncMembers ? '' : ' hidden') +
+                '><i class="bi bi-search"></i>Änderungen prüfen</button>';
             if (f.membershipReview) {
                 html +=
                     '<button type="button" class="btn btn-ghost" id="slgBtnMembershipReview"><i class="bi bi-intersect"></i>Vergleichen</button>';
@@ -665,7 +675,9 @@
             host.style.display = 'block';
             const p = document.createElement('div');
             p.className = 'muted';
-            p.textContent = 'Keine passenden Microsoft 365\u2011Gruppen (Unified) gefunden.';
+            p.textContent = session && session.features && session.features.linkNonUnified
+                ? 'Keine passenden Gruppen gefunden (Microsoft 365 oder E-Mail-Sicherheitsgruppe).'
+                : 'Keine passenden Microsoft 365\u2011Gruppen (Unified) gefunden.';
             host.appendChild(p);
             return;
         }
@@ -683,6 +695,8 @@
             const mail = normStr(g && g.mail) || '\u2013';
             const nick = normStr(g && g.mailNickname) || '\u2013';
             const gid = normStr(g && g.id);
+            const art =
+                typeof gug().groupArtLabel === 'function' ? gug().groupArtLabel(g) : 'Gruppe';
             if (window.ms365GroupPhotoThumb && typeof window.ms365GroupPhotoThumb.createThumb === 'function') {
                 row.appendChild(
                     window.ms365GroupPhotoThumb.createThumb({
@@ -698,7 +712,9 @@
                 '<div class="slg-search-result-row__title">' +
                 escapeHtml(dn) +
                 '</div>' +
-                '<div class="muted slg-search-result-row__meta">Mail\u2011Nickname: <code>' +
+                '<div class="muted slg-search-result-row__meta">' +
+                escapeHtml(art) +
+                ' \u00B7 Mail\u2011Nickname: <code>' +
                 escapeHtml(nick) +
                 '</code> \u00B7 SMTP: ' +
                 escapeHtml(mail) +
@@ -749,11 +765,54 @@
         }
         try {
             const token = await gug().getGraphToken();
-            const list = await gug().searchUnifiedGroups(token, q);
+            const linkNonUnified = !!(session && session.features && session.features.linkNonUnified);
+            const list =
+                linkNonUnified && typeof gug().searchLinkableGroups === 'function'
+                    ? await gug().searchLinkableGroups(token, q)
+                    : await gug().searchUnifiedGroups(token, q);
             renderGroupSearchResults(list);
             if (!list.length) toast('Keine passenden Gruppen gefunden.');
         } catch (e) {
             toast('Fehler: ' + (e.message || e));
+        }
+    }
+
+    /**
+     * Write-back vs. nur Einlesen je nach verknüpftem Gruppentyp.
+     * @param {{ writeBack?: boolean, importOnly?: boolean, kindLabel?: string }} caps
+     */
+    function setLinkCapabilities(caps) {
+        const c = caps && typeof caps === 'object' ? caps : {};
+        const writeBack = c.writeBack !== false && !c.importOnly;
+        const importOnly = !!c.importOnly || !writeBack;
+        const kindLabel = String(c.kindLabel || '').trim();
+        const title = document.getElementById('slgSyncCardTitle');
+        const status = document.getElementById('slgSyncStatusLine');
+        const syncBtn = document.getElementById('slgBtnSync');
+        const applyBtn = document.getElementById('slgBtnSyncApply');
+        const settings = document.getElementById('slgSyncSettings');
+        const overflow = document.getElementById('slgSyncOverflow');
+        const importBtn = document.getElementById('slgBtnImportMembers');
+        const preview = document.getElementById('slgSyncPreview');
+        if (title) {
+            title.textContent = importOnly
+                ? 'Mitglieder einlesen'
+                : 'Microsoft 365-Abgleich';
+        }
+        if (status) {
+            status.textContent = importOnly
+                ? (kindLabel || 'Gruppe') +
+                  ': Mitglieder aus Entra in die Stammdaten/Schülerliste übernehmen (kein Write-back).'
+                : 'Mitglieder mit Stammdaten abgleichen.';
+        }
+        if (syncBtn) syncBtn.hidden = importOnly;
+        if (applyBtn) applyBtn.hidden = importOnly;
+        if (settings) settings.hidden = importOnly;
+        if (overflow) overflow.hidden = importOnly;
+        if (preview && importOnly) preview.hidden = true;
+        if (importBtn) {
+            importBtn.hidden = false;
+            importBtn.className = importOnly ? 'btn btn-success' : 'btn btn-ghost';
         }
     }
 
@@ -811,12 +870,25 @@
     }
 
     function runUnmatch() {
-        if (!getGroupId()) return;
+        const gid = getGroupId();
+        if (!gid) {
+            toast('Keine Verknüpfung zum Lösen.');
+            return;
+        }
         const m = session && session.match;
-        if (m && typeof m.persistUnmatch === 'function') m.persistUnmatch();
-        liveApi().loadGroup({ silent: true });
-        if (m && typeof m.afterMatch === 'function') m.afterMatch(null, 'unmatch');
-        toast('Match gelöst.');
+        try {
+            if (m && typeof m.persistUnmatch === 'function') m.persistUnmatch();
+            // UI sofort umschalten; loadGroup invalidiert parallele Graph-Loads
+            liveApi().setMatchedMode(false);
+            liveApi().fillForm(null);
+            void liveApi().loadGroup({ silent: true });
+            if (m && typeof m.afterMatch === 'function') m.afterMatch(null, 'unmatch');
+            toast('Match gelöst.');
+            const details = document.querySelector('#groupDetailHost details.gd-overflow[open]');
+            if (details) details.open = false;
+        } catch (e) {
+            toast('Verknüpfung lösen: ' + ((e && e.message) || e));
+        }
     }
 
     function openEntraForMatched() {
@@ -984,6 +1056,11 @@
         onClick('slgBtnMailNickStandard', function () {
             applySuggestedMailNickname();
         });
+        onClick('slgBtnImportMembers', function () {
+            if (session && session.live && typeof session.live.onImportMembers === 'function') {
+                void session.live.onImportMembers();
+            }
+        });
         onClick('slgBtnUnmatch', runUnmatch);
         onClick('slgBtnOpenEntra', openEntraForMatched);
         onClick('slgBtnDeleteGroup', function () {
@@ -1056,6 +1133,7 @@
         session = {
             live: (opts && opts.live) || {},
             match: (opts && opts.match) || {},
+            features: featureBag(opts),
             onTabUnmatched: opts && opts.onTabUnmatched
         };
         attachAfterWrap(host, idBag(opts));
@@ -1077,6 +1155,7 @@
         paintMasterMemberSyncCounts: paintMasterMemberSyncCounts,
         fillSyncPreviewLines: fillSyncPreviewLines,
         setSyncPreviewVisible: setSyncPreviewVisible,
-        setSyncLogVisible: setSyncLogVisible
+        setSyncLogVisible: setSyncLogVisible,
+        setLinkCapabilities: setLinkCapabilities
     };
 })();

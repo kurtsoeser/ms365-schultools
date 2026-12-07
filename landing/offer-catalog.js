@@ -4,7 +4,7 @@
  * Neu erzeugen: node scripts/sync-landing-offer-catalog.mjs
  */
 window.MS365_OFFER_CATALOG = {
-  "generatedAt": "2026-12-07T09:48:48.230Z",
+  "generatedAt": "2026-12-07T21:50:58.743Z",
   "contactMail": "kontakt@ms365.schule",
   "bundles": [
     {
@@ -92,7 +92,7 @@ window.MS365_OFFER_CATALOG = {
         "Alle Gruppen und Teams",
         "Schüler:innen-Sammelgruppe",
         "Lehrer:innen-Sammelgruppe",
-        "Schulleitung & Verwaltung",
+        "Verwaltung (Personal)",
         "Klassenvorstände"
       ],
       "tools": [
@@ -110,7 +110,7 @@ window.MS365_OFFER_CATALOG = {
         },
         {
           "id": "verwaltung",
-          "label": "Schulleitung & Verwaltung",
+          "label": "Verwaltung (Personal)",
           "blurb": "",
           "setup": false
         },
@@ -259,7 +259,7 @@ window.MS365_OFFER_CATALOG = {
           "setup": false
         }
       ],
-      "searchText": "basis (core) gruppen, hygiene, organigramm und schulweite grundeinstellungen. schüler:innen-sammelgruppe lehrer:innen-sammelgruppe schulleitung & verwaltung klassenvorstände fächer und arges klassenchats weitere teams & gruppen teams-antrag teams-antrag-liste datenhygiene alle gruppen und teams datenlandkarte schul-organigramm schuldaten-karte stammdaten-übergabe berechtigungen backup-abgleich cleanup-playbook datei-migration nextcloud → teams leere gruppen finden teams archivieren kanäle bulk anlegen wer darf teams anlegen? neue websites dateien teilen schul-baseline slg schueler slg lehrer verwaltung klassenvorstaende arge fachgruppen klassenchats weitere teams gruppen teams antrag sharepoint liste teams antrag datenhygiene schulstruktur sync datenlandkarte schul organigramm schulgraph stammdaten uebergabe it berechtigungen stammdaten backup abgleich cleanup playbook datei migration nextcloud teams migrate leere gruppen report teams archiv teams kanaele bulk gruppenerstellung sharepoint mandant website sharepoint mandant teilen schul baseline"
+      "searchText": "basis (core) gruppen, hygiene, organigramm und schulweite grundeinstellungen. schüler:innen-sammelgruppe lehrer:innen-sammelgruppe verwaltung (personal) klassenvorstände fächer und arges klassenchats weitere teams & gruppen teams-antrag teams-antrag-liste datenhygiene alle gruppen und teams datenlandkarte schul-organigramm schuldaten-karte stammdaten-übergabe berechtigungen backup-abgleich cleanup-playbook datei-migration nextcloud → teams leere gruppen finden teams archivieren kanäle bulk anlegen wer darf teams anlegen? neue websites dateien teilen schul-baseline slg schueler slg lehrer verwaltung klassenvorstaende arge fachgruppen klassenchats weitere teams gruppen teams antrag sharepoint liste teams antrag datenhygiene schulstruktur sync datenlandkarte schul organigramm schulgraph stammdaten uebergabe it berechtigungen stammdaten backup abgleich cleanup playbook datei migration nextcloud teams migrate leere gruppen report teams archiv teams kanaele bulk gruppenerstellung sharepoint mandant website sharepoint mandant teilen schul baseline"
     },
     {
       "id": "personen",
@@ -268,7 +268,7 @@ window.MS365_OFFER_CATALOG = {
       "blurb": "Konten, Gäste, Lifecycle und M365-Lizenzübersicht.",
       "requires": [],
       "highlights": [
-        "Personen suchen",
+        "Personen verwalten",
         "Lizenzverwaltung",
         "Namenskonvention prüfen",
         "Gäste",
@@ -283,7 +283,7 @@ window.MS365_OFFER_CATALOG = {
         },
         {
           "id": "personen-verwaltung",
-          "label": "Personen suchen",
+          "label": "Personen verwalten",
           "blurb": "",
           "setup": false
         },
@@ -312,7 +312,7 @@ window.MS365_OFFER_CATALOG = {
           "setup": true
         }
       ],
-      "searchText": "personen konten, gäste, lifecycle und m365-lizenzübersicht. lizenzverwaltung personen suchen namenskonvention prüfen gäste schüler-lifecycle gast-erinnerung flow lizenzverwaltung personen verwaltung namenskonvention audit gaeste verwalten schueler lifecycle pa gast erinnerung"
+      "searchText": "personen konten, gäste, lifecycle und m365-lizenzübersicht. lizenzverwaltung personen verwalten namenskonvention prüfen gäste schüler-lifecycle gast-erinnerung flow lizenzverwaltung personen verwaltung namenskonvention audit gaeste verwalten schueler lifecycle pa gast erinnerung"
     },
     {
       "id": "schuljahr",
@@ -551,13 +551,13 @@ window.MS365_OFFER_CATALOG = {
           "setup": true
         },
         {
-          "id": "sharepoint-liste-lehrer",
-          "label": "Lehrerliste",
+          "id": "sharepoint-liste-stammdaten",
+          "label": "Stammdaten-Listen",
           "blurb": "",
           "setup": true
         },
         {
-          "id": "sharepoint-liste-stammdaten",
+          "id": "sharepoint-liste-lehrer",
           "label": "Stammdaten-Listen",
           "blurb": "",
           "setup": true
@@ -587,7 +587,7 @@ window.MS365_OFFER_CATALOG = {
           "setup": true
         }
       ],
-      "searchText": "intranet & listen schul-intranet und sharepoint-listen. schul-intranet playbook intranet lehrerliste stammdaten-listen schultermine-liste srdp-liste einrichten maturaanmeldung (srdp) vertretungsplan-liste sharepoint intranet hub playbook intranet sharepoint liste lehrer sharepoint liste stammdaten sharepoint liste schultermine sharepoint liste srdp srdp anmeldung sharepoint liste vertretung matura srdp"
+      "searchText": "intranet & listen schul-intranet und sharepoint-listen. schul-intranet playbook intranet stammdaten-listen stammdaten-listen schultermine-liste srdp-liste einrichten maturaanmeldung (srdp) vertretungsplan-liste sharepoint intranet hub playbook intranet sharepoint liste stammdaten sharepoint liste lehrer sharepoint liste schultermine sharepoint liste srdp srdp anmeldung sharepoint liste vertretung matura srdp"
     },
     {
       "id": "schulapps",

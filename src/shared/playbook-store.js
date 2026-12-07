@@ -45,7 +45,8 @@ export function savePlaybookState(storageKey, state, opts) {
  *   evaluateStepUnlock?: (stepId: string, index: number, state: Record<string, boolean>, gates: Record<string, { ok: boolean, message: string }>) => { unlocked: boolean, message?: string },
  *   evaluateReadyChecks?: () => Record<string, { status?: string, ok?: boolean, message?: string }>,
  *   autoCheckReady?: boolean,
- *   disableManualReady?: boolean
+ *   disableManualReady?: boolean,
+ *   manualOverrideStepIds?: string[]
  * }} opts
  */
 export function wirePlaybookPage(opts) {
@@ -59,6 +60,17 @@ export function wirePlaybookPage(opts) {
         typeof opts.evaluateReadyChecks === 'function' ? opts.evaluateReadyChecks : null;
     const autoCheckReady = opts.autoCheckReady === true;
     const disableManualReady = opts.disableManualReady === true;
+    const manualOverrideStepIds = new Set(
+        Array.isArray(opts.manualOverrideStepIds)
+            ? opts.manualOverrideStepIds.map(function (id) {
+                  return String(id || '').trim();
+              }).filter(Boolean)
+            : []
+    );
+
+    function allowsManualOverride(id) {
+        return manualOverrideStepIds.has(String(id || '').trim());
+    }
 
     function stepArticle(id) {
         return (
@@ -180,6 +192,7 @@ export function wirePlaybookPage(opts) {
                     changed = true;
                 } else if (
                     disableManualReady &&
+                    !allowsManualOverride(id) &&
                     (result.status === 'missing' || result.status === 'warn') &&
                     state[id]
                 ) {
@@ -187,7 +200,7 @@ export function wirePlaybookPage(opts) {
                     changed = true;
                 }
             });
-            if (changed) savePlaybookState(key, state);
+            if (changed) savePlaybookState(key, state, { notify: false });
         }
         let done = 0;
         ids.forEach(function (id) {
@@ -196,7 +209,9 @@ export function wirePlaybookPage(opts) {
             el.checked = !!state[id];
             if (disableManualReady) {
                 const result = readyForStep(readyMap, id);
-                el.disabled = result.status === 'missing' || result.status === 'warn';
+                const override = allowsManualOverride(id);
+                // Override-Schritte (z. B. Consent nach Entra-Bypass) bleiben klickbar.
+                el.disabled = !override && (result.status === 'missing' || result.status === 'warn');
                 if (result.status === 'ok') {
                     el.checked = true;
                     state[id] = true;

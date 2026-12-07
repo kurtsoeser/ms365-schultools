@@ -25,6 +25,18 @@ export function installTenantSchoolGroupsLehrer(ctx) {
                 mode: group.mode || 'matched',
                 syncStatus: ''
             });
+        } else if (!gid && typeof api.removeCatalogLink === 'function') {
+            api.removeCatalogLink('sammelgruppe', 'lehrer');
+        } else if (!gid && typeof api.upsertCatalogLink === 'function') {
+            api.upsertCatalogLink({
+                kind: 'sammelgruppe',
+                code: 'lehrer',
+                graphGroupId: '',
+                displayName: '',
+                mailNickname: '',
+                mode: '',
+                syncStatus: ''
+            });
         }
         ctx.updateLehrerSammelGroupMatchActions();
     }
@@ -32,7 +44,11 @@ export function installTenantSchoolGroupsLehrer(ctx) {
     ctx.updateLehrerSammelGroupMatchActions = function updateLehrerSammelGroupMatchActions() {
         const gid = ctx.getLehrerSammelGroupId();
         if (ctx.btnUnmatchLehrerGroup) ctx.btnUnmatchLehrerGroup.hidden = !gid;
-        if (ctx.btnOpenLehrerGroup) ctx.btnOpenLehrerGroup.hidden = !gid;
+        // Primär: Microsoft-365-Button öffnet Drawer (immer sichtbar)
+        if (ctx.btnOpenLehrerGroup) ctx.btnOpenLehrerGroup.hidden = false;
+        if (ctx.lehrerGroupMatchCell) {
+            ctx.lehrerGroupMatchCell.style.cursor = 'pointer';
+        }
     }
 
     ctx.expectedLehrerGroupMailNickname = function expectedLehrerGroupMailNickname() {

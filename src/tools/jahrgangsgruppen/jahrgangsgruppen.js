@@ -32,6 +32,13 @@ import {
     memberEmailFromGraph,
     preservedMemberCountFromDiff
 } from '../../shared/membership-reconcile.js';
+import {
+    classGroupKindAllowsWriteBack,
+    classGroupKindIsImportOnly,
+    classGroupKindLabel,
+    inferClassGroupKind,
+    normalizeClassGroupKind
+} from '../../shared/class-group-kind.js';
 
 function classCodeExists(code, exceptCode) {
     return classCodeExistsIn(classes, code, exceptCode);
@@ -425,13 +432,16 @@ function initMembershipReview() {
                 });
             }
         },
+        isImportOnly: function () {
+            return activeLinkIsImportOnly();
+        },
         labels: {
             onlyLocalTitle: 'Nur in der Klassenliste',
             onlyLocalHint:
-                'Schüler:innen dieser Klasse in den Stammdaten, aber nicht in der Microsoft-365-Gruppe.',
-            onlyGraphTitle: 'Nur in der Microsoft-365-Gruppe',
+                'Schüler:innen dieser Klasse in den Stammdaten, aber nicht in der verknüpften Gruppe.',
+            onlyGraphTitle: 'Nur in der verknüpften Gruppe',
             onlyGraphHint:
-                'In der Gruppe, aber nicht als Schüler:in dieser Klasse geführt – importieren oder aus Gruppe entfernen.'
+                'In der Gruppe, aber nicht als Schüler:in dieser Klasse geführt – in Stammdaten übernehmen (bei MESG kein Entfernen aus der Gruppe).'
         }
     });
     membershipReview.wire();
@@ -555,6 +565,44 @@ function persistNickForRow(row) {
 function getActiveGroupId() {
     const id = graphGroupIdForRow(getActiveRow());
     return id || null;
+}
+
+function resolveGroupKindForRow(row) {
+    const team = findClassTeam(row);
+    const fromTeam = normalizeClassGroupKind(team && team.groupKind);
+    if (fromTeam) return fromTeam;
+    const key = normCode(row && row.code) || normCode(row && row.name);
+    const hit = key ? getClassGroupMatchByKeyMap()[key] : null;
+    const fromMatch = normalizeClassGroupKind(hit && hit.groupKind);
+    if (fromMatch) return fromMatch;
+    return 'unified';
+}
+
+function activeGroupKind() {
+    return resolveGroupKindForRow(getActiveRow());
+}
+
+function activeLinkIsImportOnly() {
+    return classGroupKindIsImportOnly(activeGroupKind());
+}
+
+function applyLinkCapabilitiesUi(kindRaw) {
+    const kind = normalizeClassGroupKind(kindRaw) || activeGroupKind();
+    const importOnly = classGroupKindIsImportOnly(kind);
+    const Gd = window.ms365GroupDetail;
+    if (Gd && typeof Gd.setLinkCapabilities === 'function') {
+        Gd.setLinkCapabilities({
+            writeBack: classGroupKindAllowsWriteBack(kind),
+            importOnly: importOnly,
+            kindLabel: classGroupKindLabel(kind)
+        });
+    }
+    const bulkSync = document.getElementById('jgBtnBulkSyncMembers');
+    if (bulkSync) {
+        bulkSync.title = importOnly
+            ? 'Write-back nur für Microsoft 365-Gruppen – MESG-Links überspringen Mitglieder-Sync'
+            : 'Mitglieder mit Stammliste abgleichen';
+    }
 }
 
 function getSchoolDomainNoAt() {
@@ -1305,6 +1353,7 @@ function refreshMatchUi() {
     live().resetCaches();
     live().setMatchedMode(!!gid);
     live().fillForm(gid ? { id: gid } : null);
+    applyLinkCapabilitiesUi(gid ? activeGroupKind() : 'unified');
     renderOwnerPreview();
     renderMemberPreview();
     refreshSmtpHint();
@@ -1385,7 +1434,16 @@ function renderLeftList() {
         ico.className = gid ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-circle';
         ico.setAttribute('aria-hidden', 'true');
         badge.appendChild(ico);
-        badge.appendChild(document.createTextNode(gid ? 'Verknüpft' : 'Nicht verknüpft'));
+        const kind = gid ? resolveGroupKindForRow(row) : '';
+        const badgeText = !gid
+            ? 'Nicht verknüpft'
+            : classGroupKindIsImportOnly(kind)
+              ? 'MESG verknüpft'
+              : 'Verknüpft';
+        badge.appendChild(document.createTextNode(badgeText));
+        if (classGroupKindIsImportOnly(kind)) {
+            badge.title = classGroupKindLabel(kind) + ' – Mitglieder einlesen, kein Write-back';
+        }
         meta.appendChild(badge);
         btn.classList.add(gid ? 'is-matched' : 'is-unmatched');
         if (window.ms365GroupPhotoThumb && typeof window.ms365GroupPhotoThumb.createThumb === 'function') {
@@ -1495,6 +1553,11 @@ function persistMatchForRow(row, g, mode) {
     const pretty = gid
         ? displayNick || graphMailNick(existing && existing.mailNickname) || nick
         : schemaNick || displayNick || nick;
+    const groupKind = gid
+        ? inferClassGroupKind(g) ||
+          normalizeClassGroupKind(existing && existing.groupKind) ||
+          'unified'
+        : '';
     api.upsertClassTeam({
         stableMailNickname: nick,
         mailNickname: pretty,
@@ -1502,7 +1565,8 @@ function persistMatchForRow(row, g, mode) {
         classCode: row && row.code ? row.code : '',
         displayName: (g && g.displayName) || (row && row.name) || '',
         abschlussJahr: row && row.year ? row.year : '',
-        mode: mode
+        mode: mode,
+        groupKind: groupKind || 'unified'
     });
     const matchKey = normCode(row && row.code) || normCode(row && row.name);
     if (matchKey && typeof api.patchSetup === 'function') {
@@ -1514,6 +1578,8 @@ function persistMatchForRow(row, g, mode) {
                         groupId: gid,
                         displayName: normStr((g && g.displayName) || (row && row.name)),
                         mailNickname: pretty || nick,
+                        mail: normStr(g && g.mail),
+                        groupKind: groupKind || 'unified',
                         notFound: false,
                         checkedAt: iso
                     }
@@ -1522,7 +1588,7 @@ function persistMatchForRow(row, g, mode) {
         } else {
             api.patchSetup({
                 classGroupMatchByKey: {
-                    [matchKey]: { groupId: '', notFound: false, checkedAt: iso }
+                    [matchKey]: { groupId: '', groupKind: '', notFound: false, checkedAt: iso }
                 }
             });
         }
@@ -1592,6 +1658,24 @@ function collectStudentEmails() {
  * @returns {Promise<{ empty: boolean, unchanged: boolean, join: number, leave: number, skip: number, fail: number }>}
  */
 async function syncMembersForGroup(token, row, gid, logFn, opts) {
+    if (classGroupKindIsImportOnly(resolveGroupKindForRow(row))) {
+        const log = typeof logFn === 'function' ? logFn : function () {};
+        log(
+            classGroupKindLabel(resolveGroupKindForRow(row)) +
+                ': Write-back übersprungen (nur Einlesen).',
+            'warn'
+        );
+        return {
+            empty: false,
+            fail: 0,
+            join: 0,
+            leave: 0,
+            skip: 1,
+            unchanged: true,
+            studentsMatched: studentsForClass(row).length,
+            skippedImportOnly: true
+        };
+    }
     const log = typeof logFn === 'function' ? logFn : function () {};
     const o = opts || {};
     const emails = emailsForClass(row);
@@ -1727,6 +1811,13 @@ async function runSyncMembers() {
         toast('Zuerst eine Gruppe mit Microsoft 365 verknüpfen oder anlegen.');
         return;
     }
+    if (activeLinkIsImportOnly()) {
+        toast(
+            classGroupKindLabel(activeGroupKind()) +
+                ': kein Write-back – bitte „Mitglieder einlesen“ nutzen.'
+        );
+        return;
+    }
     const emails = emailsForClass(getActiveRow());
     if (!emails.length) {
         toast('Keine Schüler‑E‑Mails für diese Klasse in den Stammdaten.');
@@ -1744,6 +1835,76 @@ async function runSyncMembers() {
     } catch (e) {
         appendSyncLog('Abbruch: ' + (e.message || e), 'err');
         toast('Fehler: ' + (e.message || e));
+    }
+}
+
+/**
+ * Mitglieder der verknüpften Entra-Gruppe (auch MESG) in die Schülerliste einlesen.
+ */
+async function runImportMembersFromLinkedGroup() {
+    readLists();
+    const row = getActiveRow();
+    const gid = getActiveGroupId();
+    if (!row || !gid) {
+        toast('Zuerst eine Klasse wählen und eine Gruppe verknüpfen.');
+        return;
+    }
+    const Ui = window.ms365MembershipImportUi;
+    if (!Ui || typeof Ui.openMembershipImportDialog !== 'function') {
+        toast('Import-Dialog nicht verfügbar.');
+        return;
+    }
+    try {
+        const token = await gug().getGraphToken();
+        const mem = await gug().fetchGroupMembers(token, gid);
+        const items = (mem && mem.items) || [];
+        const emails = [];
+        const seen = new Set();
+        items.forEach(function (m) {
+            const em = memberEmailFromGraph(m);
+            if (!em || seen.has(em)) return;
+            seen.add(em);
+            emails.push(em);
+        });
+        if (!emails.length) {
+            toast('Keine Mitglieder mit E-Mail in der verknüpften Gruppe gefunden.');
+            return;
+        }
+        await Ui.openMembershipImportDialog({
+            kind: 'schueler',
+            emails: emails,
+            importOptions: { defaultClass: row.code || '' },
+            getGraphToken: function () {
+                return gug().getGraphToken();
+            },
+            loadSettings: function () {
+                return typeof window.ms365TenantSettingsLoad === 'function'
+                    ? window.ms365TenantSettingsLoad()
+                    : null;
+            },
+            saveSettings: function (settings) {
+                if (typeof window.ms365TenantSettingsSave === 'function') {
+                    window.ms365TenantSettingsSave(settings);
+                }
+                readLists();
+            },
+            toast: toast,
+            dlgConfirm: dlgConfirm,
+            logAction: function (entry) {
+                if (window.ms365ActionLog && typeof window.ms365ActionLog.append === 'function') {
+                    window.ms365ActionLog.append(Object.assign({ tool: 'jg' }, entry || {}));
+                }
+            },
+            onApplied: async function () {
+                renderMemberPreview();
+                updateActiveClassCounts();
+                if (membershipReview && membershipReview.getState()) {
+                    await membershipReview.loadReview(rowKey(row));
+                }
+            }
+        });
+    } catch (e) {
+        toast('Einlesen: ' + (e.message || e));
     }
 }
 
@@ -2063,9 +2224,19 @@ async function runBulkSetOwner() {
 
 async function runBulkSyncMembers() {
     readLists();
-    const items = collectSelectedMatched();
-    if (!items.length) {
+    const selected = collectSelectedMatched();
+    if (!selected.length) {
         toast('Bitte zuerst verknüpfte Klassen ankreuzen.');
+        return;
+    }
+    const items = selected.filter(function (it) {
+        return !classGroupKindIsImportOnly(resolveGroupKindForRow(it.row));
+    });
+    const skippedMesg = selected.length - items.length;
+    if (!items.length) {
+        toast(
+            'Auswahl enthält nur E-Mail-Sicherheitsgruppen / Einlese-Links – bitte „Mitglieder einlesen“ je Klasse nutzen.'
+        );
         return;
     }
     const trust = bulkTrustOpts();
@@ -2079,7 +2250,11 @@ async function runBulkSyncMembers() {
     if (
         !(await dlgConfirm(
             String(items.length) +
-                ' Klassengruppe(n) mit der Schülerliste abgleichen?\n\n' +
+                ' Klassengruppe(n) mit der Schülerliste abgleichen?' +
+                (skippedMesg
+                    ? '\n(' + skippedMesg + ' MESG-/Einlese-Link(s) werden übersprungen.)'
+                    : '') +
+                '\n\n' +
                 preview +
                 '\n\n' +
                 (trust.dryRun
@@ -2377,12 +2552,12 @@ function mountDetail() {
         title: 'Jahrgangsgruppe',
         searchPlaceholder: 'z. B. 1AK oder jg2030ak',
         unmatchedCreateHint:
-            'Legt eine Microsoft 365‑Gruppe (Unified) an und verknüpft sie mit dieser Klasse. Standardmäßig wird auch ein Microsoft Team bereitgestellt (unter Einstellungen abschaltbar).',
+            'Legt eine Microsoft 365‑Gruppe (Unified) an und verknüpft sie mit dieser Klasse. Standardmäßig wird auch ein Microsoft Team bereitgestellt (unter Einstellungen abschaltbar). Bestehende E-Mail-Sicherheitsgruppen können Sie oben suchen und verknüpfen (nur Einlesen).',
         membersUnmatchedHint:
-            'Wenn in den Stammdaten Schüler:innen mit E‑Mail für diese Klasse hinterlegt sind, können sie nach dem Match additiv synchronisiert werden. Sonst Mitglieder live in Graph pflegen.',
+            'Wenn in den Stammdaten Schüler:innen mit E‑Mail für diese Klasse hinterlegt sind, können sie nach dem Match bei M365-Gruppen synchronisiert werden. Bei E-Mail-Sicherheitsgruppen: Mitglieder einlesen.',
         membersUnmatchedTitle: 'Schüler:innen dieser Klasse',
         membersMatchedHint:
-            'Live aus Microsoft Graph. „Mitglieder synchronisieren“ fügt fehlende Schüler‑Adressen dieser Klasse hinzu und entfernt Schüler:innen, die laut Stammliste in einer anderen Klasse stehen (Lehrkräfte bleiben).',
+            'Live aus Microsoft Graph. Bei Microsoft 365-Gruppen: Abgleich mit Stammdaten. Bei E-Mail-Sicherheitsgruppen: Mitglieder in die Schülerliste einlesen (kein Write-back).',
         emptyHintHtml:
             'Keine Klassen in diesem Schuljahr. Legen Sie eine Klasse über <strong>Neu</strong> an oder pflegen Sie Klassen unter <a href="../tenant.html#classes">Stammdaten</a>.',
         features: {
@@ -2390,6 +2565,8 @@ function mountDetail() {
             smtpSlot: true,
             syncMembers: true,
             membershipReview: true,
+            importMembers: true,
+            linkNonUnified: true,
             emptyHint: true
         },
         ids: { emptyHint: 'jgEmptyHint', wrap: 'jgDetailWrap' },
@@ -2398,16 +2575,39 @@ function mountDetail() {
             dlgConfirm: dlgConfirm,
             getGroupId: getActiveGroupId,
             ensureDirektionOwners: function (token, gid) {
+                if (activeLinkIsImportOnly()) {
+                    throw new Error(
+                        classGroupKindLabel(activeGroupKind()) +
+                            ': Besitzer-Write-back ist nicht vorgesehen – in Entra pflegen.'
+                    );
+                }
                 const owners = ownersForRow(getActiveRow());
                 if (!owners.length) throw new Error('Kein Klassenvorstand hinterlegt und keine Direktion ausgewählt.');
                 return gug().ensureOwners(token, gid, owners);
+            },
+            onImportMembers: function () {
+                return runImportMembersFromLinkedGroup();
             },
             onUnmatched: function () {
                 renderOwnerPreview();
                 renderMemberPreview();
                 renderLeftList();
+                applyLinkCapabilitiesUi('unified');
             },
-            onAfterLoad: function () {
+            onAfterLoad: function (group) {
+                if (group && group.id) {
+                    const kind = inferClassGroupKind(group);
+                    if (kind) {
+                        const team = findClassTeam(getActiveRow());
+                        persistMatch(
+                            Object.assign({}, group, { groupKind: kind }),
+                            (team && team.mode) || 'matched'
+                        );
+                    }
+                    applyLinkCapabilitiesUi(kind || activeGroupKind());
+                } else {
+                    applyLinkCapabilitiesUi(activeGroupKind());
+                }
                 syncPersistedAliasFromForm();
                 refreshSmtpHint();
                 void refreshGraphMemberCounts();
@@ -2442,6 +2642,10 @@ function mountDetail() {
             persistMatch: persistMatch,
             persistUnmatch: function () {
                 persistMatch({ id: '', displayName: '', mailNickname: '' }, '');
+            },
+            afterMatch: function (g) {
+                applyLinkCapabilitiesUi(g ? inferClassGroupKind(g) : 'unified');
+                renderLeftList();
             },
             canSearch: function () {
                 return activeKey

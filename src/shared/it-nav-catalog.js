@@ -38,49 +38,14 @@ export function itNavCatalog() {
             tools: stammdatenTools()
         },
         {
-            id: 'dashTaskGruppen',
-            label: 'MS365 Mitgliedschaft',
-            icon: 'bi bi-people',
-            overviewHash: 'mitgliedschaften',
-            tools: [
-                tool('tools/schueler-lehrer-gruppen.html?kind=schueler', 'Schüler:innen-Sammelgruppe', 'bi bi-mortarboard-fill'),
-                tool('tools/schueler-lehrer-gruppen.html?kind=lehrer', 'Lehrer:innen-Sammelgruppe', 'bi bi-person-workspace'),
-                tool('tools/verwaltung.html?kind=schulleitung', 'Schulleitung', 'bi bi-person-badge'),
-                tool('tools/verwaltung.html?kind=verwaltung', 'Verwaltung (Personal)', 'bi bi-building-gear'),
-                tool('tools/klassenvorstaende.html', 'Klassenvorstände', 'bi bi-person-vcard'),
-                tool('tools/klassenchats.html', 'KlassenChats', 'bi bi-chat-dots'),
-                tool('tools/arge-fachgruppen.html', 'Fächer und ARGEs', 'bi bi-collection'),
-                tool('tools/datenhygiene.html', 'Datenhygiene (Abgleich M365)', 'bi bi-shield-check', true),
-                tool('tools/weitere-teams-gruppen.html', 'Weitere Teams & Gruppen', 'bi bi-magic', true)
-            ]
-        },
-        {
-            id: 'dashTaskUnterricht',
-            label: 'Klassen & Unterricht',
-            icon: 'bi bi-mortarboard',
-            overviewHash: 'klassen',
-            tools: [
-                tool('tools/jahrgangsgruppen.html', 'Klassengruppen', 'bi bi-diagram-3'),
-                tool('tools/kursteams.html', 'Unterrichtsteams', 'bi bi-rocket-takeoff'),
-                tool('tools/kursteams.html?mode=single', 'Einzelne Unterrichtsteams', 'bi bi-plus-square'),
-                tool('tools/playbook-kursteams.html', 'Playbook Unterrichtsteams', 'bi bi-list-check'),
-                tool('tools/unterrichtsteams-katalog.html', 'Unterrichtsteams-Katalog', 'bi bi-table', true),
-                tool('tools/klassen-merge.html', 'Klassen zusammenlegen', 'bi bi-intersect', true),
-                tool('tools/onenote-verteilung.html', 'OneNote-Inhalte verteilen', 'bi bi-journal-richtext', true)
-            ]
-        },
-        {
             id: 'dashTaskPersonen',
             label: 'Personen',
             icon: 'bi bi-person-badge',
             overviewHash: 'personen',
             tools: [
-                tool('tools/personen-verwaltung.html', 'Personen suchen', 'bi bi-search'),
-                tool('tools/personen-verwaltung.html?create=1', 'Konto anlegen', 'bi bi-person-plus'),
-                tool('tools/schueler-lifecycle.html', 'Schüler-Lifecycle', 'bi bi-arrow-left-right'),
-                tool('tools/gaeste-verwalten.html', 'Gäste', 'bi bi-shield-check', true),
-                tool('tools/lizenzverwaltung.html', 'Lizenzverwaltung', 'bi bi-key', true),
-                tool('tools/namenskonvention-audit.html', 'Namenskonvention prüfen', 'bi bi-spellcheck', true)
+                tool('tools/personen-verwaltung.html', 'Personen verwalten', 'bi bi-person-lines-fill'),
+                tool('tools/gaeste-verwalten.html', 'Gäste', 'bi bi-shield-check'),
+                tool('tools/lizenzverwaltung.html', 'Lizenzverwaltung', 'bi bi-key')
             ]
         },
         {
@@ -92,21 +57,31 @@ export function itNavCatalog() {
                 tool('tools/playbook-schuljahresstart.html', 'Playbook Schuljahresstart', 'bi bi-rocket-takeoff'),
                 tool('tools/organisations-assistent.html', 'Schuljahr-Assistent', 'bi bi-calendar2-check'),
                 tool('tools/webuntis-stammdaten-import.html', 'WebUntis-Stammdaten importieren', 'bi bi-file-earmark-spreadsheet'),
+                tool('tools/klassenchats.html', 'KlassenChats', 'bi bi-chat-dots'),
+                tool('tools/kursteams.html', 'Unterrichtsteams', 'bi bi-rocket-takeoff'),
+                tool('tools/kursteams.html?mode=single', 'Einzelne Unterrichtsteams', 'bi bi-plus-square'),
+                tool('tools/playbook-kursteams.html', 'Playbook Unterrichtsteams', 'bi bi-list-check'),
+                tool('tools/onenote-verteilung.html', 'OneNote-Inhalte verteilen', 'bi bi-journal-richtext'),
+                tool('tools/klassen-merge.html', 'Klassen zusammenlegen', 'bi bi-intersect'),
                 tool('tools/klassen-umbenennen.html', 'Klassen umbenennen', 'bi bi-input-cursor-text', true),
+                tool('tools/weitere-teams-gruppen.html', 'Weitere Teams & Gruppen', 'bi bi-magic', true),
                 tool('tools/cleanup-playbook.html', 'Cleanup zum Schuljahr', 'bi bi-broom', true)
             ]
         },
         {
             id: 'dashTaskIntranet',
-            label: 'Intranet',
+            label: 'Intranet und SharePoint',
             icon: 'bi bi-house-door',
             overviewHash: 'intranet',
             tools: [
+                tool('tenant.html#spo-lists', 'Listen-Website', 'bi bi-link-45deg'),
+                tool('tenant.html#spo-planer', 'Planer & Apps', 'bi bi-grid-1x2'),
+                tool('tenant.html#spo-hub', 'Hub-Website', 'bi bi-house-door'),
+                tool('tenant.html#spo-it', 'Sicherungsbibliothek', 'bi bi-shield-lock'),
                 tool('tools/playbook-intranet.html', 'Playbook Intranet', 'bi bi-list-check'),
-                tool('tools/sharepoint-intranet-hub.html', 'Schul-Intranet', 'bi bi-house-door'),
-                tool('tools/sharepoint-liste-stammdaten.html', 'Stammdaten-Listen (IT)', 'bi bi-list-columns'),
-                tool('tools/sharepoint-liste-lehrer.html', 'Lehrerliste', 'bi bi-table', true),
-                tool('tools/sharepoint-liste-schultermine.html', 'Schultermine-Liste', 'bi bi-calendar3', true)
+                tool('tools/sharepoint-intranet-hub.html', 'Schul-Intranet', 'bi bi-building'),
+                tool('tools/sharepoint-liste-stammdaten.html', 'Stammdaten-Listen', 'bi bi-list-columns'),
+                tool('tools/sharepoint-liste-schultermine.html', 'Schultermine-Liste', 'bi bi-calendar3')
             ]
         },
         {

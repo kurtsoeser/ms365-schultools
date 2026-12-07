@@ -62,9 +62,10 @@ export function installTenantSchoolGroupsMatch(ctx) {
         const sgaId = ctx.getMatchedGroupId('sga');
         const svId = ctx.getMatchedGroupId('studentCouncil');
         if (ctx.btnUnmatchSgaGroup) ctx.btnUnmatchSgaGroup.hidden = !sgaId;
-        if (ctx.btnOpenSgaGroup) ctx.btnOpenSgaGroup.hidden = !sgaId;
+        // Drawer: auch ohne Verknüpfung sichtbar (suchen/anlegen)
+        if (ctx.btnOpenSgaGroup) ctx.btnOpenSgaGroup.hidden = false;
         if (ctx.btnUnmatchStudentCouncilGroup) ctx.btnUnmatchStudentCouncilGroup.hidden = !svId;
-        if (ctx.btnOpenStudentCouncilGroup) ctx.btnOpenStudentCouncilGroup.hidden = !svId;
+        if (ctx.btnOpenStudentCouncilGroup) ctx.btnOpenStudentCouncilGroup.hidden = false;
     }
 
     ctx.getMatchedGroupId = function getMatchedGroupId(kind) {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     filterUnterrichtsteamRows,
+    groupUnterrichtsteamRowsByKlasse,
     uniqueFieldValues,
     updateRowByKey,
     rowStableKey,
@@ -23,6 +24,18 @@ describe('unterrichtsteams-katalog-logic', () => {
 
     it('liefert Filteroptionen', () => {
         expect(uniqueFieldValues(sample, 'fach')).toEqual(['BESPK', 'BW']);
+    });
+
+    it('gruppiert nach Klasse für die Klassenansicht', () => {
+        const groups = groupUnterrichtsteamRowsByKlasse([
+            { klasse: '2B', fach: 'M', lehrerCode: 'A' },
+            { klasse: '1A', fach: 'D', lehrerCode: 'B' },
+            { klasse: '1A', fach: 'E', lehrerCode: 'C' },
+            { klasse: '', fach: 'X', lehrerCode: 'D' }
+        ]);
+        expect(groups.map((g) => g.label)).toEqual(['1A', '2B', 'Ohne Klasse']);
+        expect(groups[0].rows).toHaveLength(2);
+        expect(groups[2].rows[0].fach).toBe('X');
     });
 
     it('aktualisiert Zeile per Key', () => {

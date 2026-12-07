@@ -335,11 +335,13 @@ export function readIntranetRunOpts(prefix) {
     const p = prefix || 'tsdSpo';
     const alwaysNew = el(p + 'AlwaysNew');
     const removeOrphans = el(p + 'RemoveOrphans');
+    const clearFirst = el(p + 'ClearFirst');
     const klassenPersonen = el(p + 'KlassenPersonen');
     const lehrerPersonen = el(p + 'LehrerPersonen');
     return {
         syncMode: !alwaysNew || !alwaysNew.checked,
         removeOrphans: !removeOrphans || removeOrphans.checked,
+        clearListFirst: !!(clearFirst && clearFirst.checked),
         klassenPersonen: !klassenPersonen || klassenPersonen.checked,
         lehrerPersonen: !lehrerPersonen || lehrerPersonen.checked
     };
@@ -394,6 +396,7 @@ function renderPanel(mount) {
         '<div style="margin-top:8px;display:grid;gap:6px;font-size:0.88em;">' +
         checkbox(p, 'AlwaysNew', 'Immer neue Listen anlegen (statt Abgleich)', false) +
         checkbox(p, 'RemoveOrphans', 'Verwaiste Zeilen entfernen', true) +
+        checkbox(p, 'ClearFirst', 'Lehrerinnenliste zuerst leeren (bei Duplikaten)', false) +
         checkbox(p, 'SkipPerms', 'Berechtigungen überspringen', false) +
         '</div>' +
         htmlStammdatenPermMatrixBlock(p) +

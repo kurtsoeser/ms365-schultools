@@ -7,6 +7,7 @@
 @import url('src/shared/dashboard-dark.css');
 @import url('src/shared/planner-apps-theme.css');
 @import url('src/shared/mobile-surface.css');
+@import url('src/shared/ms365-data-tables.css');
 
 html {
     min-height: 100%;
@@ -2155,6 +2156,20 @@ th {
     max-width: min(440px, calc(100vw - 32px));
     width: min(440px, calc(100vw - 32px));
     pointer-events: none;
+}
+/* Über Hilfe-Button + Einrichtungs-Chip, sonst wird der Toast unten abgeschnitten */
+body:has(.app-footer-help) .ms365-toast-host {
+    bottom: 64px;
+}
+body:has(.ms365-onboarding-overlay__toggle) .ms365-toast-host,
+body:has(.ms365-it-first-run-chip:not([hidden])) .ms365-toast-host {
+    bottom: 72px;
+}
+@media (max-width: 900px) {
+    body:has(.ms365-onboarding-overlay__toggle) .ms365-toast-host,
+    body:has(.ms365-it-first-run-chip:not([hidden])) .ms365-toast-host {
+        bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    }
 }
 .ms365-toast {
     pointer-events: auto;
@@ -5548,6 +5563,55 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     max-width: 7em;
     padding: 6px 8px;
 }
+
+/* Spaltenbreite (zentral: src/shared/table-column-resize.js) */
+.teachers-table-wrap,
+.utk-table-wrap {
+    overflow-x: auto;
+}
+.teachers-table.is-col-resized,
+.utk-table.is-col-resized,
+table[data-ms365-col-resize].is-col-resized {
+    table-layout: fixed;
+    width: max-content;
+    max-width: none;
+}
+.teachers-table th,
+.utk-table th,
+table[data-ms365-col-resize] th {
+    position: relative;
+}
+.ms365-col-resize {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 3;
+    touch-action: none;
+}
+.ms365-col-resize::after {
+    content: '';
+    position: absolute;
+    top: 20%;
+    bottom: 20%;
+    left: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+}
+.teachers-table th:hover .ms365-col-resize::after,
+.utk-table th:hover .ms365-col-resize::after,
+.ms365-col-resize:hover::after,
+body.ms365-col-resizing .ms365-col-resize::after {
+    background: color-mix(in srgb, var(--brand1, #0d6efd) 55%, var(--border, #ccc));
+}
+body.ms365-col-resizing,
+body.ms365-col-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
 .sw-lic-text-filter {
     margin: 8px 0 4px;
 }
@@ -5579,6 +5643,10 @@ html[data-theme='dark'] .admin-lic-badge--unknown {
     align-items: flex-end;
     gap: 10px 14px;
     margin: 12px 0 8px;
+}
+.students-list-filters__view {
+    margin-left: auto;
+    align-self: flex-end;
 }
 .students-list-filters__class {
     display: flex;

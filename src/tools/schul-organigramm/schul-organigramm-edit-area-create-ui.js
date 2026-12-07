@@ -57,19 +57,36 @@ export function createAreaCreateUi(ctx) {
     const stripEphemeralSchoolSettings = ctx.stripEphemeralSchoolSettings;
     const plainJsonClone = ctx.plainJsonClone;
 
-    async function createAudienceSection() {
+    /**
+     * @param {{
+     *   parentId?: string|null,
+     *   tone?: string,
+     *   dialogTitle?: string,
+     *   dialogHint?: string,
+     *   inputLabel?: string,
+     *   scopeLabel?: string
+     * }} [opts]
+     */
+    async function createAudienceSection(opts) {
+        const o = opts && typeof opts === 'object' ? opts : {};
+        const scopeLabel = normStr(o.scopeLabel) || 'Verwaltung';
+        const dialogTitle = normStr(o.dialogTitle) || 'Verwaltungsgruppe anlegen';
+        const dialogHint =
+            normStr(o.dialogHint) ||
+            'Name des neuen Bereichs (wird auch unter Stammdaten → ' + scopeLabel + ' gespeichert)';
+        const inputLabel =
+            normStr(o.inputLabel) ||
+            (scopeLabel === 'Schulleitung'
+                ? 'z. B. Erweiterte Schulleitung, QMS …'
+                : 'z. B. Schulwarte, Bibliothek …');
         let name = '';
         if (typeof window.ms365AppDialogPrompt === 'function') {
-            name = await window.ms365AppDialogPrompt(
-                'Name des neuen Bereichs (wird auch unter Stammdaten → Verwaltung gespeichert)',
-                '',
-                {
-                    title: 'Verwaltungsgruppe anlegen',
-                    inputLabel: 'z. B. Erweiterte Schulleitung, Schulwarte …'
-                }
-            );
+            name = await window.ms365AppDialogPrompt(dialogHint, '', {
+                title: dialogTitle,
+                inputLabel: inputLabel
+            });
         } else {
-            name = window.prompt('Name der neuen Verwaltungsgruppe', '') || '';
+            name = window.prompt(dialogTitle, '') || '';
         }
         const label = normStr(name);
         if (!label) return null;
@@ -100,36 +117,54 @@ export function createAreaCreateUi(ctx) {
         const maxOrder = layout.nodes.reduce(function (m, n) {
             return Math.max(m, typeof n.order === 'number' ? n.order : 0);
         }, 0);
-        // Nach Verwaltung (Personal), vor ARGEs einfügen
-        const staff = layout.nodes.find(function (n) {
-            return n.id === 'sec_verwaltung';
-        });
-        const insertOrder =
-            staff && typeof staff.order === 'number' ? staff.order + 0.5 : maxOrder + 1;
+        const wantParent = normStr(o.parentId);
+        const parentNode =
+            wantParent &&
+            layout.nodes.find(function (n) {
+                return n && String(n.id) === wantParent;
+            });
+        const tone =
+            normStr(o.tone).toLowerCase() ||
+            (parentNode && String(parentNode.id) === 'sec_schulleitung' ? 'lead' : 'staff');
+        let insertOrder = maxOrder + 1;
+        if (parentNode && typeof parentNode.order === 'number') {
+            insertOrder = parentNode.order + 0.5;
+        } else {
+            const staff = layout.nodes.find(function (n) {
+                return n.id === 'sec_verwaltung';
+            });
+            if (staff && typeof staff.order === 'number') insertOrder = staff.order + 0.5;
+        }
         layout.nodes.push({
             id: sid,
             type: 'area',
             label: label,
-            parentId: null,
+            parentId: parentNode ? String(parentNode.id) : null,
             order: insertOrder,
-            tone: 'staff',
+            tone: tone === 'lead' ? 'lead' : 'staff',
             refKind: 'audience',
             refKey: added.id
         });
-        // Orders neu verdichten (nur Top-Level Areas)
-        const roots = layout.nodes
+        // Orders neu verdichten (Geschwister unter demselben Parent)
+        const siblings = layout.nodes
             .filter(function (n) {
-                return isAreaNode(n) && (n.parentId == null || n.parentId === '');
+                if (!isAreaNode(n)) return false;
+                const pid = n.parentId == null || n.parentId === '' ? '' : String(n.parentId);
+                const want = parentNode ? String(parentNode.id) : '';
+                return pid === want;
             })
             .sort(function (a, b) {
                 return (a.order || 0) - (b.order || 0);
             });
-        roots.forEach(function (n, i) {
+        siblings.forEach(function (n, i) {
             n.order = i;
         });
         cur.schulOrganigramm = normalizeSchulOrganigramm(layout);
         saveSettings(cur);
-        toast('Bereich „' + label + '“ angelegt (auch in Stammdaten → Verwaltung).', 'success');
+        toast(
+            'Bereich „' + label + '“ angelegt (auch in Stammdaten → ' + scopeLabel + ').',
+            'success'
+        );
         notify();
         return { id: added.id, sectionId: sid, label: label };
     }

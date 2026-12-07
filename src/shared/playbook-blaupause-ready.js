@@ -21,7 +21,17 @@ function readCanonicalSnapshot(storage) {
                 ...core,
                 schoolYear: current,
                 classes: Array.isArray(bucket.classes) ? bucket.classes : [],
-                students: Array.isArray(bucket.students) ? bucket.students : []
+                students: Array.isArray(bucket.students) ? bucket.students : [],
+                teachers: Array.isArray(bucket.teachers)
+                    ? bucket.teachers
+                    : Array.isArray(core.teachers)
+                      ? core.teachers
+                      : [],
+                subjects: Array.isArray(bucket.subjects)
+                    ? bucket.subjects
+                    : Array.isArray(core.subjects)
+                      ? core.subjects
+                      : []
             }
         };
     } catch {
@@ -236,7 +246,9 @@ export function blaupauseCountsFromSettings(settings) {
                 entry && entry.action,
                 entry && entry.summary
             ].join(' ').toLowerCase();
-            return /webuntis|sokrates|sis-import|m365-import|apply.*import/.test(text);
+            return /webuntis|sokrates|sis-import|m365-import|apply.*import|lehrer aus m365|teachers? from m365|graph.*import/.test(
+                text
+            );
         })
     ) {
         verifiedImport = true;
@@ -394,13 +406,16 @@ export function evaluateBlaupauseReadyChecks(counts) {
                     status: 'missing',
                     message: 'Noch keine Schüler:innen/Lehrkräfte – Datenquelle und Import auswählen'
                 },
-        check: c.explicitCheck === true &&
-            classes >= 1 &&
-            hasPeople &&
-            (groupEvidence || subjects >= 1)
-            ? { status: 'ok', message: 'Klassen, Personen, Fächer und Gruppenverknüpfungen geprüft' }
+        check: c.explicitCheck === true && classes >= 1 && hasPeople
+            ? {
+                  status: 'ok',
+                  message:
+                      groupEvidence || subjects >= 1
+                          ? 'Klassen, Personen, Fächer und Gruppenverknüpfungen geprüft'
+                          : 'Klassen und Personen geprüft – Gruppenverknüpfung kann nachgezogen werden'
+              }
             : c.explicitCheck === true
-              ? { status: 'warn', message: 'Prüfung gespeichert – Klassen oder Gruppenverknüpfungen fehlen noch' }
+              ? { status: 'warn', message: 'Prüfung gespeichert – Klassen oder Personen fehlen noch' }
               : classes >= 1 && hasPeople
                 ? { status: 'warn', message: 'Klassen und Personen vorhanden – Prüfung bestätigen' }
                 : {

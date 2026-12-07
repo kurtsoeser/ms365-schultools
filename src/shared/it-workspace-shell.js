@@ -91,8 +91,9 @@ export function isItDashboardHomePath() {
 
 const DASHBOARD_HASH_TASK = {
     import: 'dashTaskImportVerknuepfen',
-    mitgliedschaften: 'dashTaskGruppen',
-    klassen: 'dashTaskUnterricht',
+    // Legacy: „Gruppen und Teams“ aufgelöst → Stammdaten / Schuljahresstart
+    mitgliedschaften: 'dashTaskImportVerknuepfen',
+    klassen: 'dashTaskImportVerknuepfen',
     personen: 'dashTaskPersonen',
     schuljahresstart: 'dashTaskSchuljahr',
     intranet: 'dashTaskIntranet',
@@ -650,8 +651,8 @@ function appRootHref(href) {
 function overviewHrefForTask(taskId) {
     const map = {
         dashTaskImportVerknuepfen: 'import',
-        dashTaskGruppen: 'mitgliedschaften',
-        dashTaskUnterricht: 'klassen',
+        dashTaskGruppen: 'import',
+        dashTaskUnterricht: 'import',
         dashTaskPersonen: 'personen',
         dashTaskSchuljahr: 'schuljahresstart',
         dashTaskIntranet: 'intranet',
@@ -1310,4 +1311,5 @@ export function bootItWorkspaceShell() {
 
 if (typeof window !== 'undefined') {
     window.ms365BootItWorkspaceShell = bootItWorkspaceShell;
+    window.ms365TrySoftItWorkspaceFrameNavigate = trySoftItWorkspaceFrameNavigate;
 }

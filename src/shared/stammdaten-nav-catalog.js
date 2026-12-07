@@ -17,6 +17,13 @@ export const STAMMDATEN_REGISTER_NAV = [
         groupLabel: 'Schule'
     },
     {
+        tabBtnId: 'tabMainSchulleitung',
+        label: 'Schulleitung',
+        icon: 'bi bi-award',
+        group: 'schule',
+        groupLabel: 'Schule'
+    },
+    {
         tabBtnId: 'tabMainVerwaltung',
         label: 'Verwaltung',
         icon: 'bi bi-building-gear',
@@ -52,6 +59,13 @@ export const STAMMDATEN_REGISTER_NAV = [
         groupLabel: 'Unterricht'
     },
     {
+        tabBtnId: 'tabMainUnterrichtsteams',
+        label: 'Unterrichtsteams',
+        icon: 'bi bi-table',
+        group: 'unterricht',
+        groupLabel: 'Unterricht'
+    },
+    {
         tabBtnId: 'tabMainLehrer',
         label: 'Lehrer',
         icon: 'bi bi-person-workspace',
@@ -62,6 +76,13 @@ export const STAMMDATEN_REGISTER_NAV = [
         tabBtnId: 'tabMainSchueler',
         label: 'Schüler',
         icon: 'bi bi-people',
+        group: 'personen',
+        groupLabel: 'Personen'
+    },
+    {
+        tabBtnId: 'tabMainEltern',
+        label: 'Eltern',
+        icon: 'bi bi-person-hearts',
         group: 'personen',
         groupLabel: 'Personen'
     },
@@ -149,6 +170,49 @@ export function stammdatenImportNavTools(extracted) {
             href: 'tools/bildungsportal-stammdaten.html',
             label: 'Bildungsportal',
             icon: 'bi bi-building',
+            expert: true
+        },
+        // Legacy-Werkzeuge (früher „Gruppen und Teams“) – Suche & Mehr…
+        {
+            href: 'tools/arge-fachgruppen.html',
+            label: 'Fächer und ARGEs (Werkzeug)',
+            icon: 'bi bi-collection',
+            expert: true
+        },
+        {
+            href: 'tools/jahrgangsgruppen.html',
+            label: 'Klassengruppen (Werkzeug)',
+            icon: 'bi bi-diagram-3',
+            expert: true
+        },
+        {
+            href: 'tools/klassenvorstaende.html',
+            label: 'Klassenvorstände (Werkzeug)',
+            icon: 'bi bi-person-vcard',
+            expert: true
+        },
+        {
+            href: 'tools/verwaltung.html',
+            label: 'Verwaltung (Werkzeug)',
+            icon: 'bi bi-building-gear',
+            expert: true
+        },
+        {
+            href: 'tools/schueler-lehrer-gruppen.html',
+            label: 'Sammelgruppen (Werkzeug)',
+            icon: 'bi bi-people',
+            expert: true
+        },
+        {
+            href: 'tools/schueler-lifecycle.html',
+            label: 'Schüler-Lifecycle',
+            icon: 'bi bi-arrow-left-right',
+            expert: true
+        },
+        {
+            href: 'tools/unterrichtsteams-katalog.html',
+            label: 'Unterrichtsteams-Katalog (Werkzeug)',
+            icon: 'bi bi-table',
             expert: true
         }
     ];

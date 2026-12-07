@@ -11,7 +11,9 @@ import {
     describeRemoteBackup,
     isItLibraryConfigured,
     normalizeItLibraryMeta,
-    buildBackupPickerEntries
+    buildBackupPickerEntries,
+    isLikelyFreshLocalBackup,
+    shouldRefuseEmptyLocalPush
 } from './stammdaten-sharepoint-sync-logic.js';
 import {
     buildConfigBundleFromBackup,
@@ -580,6 +582,42 @@ export async function uploadCurrentBackup(opts) {
         const localMeta = loadLocalSyncMeta();
         const knownLm = localMeta && String(localMeta.remoteLastModified || '').trim();
         const knownFp = localMeta && String(localMeta.contentFingerprint || '').trim();
+        // Leerer lokaler Stand darf eine volle SharePoint-Sicherung nie überschreiben
+        // (auch wenn Meta „same-modified“ sagt – z. B. nach lokalem Datenverlust).
+        if (isLikelyFreshLocalBackup(built.payload)) {
+            try {
+                const remoteProbe = await getCurrentBackupRemoteInfo({ folder: folder });
+                if (remoteProbe && remoteProbe.exists) {
+                    let remotePayload = null;
+                    try {
+                        const preview = await downloadCurrentBackup({
+                            folder: folder,
+                            apply: false,
+                            recordMeta: false
+                        });
+                        remotePayload = preview.payload || null;
+                    } catch {
+                        remotePayload = null;
+                    }
+                    const refuseByContent = !!(
+                        remotePayload && shouldRefuseEmptyLocalPush(built.payload, remotePayload)
+                    );
+                    const refuseBySize = !remotePayload && Number(remoteProbe.size || 0) > 50 * 1024;
+                    if (refuseByContent || refuseBySize) {
+                        const err = new Error(
+                            'Lokaler Stand ist leer – SharePoint-Sicherung wurde nicht überschrieben. Bitte zuerst von SharePoint laden.'
+                        );
+                        err.code = 'spo-refuse-empty-push';
+                        err.remotePayload = remotePayload;
+                        err.remoteItem = remoteProbe;
+                        throw err;
+                    }
+                }
+            } catch (e) {
+                if (e && e.code === 'spo-refuse-empty-push') throw e;
+                /* Probe optional */
+            }
+        }
         if (knownLm) {
             const remoteInfo = await getCurrentBackupRemoteInfo({ folder: folder });
             const remoteLm =

@@ -376,3 +376,74 @@ export async function enrichClassesKvFromGraphOwners(classes, ctx) {
 
     return { classes: out, changed, stats: { kvFilled, skipped } };
 }
+
+/**
+ * ARGE-Leitung (headName/headEmail) aus Graph-Gruppenbesitzern ergänzen.
+ * Gruppen-ID über Catalog-Link (kind: arge).
+ * @param {object[]} arges
+ * @param {{
+ *   getLink?: (code: string) => { graphGroupId?: string }|null,
+ *   teachers?: object[],
+ *   fetchGroupOwners?: function,
+ *   getGraphToken?: function,
+ *   overwrite?: boolean
+ * }} ctx
+ */
+export async function enrichArgesHeadFromGraphOwners(arges, ctx) {
+    const o = ctx && typeof ctx === 'object' ? ctx : {};
+    const getLink = typeof o.getLink === 'function' ? o.getLink : null;
+    const teachers = Array.isArray(o.teachers) ? o.teachers : [];
+    const fetchOwners = o.fetchGroupOwners;
+    const getToken = o.getGraphToken;
+    const overwrite = o.overwrite === true;
+    if (!getLink || typeof fetchOwners !== 'function' || typeof getToken !== 'function') {
+        return { arges: arges, changed: false, stats: { kvFilled: 0, skipped: 0 } };
+    }
+
+    let token;
+    try {
+        token = await getToken();
+    } catch {
+        return { arges: arges, changed: false, stats: { kvFilled: 0, skipped: 0, error: 'token' } };
+    }
+
+    let changed = false;
+    let kvFilled = 0;
+    let skipped = 0;
+    const out = [];
+
+    for (let i = 0; i < (arges || []).length; i++) {
+        const row = arges[i];
+        const next = Object.assign({}, row);
+        const hasKv = normStr(row && row.headEmail).indexOf('@') !== -1;
+        if (hasKv && !overwrite) {
+            out.push(next);
+            continue;
+        }
+        const code = normCode(row && row.code);
+        const link = code ? getLink(code) : null;
+        const gid = normStr(link && (link.graphGroupId || link.groupId));
+        if (!gid) {
+            skipped++;
+            out.push(next);
+            continue;
+        }
+        try {
+            const owners = await fetchOwners(token, gid);
+            const picked = pickHeadFromGraphGroupOwners(owners, teachers);
+            if (picked) {
+                next.headName = picked.headName;
+                next.headEmail = picked.headEmail;
+                changed = true;
+                kvFilled++;
+            } else {
+                skipped++;
+            }
+        } catch {
+            skipped++;
+        }
+        out.push(next);
+    }
+
+    return { arges: out, changed, stats: { kvFilled, skipped } };
+}

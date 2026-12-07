@@ -882,6 +882,7 @@
                     email: s.email,
                     guardianIds: Array.isArray(s.guardianIds) ? s.guardianIds.slice() : []
                 };
+                if (s && s.externalId) row.externalId = String(s.externalId).trim();
                 if (Array.isArray(y.guardians) && row.guardianIds.length) {
                     const byId = new Map(
                         y.guardians.map(function (g) {
@@ -1151,21 +1152,34 @@
 
     function parseLinesToSga(text) {
         const out = [];
-        parseDelimitedLines(text).forEach((parts) => {
-            const scopeRaw = normStr(parts[0] || '').toLowerCase();
-            const scope =
-                scopeRaw === 'lehrer' || scopeRaw === 'teacher'
-                    ? 'teacher'
-                    : scopeRaw === 'schueler' || scopeRaw === 'schüler' || scopeRaw === 'student'
-                      ? 'student'
-                      : scopeRaw === 'extern' || scopeRaw === 'external' || scopeRaw === 'eltern'
-                        ? 'external'
-                        : '';
-            const name = normStr(parts[1] || '');
-            const email = normStr(parts[2] || '').toLowerCase();
-            if (!scope && !name && !email) return;
-            out.push({ scope, name, email });
-        });
+        // Eigenes Parsing: leere Felder behalten (Extern;;mail@x.at) und kein Split an Kommas
+        // (Namen wie „Muster, Eva“). parseDelimitedLines filtert leere Teile und splittet an „,“.
+        String(text || '')
+            .split(/\r\n|\n|\r/)
+            .forEach((line) => {
+                const t = normStr(line);
+                if (!t || t.startsWith('#')) return;
+                const parts = t.split(/[;\t]/).map((x) => normStr(x));
+                while (parts.length < 3) parts.push('');
+                const scopeRaw = normStr(parts[0] || '').toLowerCase();
+                const scope =
+                    scopeRaw === 'lehrer' || scopeRaw === 'teacher'
+                        ? 'teacher'
+                        : scopeRaw === 'schueler' || scopeRaw === 'schüler' || scopeRaw === 'student'
+                          ? 'student'
+                          : scopeRaw === 'extern' || scopeRaw === 'external' || scopeRaw === 'eltern'
+                            ? 'external'
+                            : '';
+                let name = normStr(parts[1] || '');
+                let email = normStr(parts[2] || '').toLowerCase();
+                // Fallback: E-Mail landete im Namensfeld (ältere Roundtrips mit leerem Namen)
+                if (email.indexOf('@') === -1 && name.indexOf('@') !== -1) {
+                    email = name.toLowerCase();
+                    name = '';
+                }
+                if (!scope && !name && !email) return;
+                out.push({ scope, name, email });
+            });
         return out;
     }
 
@@ -1244,9 +1258,9 @@
     }
 
     function sgaScopeDisplayLabel(scope) {
-        if (scope === 'teacher') return 'Lehrer';
+        if (scope === 'teacher') return 'Lehrervertretung';
         if (scope === 'student') return 'Schülervertretung';
-        if (scope === 'external') return 'Extern (Eltern)';
+        if (scope === 'external') return 'Elternvertretung';
         return '—';
     }
 

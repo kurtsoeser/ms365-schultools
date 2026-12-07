@@ -61,3 +61,43 @@ export function subjectsToLines(rows) {
         .filter(Boolean)
         .join('\n');
 }
+
+/**
+ * @param {Array<{ code?: string, name?: string }>} rows
+ * @returns {string[][]}
+ */
+export function subjectsRowsToAoa(rows) {
+    const aoa = [SUBJECT_LIST_TEMPLATE_HEADERS.slice()];
+    (rows || []).forEach((x) => {
+        const code = normCode(x && x.code);
+        if (!code) return;
+        aoa.push([code, normStr(x && x.name)]);
+    });
+    return aoa;
+}
+
+function csvEscapeField(v) {
+    const s = String(v ?? '');
+    if (/[;"\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+}
+
+/** @param {string} filename @param {object[]} rows */
+export function downloadSubjectsCsv(filename, rows) {
+    try {
+        const aoa = subjectsRowsToAoa(rows);
+        const body = aoa.map((line) => line.map(csvEscapeField).join(';')).join('\r\n');
+        const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename || 'Faecherliste.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 250);
+        return true;
+    } catch {
+        return false;
+    }
+}

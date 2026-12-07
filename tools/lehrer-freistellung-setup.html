@@ -53,14 +53,14 @@
                     <span class="tm-glance__label">2 · Konten</span>
                     <span class="tm-glance__value" data-fr-glance-value>Offen</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card is-warn" data-fr-setup-step="3" data-fr-glance="list" aria-controls="frSetupStep3">
-                    <i class="bi bi-list-ul" aria-hidden="true"></i>
-                    <span class="tm-glance__label">3 · Liste</span>
+                <button type="button" role="tab" class="tm-glance__card is-warn" data-fr-setup-step="3" data-fr-glance="perms" aria-controls="frSetupStep3">
+                    <i class="bi bi-people" aria-hidden="true"></i>
+                    <span class="tm-glance__label">3 · Berechtigungen</span>
                     <span class="tm-glance__value" data-fr-glance-value>Offen</span>
                 </button>
-                <button type="button" role="tab" class="tm-glance__card is-warn" data-fr-setup-step="4" data-fr-glance="perms" aria-controls="frSetupStep4">
-                    <i class="bi bi-people" aria-hidden="true"></i>
-                    <span class="tm-glance__label">4 · Berechtigungen</span>
+                <button type="button" role="tab" class="tm-glance__card is-warn" data-fr-setup-step="4" data-fr-glance="list" aria-controls="frSetupStep4">
+                    <i class="bi bi-list-ul" aria-hidden="true"></i>
+                    <span class="tm-glance__label">4 · Liste</span>
                     <span class="tm-glance__value" data-fr-glance-value>Offen</span>
                 </button>
                 <button type="button" role="tab" class="tm-glance__card is-warn" data-fr-setup-step="5" data-fr-glance="flow" aria-controls="frSetupStep5">
@@ -80,7 +80,7 @@
 
             <div id="frSetupStep2" class="tm-wizard__pane" role="tabpanel" hidden>
                 <h3 class="tm-wizard__pane-title">Konten &amp; Genehmiger</h3>
-                <p class="tm-wizard__pane-lead">Technik-Konto, <strong>Direktion als Power-Automate-Genehmiger</strong> (eine Person) und Absender der Status-Mails. Listen-/Planer-Zugriff (Gruppen und Personen) folgt in Schritt 4.</p>
+                <p class="tm-wizard__pane-lead">Technik-Konto, <strong>Direktion als Power-Automate-Genehmiger</strong> (eine Person) und Absender der Status-Mails. Listen-/Planer-Zugriff (Gruppen und Personen) folgt in Schritt 3.</p>
                 <section class="tm-panel fr-setup-panel">
                     <div class="tm-field fr-flow-account-field">
                         <label for="frFlowServiceAccount">Technik-Konto für Power Automate</label>
@@ -96,7 +96,7 @@
                             <input type="email" id="frEmailDirektion" placeholder="direktion@schule.at" autocomplete="off">
                             <button type="button" class="btn btn-sm alt" id="frEmailDirektionPick"><i class="bi bi-person-bounding-box"></i>Suchen</button>
                         </div>
-                        <p class="muted" style="font-size:0.85em;margin-top:6px;">Diese Adresse kommt in den Flow als Genehmiger. Zusätzliche Personen mit Planer-Zugriff legst du in Schritt 4 fest.</p>
+                        <p class="muted" style="font-size:0.85em;margin-top:6px;">Diese Adresse kommt in den Flow als Genehmiger. Zusätzliche Personen mit Planer-Zugriff legst du in Schritt 3 fest.</p>
                     </div>
                     <div class="tm-field">
                         <label for="frEmailMailbox">Absender für Status-Mails</label>
@@ -120,34 +120,8 @@
             </div>
 
             <div id="frSetupStep3" class="tm-wizard__pane" role="tabpanel" hidden>
-                <h3 class="tm-wizard__pane-title">SharePoint-Liste</h3>
-                <p class="tm-wizard__pane-lead">Liste „Lehrer-Freistellungen“ mit Schema aus dem Planer.</p>
-                <section class="tm-panel fr-setup-panel">
-                    <div class="tm-field">
-                        <label for="frSiteUrl">SharePoint-Website</label>
-                        <input type="url" id="frSiteUrl" placeholder="https://…sharepoint.com/sites/…" autocomplete="off">
-                    </div>
-                    <div class="tm-field">
-                        <label for="frListName">Listenname</label>
-                        <input type="text" id="frListName" value="Lehrer-Freistellungen" maxlength="200">
-                    </div>
-                    <div class="tm-field">
-                        <label for="frListId">Listen-ID <span class="muted">(optional)</span></label>
-                        <input type="text" id="frListId" placeholder="nach Anlegen befüllt" autocomplete="off">
-                    </div>
-                </section>
-                <div class="tm-actions fr-setup-actions">
-                    <button type="button" class="btn btn-success" id="frBtnList"><i class="bi bi-list-ul"></i>Liste anlegen / prüfen</button>
-                </div>
-                <details class="tm-tech">
-                    <summary>Protokoll</summary>
-                    <div id="frLog" class="tm-log" style="margin-top:10px;" aria-live="polite"></div>
-                </details>
-            </div>
-
-            <div id="frSetupStep4" class="tm-wizard__pane" role="tabpanel" hidden>
                 <h3 class="tm-wizard__pane-title">Wer genehmigt &amp; wer darf einreichen?</h3>
-                <p class="tm-wizard__pane-lead">Wie bei Schulaktivitäten: Genehmigung/Direktion und Einreicher per Microsoft-365-Gruppe oder Einzelpersonen suchen. Approvals-E-Mail und optional Outlook-Kalender sind Flow-Extras.</p>
+                <p class="tm-wizard__pane-lead">Zuerst Rollen festlegen – dann legt Schritt 4 die Liste an und setzt die Rechte darauf. Genehmigung/Direktion und Einreicher per Microsoft&nbsp;365-Gruppe oder Einzelpersonen.</p>
                 <div class="it-setup-stack">
                     <section class="tm-panel fr-setup-panel">
                         <div class="tm-field" style="margin:0;">
@@ -226,18 +200,44 @@
                         </div>
                     </section>
                     <div class="tm-actions">
-                        <button type="button" class="btn btn-success" id="lfrBtnSavePerms"><i class="bi bi-shield-check"></i>Rollen speichern &amp; Listenrechte setzen</button>
-                        <button type="button" class="btn" id="frBtnPerms"><i class="bi bi-shield-lock"></i>Nur Listenrechte anwenden</button>
+                        <button type="button" class="btn btn-success" id="lfrBtnSavePerms"><i class="bi bi-shield-check"></i>Rollen speichern</button>
+                        <button type="button" class="btn" id="frBtnPerms"><i class="bi bi-shield-lock"></i>Listenrechte anwenden</button>
                     </div>
                     <p class="muted" style="font-size:0.85em;margin:0;line-height:1.45;">
-                        Speichern legt Gruppen/Personen im Browser ab und schreibt sie auf die SharePoint-Liste
-                        (inkl. Schulleitung/Genehmiger und Technik-Konto). Ohne diesen Schritt bleiben „Alle Anträge“ für die Direktion oft leer.
+                        Speichern legt Gruppen/Personen im Browser ab. Ohne vorhandene Liste wartet das Setzen der SharePoint-Rechte auf Schritt&nbsp;4
+                        („Liste anlegen“ schreibt die Rechte mit). Wenn die Liste schon existiert, kannst du hier „Listenrechte anwenden“.
                     </p>
                     <details class="tm-tech">
                         <summary>Protokoll Rechte</summary>
                         <div id="frPermsLog" class="tm-log" style="margin-top:10px;" aria-live="polite"></div>
                     </details>
                 </div>
+            </div>
+
+            <div id="frSetupStep4" class="tm-wizard__pane" role="tabpanel" hidden>
+                <h3 class="tm-wizard__pane-title">SharePoint-Liste</h3>
+                <p class="tm-wizard__pane-lead">Liste „Lehrer-Freistellungen“ anlegen und die Rollen aus Schritt&nbsp;3 darauf setzen.</p>
+                <section class="tm-panel fr-setup-panel">
+                    <div class="tm-field">
+                        <label for="frSiteUrl">SharePoint-Website</label>
+                        <input type="url" id="frSiteUrl" placeholder="https://…sharepoint.com/sites/…" autocomplete="off">
+                    </div>
+                    <div class="tm-field">
+                        <label for="frListName">Listenname</label>
+                        <input type="text" id="frListName" value="Lehrer-Freistellungen" maxlength="200">
+                    </div>
+                    <div class="tm-field">
+                        <label for="frListId">Listen-ID <span class="muted">(optional)</span></label>
+                        <input type="text" id="frListId" placeholder="nach Anlegen befüllt" autocomplete="off">
+                    </div>
+                </section>
+                <div class="tm-actions fr-setup-actions">
+                    <button type="button" class="btn btn-success" id="frBtnList"><i class="bi bi-list-ul"></i>Liste anlegen / prüfen</button>
+                </div>
+                <details class="tm-tech">
+                    <summary>Protokoll</summary>
+                    <div id="frLog" class="tm-log" style="margin-top:10px;" aria-live="polite"></div>
+                </details>
             </div>
 
             <div id="frSetupStep5" class="tm-wizard__pane" role="tabpanel" hidden>
@@ -274,7 +274,7 @@
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
     <script src="../src/shared/app-dialog.js" defer></script>
     <script src="../vendor/jszip/jszip.min.js"></script>
-    <script src="../src/tools/sharepoint/spo-graph-shared.js"></script>
+    <script src="../src/tools/sharepoint/spo-graph-shared.js?v=lfr-spo-4"></script>
     <script src="../src/shared/storage-register.js" defer></script>
     <script src="../src/shared/browser-backup.js" defer></script>
     <script type="module" src="../src/shared/graph-unified-groups.js"></script>
@@ -284,7 +284,7 @@
         document.addEventListener('DOMContentLoaded', () => initLfrSetupPermissions());
     </script>
     <script src="../src/tools/power-automate/pa-school-onboarding.js"></script>
-    <script src="../src/tools/power-automate/lehrer-freistellung-setup.js" defer></script>
+    <script src="../src/tools/power-automate/lehrer-freistellung-setup.js?v=lfr-spo-4" defer></script>
     <script src="../src/pages/lehrer-freistellung-setup.js"></script>
 </body>
 </html>

@@ -94,6 +94,11 @@ async function main() {
     });
   }
 
+  console.log('→ Release-Note-Screenshots aus Landing-IT-Shots spiegeln');
+  await run('node', ['scripts/sync-release-note-it-screens.mjs']).catch((e) => {
+    console.warn('IT-Release-Screens übersprungen:', e.message);
+  });
+
   console.log('→ Neuigkeiten für die Homepage kopieren');
   await run('node', ['scripts/sync-landing-release-notes.mjs']);
 

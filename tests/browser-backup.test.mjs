@@ -134,11 +134,10 @@ describe('browser-backup', () => {
         expect(payload.exportedAt).toBe(now.toISOString());
         expect(payload.schoolName).toBe('BRG Muster');
         expect(payload.domain).toBe('brg-muster.at');
-        expect(payload.keyCount).toBe(6);
+        expect(payload.keyCount).toBe(5);
         expect(payload.contentFingerprint).toMatch(/^[0-9a-f]+:\d+$/);
         expect(payload.includesNote).toMatch(/Power-Automate/);
         expect(Object.keys(payload.sessionStorage || {}).sort()).toEqual([
-            'ms365-gaeste-verwalten-active-tab-v1',
             'ms365-gast-zugaenge-snapshot-v1'
         ]);
         expect(apiWithSchool.backupFilename(now, storeWithSchool)).toBe(
@@ -225,12 +224,14 @@ describe('browser-backup', () => {
         expect(JSON.parse(target.getItem('ms365-schooltool-data-v2')).core.domain).toBe('schule.at');
         expect(target.getItem('ms365-dashboard-expert-open-v1')).toBe('1');
         expect(target.getItem('webuntis-teams-creator-state-v1')).toContain('"step":2');
-        expect(targetSession.getItem('ms365-gaeste-verwalten-active-tab-v1')).toBe('audit');
+        // UI-/Live-Sitzungskeys bleiben lokal (SESSION_SKIP) – Stammdaten kommen aus localStorage
+        expect(targetSession.getItem('ms365-gaeste-verwalten-active-tab-v1')).toBe('teams');
         expect(targetSession.getItem('ms365-gast-zugaenge-snapshot-v1')).toContain('"savedAt":"2026-08-17T13:00:00.000Z"');
         expect(targetSession.getItem('ms365-post-login-url')).toBe('/keep-login');
         expect(result.written).toContain('ms365-schooltool-data-v2');
         expect(result.removed).toContain('ms365-jahrgang-state-v1');
-        expect(result.sessionWritten).toContain('ms365-gaeste-verwalten-active-tab-v1');
+        expect(result.sessionWritten).toContain('ms365-gast-zugaenge-snapshot-v1');
+        expect(result.sessionWritten).not.toContain('ms365-gaeste-verwalten-active-tab-v1');
     });
 
     it('schreibt MSAL-Keys aus einer Datei nicht zurück', () => {
@@ -575,6 +576,27 @@ describe('browser-backup', () => {
         const result = await sandbox.ms365BrowserBackup.applyBackupAsync(payload, target);
         expect(result.warnings.join(' ')).toMatch(/idb kaputt|IndexedDB/);
         expect(target.getItem('ms365-schooltool-data-v2')).toContain('schule.at');
+    });
+
+    it('Persona-Cache in der Sitzung blockiert die Stammdaten-Wiederherstellung nicht', async () => {
+        const target = createMemoryStorage();
+        const targetSession = createMemoryStorage({
+            'ms365-dashboard-persona-cache-v2': JSON.stringify({ personas: { isIt: true }, at: 'live' })
+        });
+        const sandbox = loadBackup(target, targetSession);
+        const payload = sandbox.ms365BrowserBackup.buildBackup(store);
+        payload.sessionStorage = Object.assign({}, payload.sessionStorage || {}, {
+            'ms365-dashboard-persona-cache-v2': { personas: { isIt: false }, at: 'backup' },
+            'ms365-some-restorable-session-v1': 'from-backup'
+        });
+        const result = await sandbox.ms365BrowserBackup.applyBackupAsync(payload, target, {
+            sessionStorage: targetSession
+        });
+        expect(result.verification.ok).toBe(true);
+        expect(target.getItem('ms365-schooltool-data-v2')).toContain('schule.at');
+        // Persona bleibt live (Skip) – wird nicht aus dem Backup überschrieben
+        expect(targetSession.getItem('ms365-dashboard-persona-cache-v2')).toContain('"at":"live"');
+        expect(targetSession.getItem('ms365-some-restorable-session-v1')).toBe('from-backup');
     });
 });
 

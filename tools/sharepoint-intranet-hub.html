@@ -6,14 +6,14 @@
     <script src="../access-config.js"></script>
     <script src="../src/shared/pin-gate.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MS365-Schul-Tools – Intranet &amp; Hub-Website</title>
+    <title>MS365-Schul-Tools – Schul-Intranet</title>
     <link rel="stylesheet" href="../app.css?v=28">
     <link rel="stylesheet" href="../src/shared/design-tokens.css?v=2">
     <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=10">
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=8">
     <link rel="stylesheet" href="../src/shared/provisioning-wizard.css?v=1">
     <link rel="stylesheet" href="../src/shared/tool-modern.css">
-    <link rel="stylesheet" href="../src/tools/sharepoint/sharepoint-intranet-hub.css?v=1">
+    <link rel="stylesheet" href="../src/tools/sharepoint/sharepoint-intranet-hub.css?v=2">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 .page-card.tm-page,
@@ -48,10 +48,9 @@ html[data-ih-audience="missing"] .content { display: none; }
         <div class="header">
             <h1>MS365-Schul-Tools</h1>
             <div class="header-tool-indicator" aria-label="Aktuelles Werkzeug">
-                <span class="header-tool-indicator__label">Werkzeug:</span>
-                <span class="header-tool-indicator__name"><i class="bi bi-house-door"></i>SharePoint – Intranet &amp; Hub</span>
+                <span class="header-tool-indicator__label">Werkzeug</span>
+                <span class="header-tool-indicator__name"><i class="bi bi-house-door" aria-hidden="true"></i>Schul-Intranet</span>
             </div>
-            <p>Schul-Intranet anlegen und als Hub verbinden – Schritt für Schritt im Assistenten.</p>
             <p id="ihAudienceStatus">Die Intranet-Seite wird geöffnet …</p>
             <p class="header-help-row"><a href="../hilfe.html#tool-intranet" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
             <div class="toolbar">
@@ -62,7 +61,7 @@ html[data-ih-audience="missing"] .content { display: none; }
         <div class="content">
             <section class="ih-hero" aria-label="Überblick">
                 <h2 class="fb-greet">Schul-Intranet einrichten</h2>
-                <p class="fb-sub">Vier Schritte: Site anlegen → Hub registrieren → Listen prüfen → fertigstellen.</p>
+                <p class="fb-sub">Kommunikationssite anlegen, als Hub verbinden und Listen prüfen – in vier Schritten.</p>
             </section>
             <section id="ihToolSiteSuccess" class="ih-panel" hidden aria-live="polite" style="margin-top:12px;">
                 <div class="ih-panel__head">
@@ -171,8 +170,8 @@ html[data-ih-audience="missing"] .content { display: none; }
                                             <input type="checkbox" id="fPackLehrer" checked>
                                             <span class="tm-toggle__icon"><i class="bi bi-people"></i></span>
                                             <span>
-                                                <span class="tm-toggle__title">Lehrerliste</span>
-                                                <span class="tm-toggle__desc">Kürzel und E-Mail aus den Stammdaten.</span>
+                                                <span class="tm-toggle__title">Lehrerinnenliste</span>
+                                                <span class="tm-toggle__desc">Kürzel und E-Mail – Teil der Stammdaten-Listen.</span>
                                             </span>
                                         </label>
                                         <label class="tm-toggle" for="fPackTermine">
@@ -190,8 +189,8 @@ html[data-ih-audience="missing"] .content { display: none; }
                                             <input type="checkbox" id="fPackStammdaten">
                                             <span class="tm-toggle__icon"><i class="bi bi-database"></i></span>
                                             <span>
-                                                <span class="tm-toggle__title">Stammdaten-Listen</span>
-                                                <span class="tm-toggle__desc">Schülerinnen, Fächer, Fachgruppen, ARGEs.</span>
+                                                <span class="tm-toggle__title">Weitere Stammdaten-Listen</span>
+                                                <span class="tm-toggle__desc">Schülerinnen, Fächer, Fachgruppen, ARGEs, Klassen.</span>
                                             </span>
                                         </label>
                                         <label class="tm-toggle" for="fPackSchularbeiten">
@@ -302,24 +301,15 @@ html[data-ih-audience="missing"] .content { display: none; }
 
                     <div id="ihWizardStep3" class="tm-wizard__pane" role="tabpanel" hidden>
                         <h3 class="tm-wizard__pane-title">Listen &amp; Startpaket</h3>
-                        <p class="tm-wizard__pane-lead">Prüfen, ob Lehrerliste, Stammdaten und Termine auf der Site stehen – oder mit den Tools nachziehen.</p>
+                        <p class="tm-wizard__pane-lead">Prüfen, ob Stammdaten-Listen und Termine auf der Site stehen – oder mit den Tools nachziehen.</p>
 
                         <div class="ih-check-list" id="ihStarterSteps">
-                            <div class="ih-check">
-                                <input type="checkbox" id="ihCheckLehrer" data-ih-check="lehrer">
-                                <span class="ih-check__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-                                <label class="ih-check__body" for="ihCheckLehrer">
-                                    <span class="ih-check__title">Lehrerliste</span>
-                                    <span class="ih-check__text">Angelegt und geprüft</span>
-                                </label>
-                                <a class="ih-check__go" href="sharepoint-liste-lehrer.html"><i class="bi bi-box-arrow-up-right"></i>Öffnen</a>
-                            </div>
                             <div class="ih-check">
                                 <input type="checkbox" id="ihCheckStammdatenListen" data-ih-check="stammdaten-listen">
                                 <span class="ih-check__icon" aria-hidden="true"><i class="bi bi-database"></i></span>
                                 <label class="ih-check__body" for="ihCheckStammdatenListen">
                                     <span class="ih-check__title">Stammdaten-Listen</span>
-                                    <span class="ih-check__text">Schüler, Fächer, Klassen</span>
+                                    <span class="ih-check__text">Lehrkräfte, Schülerinnen, Fächer, Klassen</span>
                                 </label>
                                 <a class="ih-check__go" href="sharepoint-liste-stammdaten.html"><i class="bi bi-box-arrow-up-right"></i>Öffnen</a>
                             </div>

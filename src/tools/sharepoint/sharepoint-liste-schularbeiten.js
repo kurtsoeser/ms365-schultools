@@ -97,25 +97,43 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
     return added;
 }
 
-async function ensureList(token, siteId, title, columnDefs, write, description) {
+async function ensureList(token, siteId, title, columnDefs, write, description, siteWebUrl) {
     let list = await findListByTitle(token, siteId, title);
     if (!list || !list.id) {
         write('Erstelle Liste „' + title + '" …');
-        const body = {
-            displayName: title,
-            list: { template: 'genericList' }
-        };
-        if (description) body.description = String(description);
-        const created = await G().graphJson(
-            'POST',
-            G().graphPathSite(siteId) + '/lists',
-            token,
-            body,
-            'v1.0'
-        );
-        const listId = created && created.id ? String(created.id) : '';
+        const g = G();
+        const desc = description ? String(description) : '';
+        let listId = '';
+        let webUrl = '';
+        if (typeof g.createGenericListPreferGraph === 'function') {
+            const created = await g.createGenericListPreferGraph(
+                siteId,
+                siteWebUrl || '',
+                token,
+                title,
+                desc,
+                write
+            );
+            listId = created && created.id ? String(created.id) : '';
+            webUrl = created && created.webUrl ? String(created.webUrl) : '';
+        } else {
+            const body = {
+                displayName: title,
+                list: { template: 'genericList' }
+            };
+            if (desc) body.description = desc;
+            const created = await g.graphJson(
+                'POST',
+                g.graphPathSite(siteId) + '/lists',
+                token,
+                body,
+                'v1.0'
+            );
+            listId = created && created.id ? String(created.id) : '';
+            webUrl = created && created.webUrl ? String(created.webUrl) : '';
+        }
         if (!listId) throw new Error('Listen-ID fehlt für „' + title + '“.');
-        list = { id: listId, displayName: title, webUrl: created.webUrl || '' };
+        list = { id: listId, displayName: title, webUrl: webUrl };
         write('Liste angelegt: ' + (list.webUrl || listId));
     } else {
         write('Liste „' + title + '" bereits vorhanden.');
@@ -185,7 +203,8 @@ async function createSchularbeitenLists(webUrl, logFn, opts) {
         LIST_TITLES.regelwerk,
         REGELWERK_COLUMNS,
         write,
-        LIST_DESCRIPTIONS.regelwerk
+        LIST_DESCRIPTIONS.regelwerk,
+        url
     );
     await seedRegelwerkIfEmpty(token, siteId, regelwerk.id, write);
 
@@ -195,7 +214,8 @@ async function createSchularbeitenLists(webUrl, logFn, opts) {
         LIST_TITLES.terminfenster,
         TERMINFENSTER_COLUMNS,
         write,
-        LIST_DESCRIPTIONS.terminfenster
+        LIST_DESCRIPTIONS.terminfenster,
+        url
     );
 
     const schularbeiten = await ensureList(
@@ -204,7 +224,8 @@ async function createSchularbeitenLists(webUrl, logFn, opts) {
         LIST_TITLES.schularbeiten,
         SCHULARBEITEN_COLUMNS,
         write,
-        LIST_DESCRIPTIONS.schularbeiten
+        LIST_DESCRIPTIONS.schularbeiten,
+        url
     );
 
     const fachMeta = await ensureList(
@@ -213,7 +234,8 @@ async function createSchularbeitenLists(webUrl, logFn, opts) {
         LIST_TITLES.fachMeta,
         FACHMETA_COLUMNS,
         write,
-        LIST_DESCRIPTIONS.fachMeta
+        LIST_DESCRIPTIONS.fachMeta,
+        url
     );
 
     if (!o.skipPerms) {

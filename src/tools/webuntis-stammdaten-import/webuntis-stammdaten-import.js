@@ -147,7 +147,40 @@ function createImportParseProgress() {
 function getEmailOptsFromSettings() {
     const domain =
         typeof window.ms365SchoolDomainForEmail === 'function' ? window.ms365SchoolDomainForEmail() : '';
-    return { domain: domain, pattern: 'vorname.nachname', firstNameMode: 'first' };
+    function readRole(role) {
+        try {
+            const raw = localStorage.getItem('ms365-tenant-school-email-pattern-v1') || '';
+            if (!raw) return { pattern: 'vorname.nachname', firstNameMode: 'first' };
+            const obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object') {
+                if (obj.teachers || obj.students) {
+                    const slice = role === 'students' ? obj.students : obj.teachers;
+                    if (slice && typeof slice === 'object') {
+                        return {
+                            pattern: String(slice.patternId || slice.pattern || 'vorname.nachname'),
+                            firstNameMode: String(slice.firstNameMode || 'first') === 'all' ? 'all' : 'first'
+                        };
+                    }
+                }
+                return {
+                    pattern: String(obj.patternId || obj.pattern || 'vorname.nachname'),
+                    firstNameMode: String(obj.firstNameMode || 'first') === 'all' ? 'all' : 'first'
+                };
+            }
+        } catch {
+            /* ignore */
+        }
+        return { pattern: 'vorname.nachname', firstNameMode: 'first' };
+    }
+    const teachers = readRole('teachers');
+    const students = readRole('students');
+    return {
+        domain: domain,
+        teachers: teachers,
+        students: students,
+        pattern: teachers.pattern,
+        firstNameMode: teachers.firstNameMode
+    };
 }
 
 function getTeachersForClassEnrichment() {

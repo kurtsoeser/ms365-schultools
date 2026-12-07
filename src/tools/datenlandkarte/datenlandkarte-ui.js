@@ -85,14 +85,19 @@ export function renderDatenlandkarteApp(state, root) {
     const detail = sel ? renderBlockDetail(layout, sel, metrics) : renderOverview(layout, metrics, state);
     const spoBanner = renderSpoStatus(state);
     const hero = embedded
-        ? `<div class="dl-embed-toolbar">
-    <p class="muted dl-embed-toolbar__lead">Listen, Quellen und Verknüpfungen Ihrer Stammdaten – Klick auf einen Block springt zum passenden Register-Tab.</p>
-    <div class="dl-embed-toolbar__actions">
-    <button type="button" class="btn btn-success btn-sm" id="dlBtnReload"><i class="bi bi-arrow-clockwise"></i>Aktualisieren</button>
-    <button type="button" class="btn btn-sm" id="dlBtnFit"><i class="bi bi-aspect-ratio"></i>Zentrieren</button>
-    <button type="button" class="btn btn-ghost btn-sm" id="dlBtnClearSel"${sel ? '' : ' disabled'}>Auswahl aufheben</button>
-    <button type="button" class="btn btn-ghost btn-sm" id="dlBtnResetLayout"${layout.customized ? '' : ' disabled'} title="Gespeicherte Blockpositionen löschen"><i class="bi bi-layout-three-columns"></i>Standardlayout</button>
-    <a class="btn btn-ghost btn-sm" href="tools/datenlandkarte.html" title="Datenlandkarte im Vollbild"><i class="bi bi-box-arrow-up-right"></i>Vollbild</a>
+        ? `<header class="ts-work-panel__head ts-work-panel__head--compact dl-embed-head">
+    <div class="ts-work-panel__title-row">
+      <h2 class="fb-greet ts-work-panel__title">Datenlandkarte</h2>
+    </div>
+    <p class="fb-sub">Listen, Quellen und Verknüpfungen – Klick auf einen Block springt zum passenden Register-Tab.</p>
+  </header>
+  <div class="ts-work-toolbar ts-work-toolbar--rail dl-embed-toolbar">
+    <div class="ts-work-acts dl-embed-toolbar__actions" aria-label="Aktionen Datenlandkarte">
+      <button type="button" class="btn fb-btn ts-act-primary" id="dlBtnReload"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Aktualisieren</button>
+      <button type="button" class="btn fb-btn fb-btn--ghost" id="dlBtnFit"><i class="bi bi-aspect-ratio" aria-hidden="true"></i>Zentrieren</button>
+      <button type="button" class="btn fb-btn fb-btn--ghost" id="dlBtnClearSel"${sel ? '' : ' disabled'}>Auswahl aufheben</button>
+      <button type="button" class="btn fb-btn fb-btn--ghost" id="dlBtnResetLayout"${layout.customized ? '' : ' disabled'} title="Gespeicherte Blockpositionen löschen"><i class="bi bi-layout-three-columns" aria-hidden="true"></i>Standardlayout</button>
+      <a class="btn fb-btn fb-btn--ghost" href="tools/datenlandkarte.html" title="Datenlandkarte im Vollbild"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Vollbild</a>
     </div>
   </div>`
         : `<section class="tm-hero dl-hero">

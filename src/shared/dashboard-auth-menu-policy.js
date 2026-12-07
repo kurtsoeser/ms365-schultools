@@ -50,15 +50,27 @@ function livePersonasAllowShellSwitch() {
             typeof window.ms365DashboardAudience.getPersonas === 'function'
         ) {
             const fromDash = window.ms365DashboardAudience.getPersonas();
-            if (fromDash) return canUseItShellSwitch(fromDash);
+            if (fromDash) {
+                if (canUseItShellSwitch(fromDash)) return true;
+                // Unvollständige Dashboard-Persona soll den Cache nicht blockieren.
+            } else {
+                /* fall through */
+            }
         }
     } catch {
         /* ignore */
     }
     try {
         if (typeof window !== 'undefined' && window.__ms365DashboardPersonasLast) {
-            return canUseItShellSwitch(window.__ms365DashboardPersonasLast);
+            if (canUseItShellSwitch(window.__ms365DashboardPersonasLast)) return true;
         }
+    } catch {
+        /* ignore */
+    }
+    // Sichtbarer Umschalter = Policy hat IT schon bestätigt; Klick nicht stillschweigend verwerfen.
+    try {
+        const switcher = document.getElementById('ms365HeaderShellSwitch');
+        if (switcher && !switcher.hidden) return true;
     } catch {
         /* ignore */
     }
@@ -278,11 +290,28 @@ export function syncHeaderShellSwitch(personas, layoutMode) {
     }
     switcher.removeAttribute('aria-hidden');
 
-    const mode =
+    let mode =
         layoutMode ||
         (personas && personas.loggedIn
             ? resolveLayoutModeFromPersonas(personas)
             : 'preview-lehrer');
+    // Stammdaten/IT-Backend mit montierter Leiste: Chip auf IT, auch wenn der
+    // Speicher kurz noch „Portal“ sagt (sonst wirkt der Umschalter tot).
+    try {
+        const leaf = String(location.pathname || '')
+            .replace(/\\/g, '/')
+            .split('/')
+            .filter(Boolean)
+            .pop();
+        if (
+            /^(tenant|dashboard-werkzeug-zugriff)\.html$/i.test(leaf || '') &&
+            document.getElementById('itWorkspaceShell')
+        ) {
+            mode = 'full';
+        }
+    } catch {
+        /* ignore */
+    }
     const portalOn = mode === 'preview-lehrer' || mode === 'preview-schueler';
     const itOn = mode === 'full';
 

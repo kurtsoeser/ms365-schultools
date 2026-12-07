@@ -35,6 +35,14 @@ export function installTenantBindEventsFiles(ctx) {
             ctx.importSubjectsFromM365Groups();
         });
     }
+    if (ctx.btnSubjectsM365 && !ctx.btnSubjectsM365.dataset.tenantSubjectsM365Bound) {
+        ctx.btnSubjectsM365.dataset.tenantSubjectsM365Bound = '1';
+        ctx.btnSubjectsM365.addEventListener('click', () => {
+            if (typeof ctx.importSubjectsFromM365Groups === 'function') {
+                ctx.importSubjectsFromM365Groups();
+            }
+        });
+    }
     if (ctx.btnClassesImportM365) {
         ctx.btnClassesImportM365.addEventListener('click', () => {
             ctx.closeListImportDrop(ctx.fileClasses);
@@ -162,15 +170,19 @@ export function installTenantBindEventsFiles(ctx) {
     }
     if (ctx.btnArgesTpl) {
         ctx.btnArgesTpl.addEventListener('click', () => {
-            const ok = ctx.downloadXlsxTemplate(
-                'ARGE-Liste-Vorlage.xlsx',
-                [
-                    ['Kürzel', 'Name', 'Fächer'],
-                    ['SPRACHEN', 'Sprachen', 'D,E,FS2'],
-                    ['NAWI', 'Naturwissenschaften', 'BIO,CH,PH']
-                ],
-                'ARGEs'
-            );
+            const api = window.ms365ArgeListImport;
+            const ok =
+                api && typeof api.downloadTemplate === 'function'
+                    ? api.downloadTemplate()
+                    : ctx.downloadXlsxTemplate(
+                          'ARGE-Liste-Vorlage.xlsx',
+                          [
+                              ['Kürzel', 'Name', 'Fächer', 'Leitung', 'E-Mail'],
+                              ['SPRACHEN', 'Sprachen', 'D,E,FS2', '', ''],
+                              ['NAWI', 'Naturwissenschaften', 'BIO,CH,PH', '', '']
+                          ],
+                          'ARGEs'
+                      );
             if (!ok) ctx.setSummary('Vorlage: Excel-Bibliothek nicht geladen – Seite neu laden.', 'warn');
         });
     }

@@ -156,7 +156,25 @@ export function installTenantAdminPanel(ctx) {
 
                 const tdName = document.createElement('td');
                 tdName.textContent = row.name || '';
-                tdName.title = 'Doppelklick zum Bearbeiten';
+                tdName.title = 'Klick: Person in Microsoft 365 · Doppelklick: Bearbeiten';
+                if (
+                    typeof ctx.openStammdatenPersonDrawer === 'function' &&
+                    row.email &&
+                    String(row.email).includes('@')
+                ) {
+                    tdName.style.cursor = 'pointer';
+                    tdName.addEventListener('click', function (ev) {
+                        if (ev.detail > 1) return;
+                        const all = ctx.getAdminFromTextarea();
+                        void ctx.openStammdatenPersonDrawer(all[idx] || row, {
+                            role: row.role || 'Verwaltung',
+                            sourceLabel:
+                                'Stammdaten › Verwaltung › ' +
+                                (row.role ? row.role + ' › ' : '') +
+                                (row.name || row.email)
+                        });
+                    });
+                }
                 tdName.addEventListener('dblclick', () => {
                     ctx.startCellEdit(tdName, row.name, (next, meta) => {
                         const all = ctx.getAdminFromTextarea();
@@ -186,6 +204,27 @@ export function installTenantAdminPanel(ctx) {
 
                 const tdAction = document.createElement('td');
                 tdAction.className = 'action-cell';
+                if (
+                    row.email &&
+                    String(row.email).includes('@') &&
+                    typeof ctx.createPersonOpenButton === 'function' &&
+                    typeof ctx.openStammdatenPersonDrawer === 'function'
+                ) {
+                    const btnOpen = ctx.createPersonOpenButton({
+                        title: 'Person in Microsoft 365 verwalten'
+                    });
+                    btnOpen.addEventListener('click', function () {
+                        const all = ctx.getAdminFromTextarea();
+                        void ctx.openStammdatenPersonDrawer(all[idx] || row, {
+                            role: row.role || 'Verwaltung',
+                            sourceLabel:
+                                'Stammdaten › Verwaltung › ' +
+                                (row.role ? row.role + ' › ' : '') +
+                                (row.name || row.email)
+                        });
+                    });
+                    tdAction.appendChild(btnOpen);
+                }
                 const btnDel = document.createElement('button');
                 btnDel.type = 'button';
                 btnDel.className = 'mini-btn';

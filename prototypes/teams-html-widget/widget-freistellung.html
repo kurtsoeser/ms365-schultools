@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offene Freistellungen</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      #widget-root {
+        display: flow-root;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: #1b1b1b;
+        background: #faf9f8;
+        padding: 12px 14px 14px;
+        box-sizing: border-box;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .sub {
+        margin: 0 0 12px;
+        font-size: 12px;
+        color: #605e5c;
+      }
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      select,
+      button {
+        font: inherit;
+        font-size: 12px;
+      }
+      select {
+        border: 1px solid #c8c6c4;
+        border-radius: 4px;
+        padding: 4px 8px;
+        background: #fff;
+      }
+      button {
+        border: 1px solid #8a8886;
+        border-radius: 4px;
+        padding: 4px 10px;
+        background: #fff;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #0f6cbd;
+        border-color: #0f6cbd;
+        color: #fff;
+      }
+      button.danger {
+        color: #a4262c;
+        border-color: #a4262c;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .list {
+        display: grid;
+        gap: 8px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #edebe9;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .card header {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .name {
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .meta {
+        font-size: 11px;
+        color: #605e5c;
+        margin-top: 4px;
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .badge {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #8a3707;
+        background: #fff4ce;
+        border-radius: 3px;
+        padding: 2px 6px;
+      }
+      .empty,
+      .status {
+        font-size: 12px;
+        color: #605e5c;
+      }
+      .status.ok {
+        color: #0b6a0b;
+      }
+      .status.err {
+        color: #a4262c;
+      }
+      .log {
+        margin-top: 10px;
+        font-size: 11px;
+        color: #605e5c;
+        border-top: 1px solid #edebe9;
+        padding-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="widget-root">
+      <h1>Offene Freistellungen</h1>
+      <p class="sub">
+        Demo-Widget · Daten kämen live aus SharePoint über Agent-Tools
+      </p>
+      <div class="toolbar">
+        <label>
+          Klasse
+          <select id="filter-klasse" aria-label="Klasse filtern">
+            <option value="">Alle</option>
+          </select>
+        </label>
+        <button type="button" id="btn-refresh">Aktualisieren</button>
+      </div>
+      <div id="list" class="list" aria-live="polite"></div>
+      <p id="status" class="status" hidden></p>
+      <div id="log" class="log" hidden></div>
+    </div>
+
+    <script>
+      /**
+       * In Teams: Bridge vom MCP Apps / Teams HTML-Widget-Host.
+       * Lokal: Fake-Bridge, die dieselben callTool-Antworten simuliert.
+       */
+      const DEMO_ITEMS = [
+        {
+          id: 101,
+          schueler: "Anna Berger",
+          klasse: "3A",
+          beginn: "2026-12-05",
+          ende: "2026-12-05",
+          kategorie: "Ärztlicher Termin",
+          status: "Ausstehend"
+        },
+        {
+          id: 102,
+          schueler: "Jonas Huber",
+          klasse: "5B",
+          beginn: "2026-12-08",
+          ende: "2026-12-09",
+          kategorie: "Bewerbung / Schnuppertag",
+          status: "Ausstehend"
+        },
+        {
+          id: 103,
+          schueler: "Lea Moser",
+          klasse: "3A",
+          beginn: "2026-12-10",
+          ende: "2026-12-10",
+          kategorie: "Familiäre Angelegenheit",
+          status: "Ausstehend"
+        }
+      ];
+
+      const store = {
+        items: DEMO_ITEMS.map((item) => Object.assign({}, item))
+      };
+
+      function formatRange(beginn, ende) {
+        if (beginn === ende) return beginn;
+        return beginn + " – " + ende;
+      }
+
+      async function callTool(name, args) {
+        if (window.parent !== window && window.__teamsWidgetBridge?.callTool) {
+          return window.__teamsWidgetBridge.callTool(name, args);
+        }
+        // Lokale Simulation der Agent-Tools (kurze Pause optional)
+        await Promise.resolve();
+        if (name === "listOpenFreistellungen") {
+          const klasse = args?.klasse || "";
+          const items = store.items.filter(
+            (i) =>
+              i.status === "Ausstehend" &&
+              (!klasse || i.klasse === klasse)
+          );
+          return { structuredContent: { items } };
+        }
+        if (name === "setFreistellungStatus") {
+          const item = store.items.find((i) => i.id === args.id);
+          if (!item) {
+            return { isError: true, content: [{ type: "text", text: "Nicht gefunden" }] };
+          }
+          item.status = args.status;
+          return {
+            structuredContent: {
+              id: item.id,
+              status: item.status,
+              message:
+                args.status === "Genehmigt"
+                  ? "In SharePoint auf Genehmigt gesetzt (Demo)."
+                  : "In SharePoint auf Abgelehnt gesetzt (Demo)."
+            }
+          };
+        }
+        return { isError: true, content: [{ type: "text", text: "Unbekanntes Tool" }] };
+      }
+
+      function reportHeight() {
+        const root = document.getElementById("widget-root");
+        const height = Math.ceil(root.getBoundingClientRect().height);
+        window.parent?.postMessage?.(
+          { type: "html-widget/size", height },
+          "*"
+        );
+      }
+
+      function setStatus(text, kind) {
+        const el = document.getElementById("status");
+        el.hidden = !text;
+        el.textContent = text || "";
+        el.className = "status" + (kind ? " " + kind : "");
+      }
+
+      function appendLog(line) {
+        const el = document.getElementById("log");
+        el.hidden = false;
+        const stamp = new Date().toLocaleTimeString("de-AT", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        el.textContent =
+          (el.textContent ? el.textContent + "\n" : "") +
+          stamp +
+          " · callTool → " +
+          line;
+      }
+
+      function fillKlasseOptions(items) {
+        const sel = document.getElementById("filter-klasse");
+        const current = sel.value;
+        const klassen = [...new Set(items.map((i) => i.klasse))].sort();
+        sel.innerHTML =
+          '<option value="">Alle</option>' +
+          klassen.map((k) => `<option value="${k}">${k}</option>`).join("");
+        sel.value = current;
+      }
+
+      function render(items) {
+        const list = document.getElementById("list");
+        if (!items.length) {
+          list.innerHTML =
+            '<p class="empty">Keine offenen Anträge für diesen Filter.</p>';
+          reportHeight();
+          return;
+        }
+        list.innerHTML = items
+          .map(
+            (item) => `
+          <article class="card" data-id="${item.id}">
+            <header>
+              <span class="name">${item.schueler} · ${item.klasse}</span>
+              <span class="badge">${item.status}</span>
+            </header>
+            <p class="meta">${formatRange(item.beginn, item.ende)} · ${item.kategorie}</p>
+            <div class="actions">
+              <button type="button" class="primary" data-action="approve">Genehmigen</button>
+              <button type="button" class="danger" data-action="reject">Ablehnen</button>
+            </div>
+          </article>`
+          )
+          .join("");
+        reportHeight();
+      }
+
+      async function refresh() {
+        setStatus("Lade über Agent-Tool listOpenFreistellungen …");
+        const klasse = document.getElementById("filter-klasse").value;
+        appendLog(`listOpenFreistellungen(${JSON.stringify({ klasse })})`);
+        const result = await callTool("listOpenFreistellungen", { klasse });
+        if (result.isError) {
+          setStatus("Fehler beim Laden", "err");
+          return;
+        }
+        const items = result.structuredContent.items || [];
+        fillKlasseOptions(store.items.filter((i) => i.status === "Ausstehend"));
+        render(items);
+        setStatus(
+          items.length
+            ? `${items.length} offen (Demo-Daten, so wie aus SharePoint)`
+            : "Keine Treffer",
+          "ok"
+        );
+        reportHeight();
+      }
+
+      async function setStatusFor(id, status) {
+        setStatus(`${status} …`);
+        appendLog(
+          `setFreistellungStatus(${JSON.stringify({ id, status })})`
+        );
+        const result = await callTool("setFreistellungStatus", { id, status });
+        if (result.isError) {
+          setStatus("Aktion fehlgeschlagen", "err");
+          return;
+        }
+        setStatus(result.structuredContent.message, "ok");
+        await refresh();
+      }
+
+      document.getElementById("list").addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-action]");
+        if (!btn) return;
+        const card = btn.closest("[data-id]");
+        const id = Number(card.dataset.id);
+        if (btn.dataset.action === "approve") setStatusFor(id, "Genehmigt");
+        if (btn.dataset.action === "reject") setStatusFor(id, "Abgelehnt");
+      });
+
+      document
+        .getElementById("filter-klasse")
+        .addEventListener("change", () => refresh());
+      document
+        .getElementById("btn-refresh")
+        .addEventListener("click", () => refresh());
+
+      window.addEventListener("message", (ev) => {
+        if (ev.data?.type === "html-widget/host-ready") reportHeight();
+      });
+
+      refresh();
+    </script>
+  </body>
+</html>

@@ -2,6 +2,14 @@
 
 Stand: Produktnotiz für spätere Ausbaustufen.
 
+**Werkzeug:** Nur noch `tools/sharepoint-liste-stammdaten.html` (inkl. Lehrerinnenliste). Die frühere Einzelseite `sharepoint-liste-lehrer.html` leitet dorthin um; Sync-Engine bleibt in `sharepoint-liste-lehrer.js`.
+
+**Lehrerinnen-Parität:** Personenfeld (Schritt 2), verwaiste Zeilen, „Lehrerinnenliste zuerst leeren“ und Schnellaktion „Lehrerinnenliste leeren & neu“ (Schritt 6) liegen im Stammdaten-Wizard; `clearListFirst` geht an `ms365SpoLehrerListe.createList`.
+
+**Wizard (6 Schritte):** 1 Website · 2 Listen · 3 Vorschau (`sharepoint-liste-stammdaten-preview.js`) · 4 Modus · 5 Rechte · 6 Start.
+
+**Design:** `it-setup-shell.css` + `it-setup-glance--cols-6`; Rechte-Matrix mit sticky Gruppe/Header und ruhigen Icon-Buttons (kein Extra-„Lehrerliste“-Werkzeug).
+
 ## Was im Schulregister (Stammdaten) liegt
 
 - **SharePoint-Website** für Intranet-Listen (`intranetSiteUrl`)
@@ -13,10 +21,25 @@ Stand: Produktnotiz für spätere Ausbaustufen.
 - Block **„Abgleich & Berechtigungen“** (Immer neue Listen, Verwaiste Zeilen, Berechtigungen überspringen, Entra-Gruppen-Picker)
 - Diese Optionen bleiben im Werkzeug `tools/sharepoint-liste-stammdaten.html` bzw. werden später an einer zentralen Stelle (IT/Setup) gebündelt – nicht im Schulregister-Tab (der Tab „Intranet-Listen“ wurde entfernt).
 
+## Listen-Inventar (Schritt 2) – Stand vollständig
+
+| Liste | Zweck | Wer liest typisch |
+|-------|--------|-------------------|
+| Schülerinnen | Klasse, Name, E-Mail, externe ID | Lehrkräfte (Beitragen), **keine** Schüler-Gruppe |
+| Fächer | Kürzel / Bezeichnung | Lehrkräfte + Schüler lesen |
+| Fachgruppen | Teams / Navigation | Lehrkräfte + Schüler lesen |
+| ARGEs | Arbeitsgemeinschaften | Lehrkräfte Beitragen |
+| Klassen | Kürzel, KV, M365-Klassengruppe, Personenfelder | Lehrkräfte Beitragen, Schüler lesen |
+| Lehrerinnen | Betriebs-Wahrheit für Planer | Lehrkräfte + Schüler lesen |
+| Lehrer je Klasse | Klasse × Lehrkraft × Fach (Lookups) | Lehrkräfte Beitragen |
+
+Keine weiteren Stammdaten-Listen nötig für den aktuellen Schultool-Satz. **Fachlisten der Apps** (Freistellung, sRDP, Schularbeiten, Technik …) gehören auf die jeweiligen Tool-Sites (`school-tool-sites.js`) – nicht in diesen Wizard.
+
 ## Abgleich & Berechtigungen – Wirkung heute
 
 - **Abgleich** (Sync-Modus, verwaiste Zeilen): wird von der Intranet-Einbettung und den Schnell-Sync-Buttons im Register genutzt (`stammdaten-intranet-listen-ui.js`, `sharepoint-liste-stammdaten.js`).
 - **Berechtigungen**: Entra-Gruppen → SharePoint-Listenrollen nach Profil (`stammdaten-liste-permissions.js`, analog Schularbeiten-Planer). Konfiguration aktuell **localStorage** (`ms365-stammdaten-listen-perms-v1`), Gruppen-Picker in der UI.
+- **Grenzen:** Die Matrix in Schritt 5 betrifft **nur** die Intranet-Stammdaten-Listen. Planer-/Betriebslisten liegen auf der jeweiligen Tool-Site (`school-tool-sites` / Primär-Site) und haben **eigene** Rechte-Matrizen – kein „Übers-Kreuz“ (z. B. Schüler-Beitragen auf Stammdaten oder dieselben Site-weiten Gruppen für Tool-Arbeitslisten). Stammdaten-Inhalt kann auf der Tool-Site gespiegelt/hydratisiert werden; die Intranet-Listen bleiben die IT-Wahrheit für den Abgleich aus dem Register.
 
 ## Merkhilfe: Wer ist „Lehrkraft“ / „Schüler“ für Berechtigungen?
 

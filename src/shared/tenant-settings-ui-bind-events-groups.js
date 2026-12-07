@@ -89,7 +89,28 @@ export function installTenantBindEventsGroups(ctx) {
     if (ctx.btnOpenLehrerGroup && !ctx.btnOpenLehrerGroup.dataset.tenantOpenLehrerBound) {
         ctx.btnOpenLehrerGroup.dataset.tenantOpenLehrerBound = '1';
         ctx.btnOpenLehrerGroup.addEventListener('click', () => {
+            if (typeof ctx.openLehrerSammelM365Drawer === 'function') {
+                void ctx.openLehrerSammelM365Drawer();
+                return;
+            }
             ctx.openLehrerSammelGroupInEntra();
+        });
+    }
+    if (ctx.lehrerGroupMatchCell && !ctx.lehrerGroupMatchCell.dataset.tenantOpenLehrerPillBound) {
+        ctx.lehrerGroupMatchCell.dataset.tenantOpenLehrerPillBound = '1';
+        const openLehrer = function () {
+            if (typeof ctx.openLehrerSammelM365Drawer === 'function') {
+                void ctx.openLehrerSammelM365Drawer();
+            } else if (ctx.btnOpenLehrerGroup) {
+                ctx.btnOpenLehrerGroup.click();
+            }
+        };
+        ctx.lehrerGroupMatchCell.addEventListener('click', openLehrer);
+        ctx.lehrerGroupMatchCell.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                openLehrer();
+            }
         });
     }
 
@@ -179,8 +200,60 @@ export function installTenantBindEventsGroups(ctx) {
     if (ctx.btnOpenSchuelerGroup && !ctx.btnOpenSchuelerGroup.dataset.tenantOpenSchuelerBound) {
         ctx.btnOpenSchuelerGroup.dataset.tenantOpenSchuelerBound = '1';
         ctx.btnOpenSchuelerGroup.addEventListener('click', () => {
+            if (typeof ctx.openSchuelerSammelM365Drawer === 'function') {
+                void ctx.openSchuelerSammelM365Drawer();
+                return;
+            }
             ctx.openSchuelerSammelGroupInEntra();
         });
+    }
+    if (ctx.schuelerGroupMatchCell && !ctx.schuelerGroupMatchCell.dataset.tenantOpenSchuelerPillBound) {
+        ctx.schuelerGroupMatchCell.dataset.tenantOpenSchuelerPillBound = '1';
+        const openSchueler = function () {
+            if (typeof ctx.openSchuelerSammelM365Drawer === 'function') {
+                void ctx.openSchuelerSammelM365Drawer();
+            } else if (ctx.btnOpenSchuelerGroup) {
+                ctx.btnOpenSchuelerGroup.click();
+            }
+        };
+        ctx.schuelerGroupMatchCell.addEventListener('click', openSchueler);
+        ctx.schuelerGroupMatchCell.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                openSchueler();
+            }
+        });
+    }
+
+    if (ctx.btnOpenKvGroup && !ctx.btnOpenKvGroup.dataset.tenantOpenKvBound) {
+        ctx.btnOpenKvGroup.dataset.tenantOpenKvBound = '1';
+        ctx.btnOpenKvGroup.addEventListener('click', () => {
+            if (typeof ctx.openKvSammelM365Drawer === 'function') {
+                void ctx.openKvSammelM365Drawer();
+                return;
+            }
+            ctx.setSummary('Klassenvorstände-Sammelgruppe: Drawer nicht verfügbar.', 'warn');
+        });
+    }
+    if (ctx.kvGroupMatchCell && !ctx.kvGroupMatchCell.dataset.tenantOpenKvPillBound) {
+        ctx.kvGroupMatchCell.dataset.tenantOpenKvPillBound = '1';
+        const openKv = function () {
+            if (typeof ctx.openKvSammelM365Drawer === 'function') {
+                void ctx.openKvSammelM365Drawer();
+            } else if (ctx.btnOpenKvGroup) {
+                ctx.btnOpenKvGroup.click();
+            }
+        };
+        ctx.kvGroupMatchCell.addEventListener('click', openKv);
+        ctx.kvGroupMatchCell.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                openKv();
+            }
+        });
+    }
+    if (typeof ctx.updateKvSammelGroupMatchActions === 'function') {
+        ctx.updateKvSammelGroupMatchActions();
     }
 
     ctx.btnTeacherLifecycleApply = document.getElementById('tenantTeacherLifecycleApply');
@@ -385,6 +458,8 @@ export function installTenantBindEventsGroups(ctx) {
 
     window.addEventListener('ms365-browser-backup-applying', function () {
         ctx.listsHydrated = false;
+        ctx.listEditSincePaint = false;
+        if (typeof ctx.markRegisterClean === 'function') ctx.markRegisterClean();
         if (ctx.autoSaveTimer) {
             clearTimeout(ctx.autoSaveTimer);
             ctx.autoSaveTimer = null;
@@ -395,15 +470,57 @@ export function installTenantBindEventsGroups(ctx) {
         const d = ev && ev.detail;
         if (!d) return;
         if (d.reason === 'render' || d.reason === 'autosave') return;
-        if (d.source === 'browser-backup-import' || d.source === 'spo-auto-pull') {
+        if (
+            d.source === 'browser-backup-import' ||
+            d.source === 'spo-auto-pull' ||
+            d.source === 'spo-backup-import' ||
+            d.source === 'force-repaint'
+        ) {
             ctx.renderFromStorage();
         }
     });
+
+    window.ms365ForceStammdatenRepaint = function ms365ForceStammdatenRepaint() {
+        try {
+            ctx.renderFromStorage();
+            if (typeof ctx.refillListsFromStorageIfBlank === 'function') {
+                ctx.refillListsFromStorageIfBlank();
+            }
+            return typeof ctx.load === 'function' ? ctx.load() : null;
+        } catch (e) {
+            return { error: e && e.message ? String(e.message) : String(e) };
+        }
+    };
 
     ctx.renderFromStorage();
     ctx.refillListsFromStorageIfBlank();
     setTimeout(ctx.refillListsFromStorageIfBlank, 0);
     setTimeout(ctx.refillListsFromStorageIfBlank, 600);
+    // Nach Backup-Import kann der erste Paint leer sein, obwohl localStorage voll ist.
+    setTimeout(function () {
+        try {
+            if (typeof ctx.refillListsFromStorageIfBlank === 'function') {
+                ctx.refillListsFromStorageIfBlank();
+            }
+            const s = typeof ctx.load === 'function' ? ctx.load() : null;
+            const has =
+                s &&
+                ((s.teachers || []).length ||
+                    (s.students || []).length ||
+                    (s.classes || []).length ||
+                    (s.subjects || []).length ||
+                    String(s.schoolName || '').trim());
+            if (!has) return;
+            const blankTeachers =
+                typeof ctx.fieldBlankAndUntouched === 'function' &&
+                ctx.fieldBlankAndUntouched(ctx.taTeachers);
+            const nameEl = document.getElementById('schoolName');
+            const blankName = nameEl && !String(nameEl.value || '').trim();
+            if (blankTeachers || blankName) ctx.renderFromStorage();
+        } catch {
+            /* ignore */
+        }
+    }, 200);
     ctx.tenantMainTabs = document.getElementById('tenantMainTabs');
     if (ctx.tenantMainTabs && ctx.tenantMainTabs.dataset.ms365ListRefillBound !== '1') {
         ctx.tenantMainTabs.dataset.ms365ListRefillBound = '1';

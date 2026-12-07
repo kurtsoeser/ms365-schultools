@@ -9,6 +9,7 @@
     <title>MS365-Schul-Tools – WebUntis-Import</title>
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <link rel="stylesheet" href="../app.css?v=14">
+    <link rel="stylesheet" href="../src/shared/tool-modern.css">
     <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css">
     <link rel="stylesheet" href="../src/shared/webuntis-stammdaten-import.css?v=5">
 </head>
@@ -20,9 +21,10 @@
                 <span class="header-tool-indicator__label">Stammdaten</span>
                 <span class="header-tool-indicator__name"><i class="bi bi-box-arrow-in-down"></i>WebUntis-Import</span>
             </div>
-            <p>Empfohlener Weg: Exporte aus <strong>WebUntis</strong> hochladen, Bereiche prüfen und in die lokalen Stammdaten übernehmen. Schüler und Eltern werden über die Untis-ID verknüpft.</p>
-            <div class="toolbar">
+            <p>WebUntis-Exporte hochladen, prüfen und übernehmen. Schüler und Eltern werden über die Untis-ID verknüpft.</p>
+            <div class="toolbar tm-act-rail">
                 <a class="btn" href="../tenant.html" id="wuImportBackLink"><i class="bi bi-arrow-left"></i>Zurück zu Stammdaten</a>
+                <a class="btn" href="stammdaten-quelle-waehlen.html"><i class="bi bi-signpost-split"></i>Quelle wählen</a>
                 <a class="btn" href="../tenant.html#stammdaten"><i class="bi bi-globe2"></i>Domain prüfen</a>
                 <a class="btn" href="../tenant.html#schueler"><i class="bi bi-file-earmark-spreadsheet"></i>Sokrates / Vorlage</a>
             </div>
@@ -168,6 +170,7 @@
     <script src="../src/shared/tenant-settings-core.js" defer></script>
     <script type="module" src="../src/shared/tenant-settings-ui.js"></script>
     <script type="module" src="../src/tools/webuntis-stammdaten-import/webuntis-stammdaten-import.js"></script>
+    <script type="module" src="../src/shared/ms365-data-tables-boot.js"></script>
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
 </body>
 </html>

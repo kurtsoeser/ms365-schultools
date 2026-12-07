@@ -133,6 +133,9 @@ export function installTenantRenderStorageCore(ctx) {
         ctx.restoreStoredSchoolWideGroupMatchStatus();
         ctx.restoreLehrerSammelGroupMatchStatus();
         ctx.restoreSchuelerSammelGroupMatchStatus();
+        if (typeof ctx.restoreStoredKvGroupMatchStatus === 'function') {
+            ctx.restoreStoredKvGroupMatchStatus();
+        }
         ctx.renderSchoolYearSelectFromV2();
         ctx.renderStatusOverview();
         ctx.reloadTenantSchoolProfileForm();

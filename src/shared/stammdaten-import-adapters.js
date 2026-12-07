@@ -4,12 +4,18 @@
 import {
     registerStammdatenImportAdapter,
     ADAPTER_WEBUNTIS_HANDOFF,
-    ADAPTER_SIS_FILE
+    ADAPTER_SIS_FILE,
+    ADAPTER_BIP_PORTAL
 } from './stammdaten-import-pipeline.js';
 import { emptyStammdatenImportBundle, bundleFromWebuntisHandoff } from './stammdaten-import-bundle.js';
 import { mergeWebuntisImportWithExisting } from './webuntis-stammdaten-wizard-logic.js';
+import {
+    mapBipPayloadToImportBundle,
+    bipBundleToHandoffPayload
+} from './bip-stammdaten-map.js';
 
 export const ADAPTER_EDTECH_GENERIC = 'edtech-generic';
+export { ADAPTER_BIP_PORTAL };
 
 function emptyMerge(existingLines) {
     const ex = existingLines || {};
@@ -92,7 +98,7 @@ export function registerSisFileAdapter() {
 
 /**
  * EdTech-Stub: Interface für zukünftige Schul-Softwares (Sokrates, IServ, …).
- * Erwartet später: Spalten-Mapping → StammdatenImportBundle.
+ * BIP-Portal hat eigenen Adapter; dieser Stub bleibt für generische Datei-Erkennung.
  */
 export function registerEdtechGenericAdapter() {
     registerStammdatenImportAdapter({
@@ -114,8 +120,29 @@ export function registerEdtechGenericAdapter() {
             const out = emptyMerge(existingLines);
             out.stats = { stub: true };
             out.message =
-                'EdTech-Adapter ist vorbereitet, aber noch ohne Produkt-Mapping. Bitte WebUntis oder SIS/CSV nutzen.';
+                'EdTech-Adapter ist vorbereitet, aber noch ohne Produkt-Mapping. Bitte WebUntis, Bildungsportal-Demo oder SIS/CSV nutzen.';
             return out;
+        }
+    });
+}
+
+/**
+ * Bildungsportal readorgdata + readuserdata_v3 → Bundle / Merge wie WebUntis-Lines.
+ */
+export function registerBipPortalAdapter() {
+    registerStammdatenImportAdapter({
+        id: ADAPTER_BIP_PORTAL,
+        label: 'Bildungsportal (BIP)',
+        toBundle: function (input) {
+            return mapBipPayloadToImportBundle(input && typeof input === 'object' ? input : {});
+        },
+        merge: function (existingLines, input, deps) {
+            const payload = input && typeof input === 'object' ? input : {};
+            const handoff =
+                payload.teachersLines || payload.studentsLines || payload.classesLines
+                    ? payload
+                    : bipBundleToHandoffPayload(mapBipPayloadToImportBundle(payload));
+            return mergeWebuntisImportWithExisting(existingLines, handoff, deps);
         }
     });
 }
@@ -132,6 +159,7 @@ export function registerAllStammdatenImportAdapters() {
     });
     registerSisFileAdapter();
     registerEdtechGenericAdapter();
+    registerBipPortalAdapter();
 }
 
 registerAllStammdatenImportAdapters();
@@ -141,8 +169,10 @@ if (typeof window !== 'undefined') {
         ADAPTER_EDTECH_GENERIC,
         ADAPTER_SIS_FILE,
         ADAPTER_WEBUNTIS_HANDOFF,
+        ADAPTER_BIP_PORTAL,
         registerAllStammdatenImportAdapters,
         registerSisFileAdapter,
-        registerEdtechGenericAdapter
+        registerEdtechGenericAdapter,
+        registerBipPortalAdapter
     };
 }

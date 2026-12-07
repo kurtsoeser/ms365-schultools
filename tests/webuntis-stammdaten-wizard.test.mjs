@@ -49,6 +49,45 @@ describe('webuntis-stammdaten-wizard-logic', () => {
         deps = loadApis();
     });
 
+    it('nutzt getrennte Lehrer-/Schüler-E-Mail-Muster', () => {
+        const teacherCalls = [];
+        const studentCalls = [];
+        const wu = deps.webuntis;
+        const origT = wu.importTeachersFromWebuntis;
+        const origS = wu.importStudentsFromWebuntis;
+        wu.importTeachersFromWebuntis = function (inp) {
+            teacherCalls.push({ pattern: inp.pattern, firstNameMode: inp.firstNameMode });
+            return origT.call(this, inp);
+        };
+        wu.importStudentsFromWebuntis = function (inp) {
+            studentCalls.push({ pattern: inp.pattern, firstNameMode: inp.firstNameMode });
+            return origS.call(this, inp);
+        };
+        try {
+            buildWizardPreview(
+                {
+                    sheets: [
+                        { name: 'Teacher_2026.csv', aoa: loadJson('teacher-stammdaten-aoa.json') },
+                        { name: 'Student_aoa.json', aoa: loadJson('student-aoa.json') },
+                        { name: 'LegalGuardian.json', aoa: loadJson('guardian-aoa.json') }
+                    ],
+                    classImports: [],
+                    emailOpts: {
+                        domain: 'schule.at',
+                        teachers: { pattern: 'kuerzel', firstNameMode: 'first' },
+                        students: { pattern: 'nachname.v3', firstNameMode: 'all' }
+                    }
+                },
+                deps
+            );
+        } finally {
+            wu.importTeachersFromWebuntis = origT;
+            wu.importStudentsFromWebuntis = origS;
+        }
+        expect(teacherCalls[0]).toEqual({ pattern: 'kuerzel', firstNameMode: 'first' });
+        expect(studentCalls[0]).toEqual({ pattern: 'nachname.v3', firstNameMode: 'all' });
+    });
+
     it('baut Vorschau aus Teacher- und Student-Export', () => {
         const preview = buildWizardPreview(
             {

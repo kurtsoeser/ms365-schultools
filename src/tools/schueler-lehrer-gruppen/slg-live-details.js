@@ -499,8 +499,8 @@
         if (sub) {
             if (!has) {
                 sub.textContent = 'Noch nicht mit Microsoft 365 verknüpft';
-            } else if (liveGroup && liveGroup.displayName) {
-                sub.textContent = 'Microsoft 365-Gruppe';
+            } else if (liveGroup && typeof gug().groupArtLabel === 'function') {
+                sub.textContent = gug().groupArtLabel(liveGroup) || 'Microsoft 365-Gruppe';
             } else {
                 sub.textContent = 'Microsoft 365-Gruppe';
             }
@@ -860,6 +860,8 @@
         const silent = !!(opts && opts.silent);
         const gid = getGroupId();
         if (!gid) {
+            // In-flight Loads ungültig machen (sonst restored onAfterLoad die ID nach Unmatch)
+            loadGroupGen += 1;
             resetCaches();
             fillForm(null);
             setMatchedMode(false);

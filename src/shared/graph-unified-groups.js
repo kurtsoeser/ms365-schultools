@@ -671,6 +671,23 @@
             .trim();
     }
 
+    const GROUP_SEARCH_SELECT =
+        'id,displayName,mail,mailNickname,groupTypes,description,securityEnabled,mailEnabled';
+
+    function sortLinkableGroups(list) {
+        const rank = function (g) {
+            const kind = inferGroupKind(g);
+            if (kind === 'unified') return 0;
+            if (kind === 'mailSecurity') return 1;
+            if (kind === 'security') return 2;
+            if (kind === 'distribution') return 3;
+            return 9;
+        };
+        return (Array.isArray(list) ? list.slice() : []).sort(function (a, b) {
+            return rank(a) - rank(b);
+        });
+    }
+
     async function searchUnifiedGroups(token, queryRaw) {
         const q = normStr(queryRaw);
         if (!q) return [];
@@ -690,7 +707,7 @@
                 '/groups?$search=' +
                 encodeURIComponent('"' + aqs + '"') +
                 '&$select=' +
-                encodeURIComponent('id,displayName,mail,mailNickname,groupTypes,description') +
+                encodeURIComponent(GROUP_SEARCH_SELECT) +
                 '&$top=25';
             const data = await graphJson('GET', path, token, undefined, { ConsistencyLevel: 'eventual' });
             const list = (data && data.value) || [];
@@ -712,10 +729,59 @@
             '/groups?$filter=' +
             encodeURIComponent(filter) +
             '&$select=' +
-            encodeURIComponent('id,displayName,mail,mailNickname,groupTypes,description') +
+            encodeURIComponent(GROUP_SEARCH_SELECT) +
             '&$top=25';
         const data = await graphJson('GET', path, token, undefined);
         return data.value || [];
+    }
+
+    /**
+     * Suche für Klassen-/AG-Verknüpfung: Unified und E-Mail-Sicherheitsgruppen (kein Create).
+     * @returns {Promise<object[]>}
+     */
+    async function searchLinkableGroups(token, queryRaw) {
+        const q = normStr(queryRaw);
+        if (!q) return [];
+        try {
+            const phrase = escapeSearchPhrase(q);
+            const aqs =
+                '(displayName:' +
+                phrase +
+                ' OR mail:' +
+                phrase +
+                ' OR mailNickname:' +
+                phrase +
+                ' OR description:' +
+                phrase +
+                ')';
+            const path =
+                '/groups?$search=' +
+                encodeURIComponent('"' + aqs + '"') +
+                '&$select=' +
+                encodeURIComponent(GROUP_SEARCH_SELECT) +
+                '&$top=40';
+            const data = await graphJson('GET', path, token, undefined, { ConsistencyLevel: 'eventual' });
+            return sortLinkableGroups((data && data.value) || []);
+        } catch {
+            /* Fallback unten */
+        }
+        const esc = odataEscape(q);
+        const filter =
+            "startswith(displayName,'" +
+            esc +
+            "') or startswith(mailNickname,'" +
+            esc +
+            "') or startswith(mail,'" +
+            esc +
+            "')";
+        const path =
+            '/groups?$filter=' +
+            encodeURIComponent(filter) +
+            '&$select=' +
+            encodeURIComponent(GROUP_SEARCH_SELECT) +
+            '&$top=40';
+        const data = await graphJson('GET', path, token, undefined);
+        return sortLinkableGroups((data && data.value) || []);
     }
 
     async function fetchGroup(token, id) {
@@ -724,7 +790,7 @@
             encodeURIComponent(id) +
             '?$select=' +
             encodeURIComponent(
-                'id,displayName,mail,mailNickname,groupTypes,description,visibility,createdDateTime,expirationDateTime,renewedDateTime,resourceProvisioningOptions'
+                'id,displayName,mail,mailNickname,groupTypes,description,visibility,createdDateTime,expirationDateTime,renewedDateTime,resourceProvisioningOptions,securityEnabled,mailEnabled'
             );
         const g = await graphJson('GET', path, token, undefined);
         if (g && !g.expirationDateTime) {
@@ -1629,6 +1695,7 @@
         fetchTeamWebUrl,
         teamDeepLink,
         searchUnifiedGroups,
+        searchLinkableGroups,
         fetchGroup,
         createUnifiedGroup,
         createSecurityGroup,

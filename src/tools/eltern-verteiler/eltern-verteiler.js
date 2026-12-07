@@ -1485,12 +1485,37 @@ function bind() {
     }
 }
 
+function applyStudentEmailPatternFromSchool() {
+    const patternEl = getEl('evImportEmailPattern');
+    const givenEl = getEl('evImportEmailGivenNames');
+    if (!patternEl) return;
+    try {
+        const raw = localStorage.getItem('ms365-tenant-school-email-pattern-v1') || '';
+        if (!raw) return;
+        const obj = JSON.parse(raw);
+        if (!obj || typeof obj !== 'object') return;
+        const slice = obj.students || obj;
+        const patternId = String(slice.patternId || slice.pattern || '').trim();
+        if (!patternId || String(patternId).startsWith('build:')) return;
+        const opt = Array.from(patternEl.options || []).find(function (o) {
+            return o.value === patternId;
+        });
+        if (opt) patternEl.value = patternId;
+        if (givenEl && slice.firstNameMode != null) {
+            givenEl.value = String(slice.firstNameMode) === 'all' ? 'all' : 'first';
+        }
+    } catch {
+        /* ignore */
+    }
+}
+
 function init() {
     if (!api()) {
         toast('Stammdaten-Modul nicht geladen', 'err');
         return;
     }
     loadPatternsFromSetup();
+    applyStudentEmailPatternFromSchool();
     bind();
     renderAllPatternBuilders();
     refresh();

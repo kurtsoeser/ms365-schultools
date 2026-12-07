@@ -37,8 +37,6 @@ export const DASH_TASKS_SPLIT_NAV_WIDTH_DEFAULT = 256;
 /** Reihenfolge der Bereichs-Gruppen in der IT-Leiste (Stammdaten zuerst, wie die anderen aufklappbar). */
 const NAV_AREA_TASK_IDS = [
     'dashTaskImportVerknuepfen',
-    'dashTaskGruppen',
-    'dashTaskUnterricht',
     'dashTaskPersonen',
     'dashTaskSchuljahr',
     'dashTaskIntranet',
@@ -195,11 +193,11 @@ function wireDashTasksSplitNavResize(split) {
 
 const NAV_LABELS = {
     dashTaskImportVerknuepfen: 'Stammdaten',
-    dashTaskGruppen: 'MS365 Mitgliedschaft',
-    dashTaskUnterricht: 'Klassen & Unterricht',
+    dashTaskGruppen: 'Schuljahresstart',
+    dashTaskUnterricht: 'Schuljahresstart',
     dashTaskPersonen: 'Personen',
     dashTaskSchuljahr: 'Schuljahresstart',
-    dashTaskIntranet: 'Intranet',
+    dashTaskIntranet: 'Intranet und SharePoint',
     dashTaskSchulApps: 'Schul-Tools Setup',
     dashTaskOrdnung: 'Aufräumen'
 };
@@ -231,8 +229,8 @@ const PROGRESS_BY_TASK = {
 /** @type {Record<string, string>} */
 const TASK_HASH_BY_ID = {
     dashTaskImportVerknuepfen: 'import',
-    dashTaskGruppen: 'mitgliedschaften',
-    dashTaskUnterricht: 'klassen',
+    dashTaskGruppen: 'schuljahresstart',
+    dashTaskUnterricht: 'schuljahresstart',
     dashTaskPersonen: 'personen',
     dashTaskSchuljahr: 'schuljahresstart',
     dashTaskIntranet: 'intranet',
@@ -243,7 +241,7 @@ const TASK_HASH_BY_ID = {
 const NAV_ICONS = {
     dashTaskImportVerknuepfen: 'bi bi-database',
     dashTaskGruppen: 'bi bi-people',
-    dashTaskUnterricht: 'bi bi-mortarboard',
+    dashTaskUnterricht: 'bi bi-people',
     dashTaskPersonen: 'bi bi-person-badge',
     dashTaskSchuljahr: 'bi bi-calendar2-range',
     dashTaskIntranet: 'bi bi-house-door',
@@ -690,7 +688,11 @@ export function mountDashboardTasksSplit() {
 
     const allTasks = Array.from(grid.querySelectorAll('.dash-task'));
     const navTasks = allTasks.filter(function (t) {
-        return t.id;
+        if (!t.id) return false;
+        if (t.hidden || t.getAttribute('aria-hidden') === 'true') return false;
+        // Legacy: Klassen & Unterricht ist in „Gruppen und Teams“ aufgegangen
+        if (t.id === 'dashTaskUnterricht') return false;
+        return true;
     });
     navTasks.sort(function (a, b) {
         if (a.id === 'dashTaskImportVerknuepfen') return -1;
@@ -1136,7 +1138,7 @@ export function mountDashboardTasksSplit() {
 
     const defaultId =
         (navTasks.find(function (t) {
-            return t.id === 'dashTaskGruppen';
+            return t.id === 'dashTaskImportVerknuepfen';
         }) || navTasks[0]).id;
 
     function taskIdFromLocationHash() {

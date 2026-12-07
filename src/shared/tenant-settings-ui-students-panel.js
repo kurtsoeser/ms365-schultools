@@ -134,7 +134,13 @@ export function installTenantStudentsPanel(ctx) {
             }
 
             td.textContent = value || '';
-            td.title = 'Doppelklick zum Bearbeiten';
+            if (field === 'klasse' && value) {
+                td.innerHTML = '<code>' + ctx.escapeHtml(value) + '</code>';
+            }
+            td.title =
+                field === 'name'
+                    ? 'Klick: Person in Microsoft 365 · Doppelklick: Name bearbeiten'
+                    : 'Klicken zum Bearbeiten';
 
             if (field === 'email') {
                 const tr = td.parentElement;
@@ -387,30 +393,65 @@ export function installTenantStudentsPanel(ctx) {
                 tdClass.innerHTML = klasseShown
                     ? '<code>' + ctx.escapeHtml(klasseShown) + '</code>'
                     : '–';
-                tdClass.title = 'Doppelklick zum Bearbeiten';
-                tdClass.addEventListener('dblclick', () => {
-                    ctx.startCellEdit(tdClass, klasseShown, (next, meta) => {
-                        ctx.commitStudentCellEdit(idx, 'klasse', next, meta, tdClass);
+                if (typeof ctx.bindPersonEditableCell === 'function') {
+                    ctx.bindPersonEditableCell(
+                        tdClass,
+                        () => {
+                            const all = ctx.getStudentsFromTextarea();
+                            return all[idx] ? presentValue(all[idx].klasse) : '';
+                        },
+                        (next, meta) => ctx.commitStudentCellEdit(idx, 'klasse', next, meta, tdClass),
+                        { title: 'Klasse – Klicken zum Bearbeiten' }
+                    );
+                } else {
+                    tdClass.title = 'Klicken zum Bearbeiten';
+                    tdClass.addEventListener('click', () => {
+                        ctx.startCellEdit(tdClass, klasseShown, (next, meta) => {
+                            ctx.commitStudentCellEdit(idx, 'klasse', next, meta, tdClass);
+                        });
                     });
-                });
+                }
 
                 const tdName = document.createElement('td');
                 tdName.textContent = presentText(row.name);
-                tdName.title = 'Doppelklick zum Bearbeiten';
-                tdName.addEventListener('dblclick', () => {
-                    ctx.startCellEdit(tdName, presentValue(row.name), (next, meta) => {
+                tdName.classList.add('is-editable-cell', 'ts-person-name-cell');
+                tdName.title = 'Klick: Person in Microsoft 365 · Doppelklick: Name bearbeiten';
+                tdName.style.cursor = 'pointer';
+                if (typeof ctx.openStudentPersonDrawer === 'function') {
+                    tdName.addEventListener('click', function (ev) {
+                        if (ev.detail > 1) return;
+                        if (ev.target && ev.target.closest && ev.target.closest('input.cell-editor')) return;
+                        const all = ctx.getStudentsFromTextarea();
+                        void ctx.openStudentPersonDrawer(all[idx] || row);
+                    });
+                }
+                tdName.addEventListener('dblclick', (ev) => {
+                    ev.preventDefault();
+                    ctx.startCellEdit(tdName, presentValue((ctx.getStudentsFromTextarea()[idx] || row).name), (next, meta) => {
                         ctx.commitStudentCellEdit(idx, 'name', next, meta, tdName);
                     });
                 });
 
                 const tdEmail = document.createElement('td');
                 tdEmail.textContent = presentText(row.email);
-                tdEmail.title = 'Doppelklick zum Bearbeiten';
-                tdEmail.addEventListener('dblclick', () => {
-                    ctx.startCellEdit(tdEmail, presentValue(row.email), (next, meta) => {
-                        ctx.commitStudentCellEdit(idx, 'email', next, meta, tdEmail);
+                if (typeof ctx.bindPersonEditableCell === 'function') {
+                    ctx.bindPersonEditableCell(
+                        tdEmail,
+                        () => {
+                            const all = ctx.getStudentsFromTextarea();
+                            return all[idx] ? presentValue(all[idx].email) : '';
+                        },
+                        (next, meta) => ctx.commitStudentCellEdit(idx, 'email', next, meta, tdEmail),
+                        { title: 'E-Mail – Klicken zum Bearbeiten' }
+                    );
+                } else {
+                    tdEmail.title = 'Klicken zum Bearbeiten';
+                    tdEmail.addEventListener('click', () => {
+                        ctx.startCellEdit(tdEmail, presentValue(row.email), (next, meta) => {
+                            ctx.commitStudentCellEdit(idx, 'email', next, meta, tdEmail);
+                        });
                     });
-                });
+                }
 
                 const pairs = Array.isArray(row.parentPairs) ? row.parentPairs : [];
                 const tdParent1 = buildParentCell(pairs[0], 0);
@@ -426,6 +467,21 @@ export function installTenantStudentsPanel(ctx) {
                 tdAction.style.alignItems = 'center';
                 const emKey = ctx.normStr(row.email || '').toLowerCase();
                 const dir = emKey ? dirMatchMap[emKey] || null : null;
+                if (
+                    typeof ctx.createPersonOpenButton === 'function' &&
+                    typeof ctx.openStudentPersonDrawer === 'function' &&
+                    (row.name || (row.email && String(row.email).includes('@')))
+                ) {
+                    const btnOpen = ctx.createPersonOpenButton({
+                        title: 'Person in Microsoft 365 verwalten (Profil, Lizenzen, Gruppen)'
+                    });
+                    btnOpen.setAttribute('data-menu-label', 'In Microsoft 365');
+                    btnOpen.addEventListener('click', function () {
+                        const all = ctx.getStudentsFromTextarea();
+                        void ctx.openStudentPersonDrawer(all[idx] || row);
+                    });
+                    tdAction.appendChild(btnOpen);
+                }
                 if (row.email && row.name) {
                     const btnCheck = document.createElement('button');
                     btnCheck.type = 'button';
@@ -486,6 +542,13 @@ export function installTenantStudentsPanel(ctx) {
                 frag.appendChild(tr);
             });
             ctx.studentsTbody.replaceChildren(frag);
+            if (typeof ctx.renderElternPanel === 'function') {
+                try {
+                    ctx.renderElternPanel();
+                } catch {
+                    /* optional */
+                }
+            }
         }
 
         ctx.classesToLines = function classesToLines(rows) {

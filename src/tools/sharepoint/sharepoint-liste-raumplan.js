@@ -66,7 +66,7 @@ export async function createRaumplanList(webUrl, logFn) {
 
     const settings = loadSettings();
     const title = settings.listRaeume || LIST_TITLES.raeume;
-    const list = await ensureList(token, siteId, title, RAEUME_COLUMNS, write);
+    const list = await ensureList(token, siteId, title, RAEUME_COLUMNS, write, url);
     saveSettings({ siteUrl: url });
 
     return { siteId, list: { id: list.id, webUrl: list.webUrl || '' } };

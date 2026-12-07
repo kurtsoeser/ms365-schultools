@@ -56,10 +56,9 @@
 
 .gd-selection-bar {
     display: none;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     margin: 0 0 12px;
     padding: 10px 12px;
     border: 1px solid color-mix(in srgb, var(--brand1) 28%, var(--border));
@@ -69,20 +68,90 @@
 .gd-selection-bar.is-active {
     display: flex;
 }
+.gd-selection-bar__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+}
 .gd-selection-bar__count {
     font-size: 0.9rem;
     font-weight: 700;
     color: var(--heading);
     white-space: nowrap;
 }
+.gd-selection-bar__clear {
+    flex: 0 0 auto;
+}
 .gd-selection-bar__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
 }
-.gd-selection-bar__actions .btn {
+/* Einheitliche Toolbar-Höhe – unabhängig von globalem .btn-Padding */
+.gd-selection-bar__actions .btn,
+.gd-selection-bar__actions > .gd-overflow > summary,
+.gd-selection-bar__head .btn {
     margin: 0;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 2.1rem;
+    height: 2.1rem;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 650;
+    letter-spacing: 0;
+    line-height: 1.2;
+    transform: none;
+    box-shadow: none;
+}
+.gd-selection-bar__actions .btn .bi,
+.gd-selection-bar__actions > .gd-overflow > summary .bi,
+.gd-selection-bar__head .btn .bi {
+    margin-right: 0;
+    font-size: 1em;
+}
+.gd-selection-bar__actions .btn:hover,
+.gd-selection-bar__actions > .gd-overflow > summary:hover,
+.gd-selection-bar__head .btn:hover {
+    transform: none;
+}
+.gd-selection-bar__actions > .gd-overflow {
+    position: relative;
+}
+.gd-selection-bar__actions > .gd-overflow > summary {
+    list-style: none;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--heading);
+    user-select: none;
+}
+.gd-selection-bar__actions > .gd-overflow > summary::-webkit-details-marker {
+    display: none;
+}
+.gd-selection-bar__actions > .gd-overflow[open] > summary {
+    border-color: color-mix(in srgb, var(--brand1) 40%, var(--border));
+    background: color-mix(in srgb, var(--brand1) 8%, var(--card));
+}
+.gd-selection-bar__actions .btn.btn-ghost,
+.gd-selection-bar__head .btn.btn-ghost {
+    background: var(--card);
+    color: var(--heading);
+    border: 1px solid var(--border);
+}
+.gd-selection-bar__panel {
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
 }
 
 .gd-sync-badge {
@@ -194,6 +263,9 @@
 .gd-overflow {
     position: relative;
 }
+.gd-overflow[open] {
+    z-index: 80;
+}
 .gd-overflow > summary {
     list-style: none;
     cursor: pointer;
@@ -220,7 +292,7 @@
     position: absolute;
     right: 0;
     top: calc(100% + 4px);
-    z-index: 20;
+    z-index: 1200;
     min-width: 220px;
     padding: 6px;
     border: 1px solid var(--border);
@@ -286,7 +358,15 @@
     max-width: 1120px;
 }
 /* Object-Header liegt außerhalb .panel-body → eigenes Padding, sonst klebt das Foto am Eck */
+#groupDetailHost,
+#groupDetailHost .gd-object-header,
+#groupDetailHost .gd-object-header__avatar,
+#groupDetailHost .gd-photo-actions {
+    overflow: visible;
+}
 #groupDetailHost .gd-object-header {
+    position: relative;
+    z-index: 25;
     max-width: 1120px;
     align-items: flex-start;
     gap: 16px 20px;
@@ -294,6 +374,13 @@
     padding: 18px 20px 16px;
     border-bottom: 1px solid var(--hairline, var(--border));
     box-sizing: border-box;
+}
+#groupDetailHost .panel-body {
+    position: relative;
+    z-index: 1;
+}
+#groupDetailHost .detail-tabs-sticky {
+    z-index: 1;
 }
 #groupDetailHost .gd-object-header__avatar {
     flex: 0 0 auto;
@@ -332,6 +419,16 @@
     gap: 6px;
     align-items: center;
     flex-wrap: wrap;
+    position: relative;
+    z-index: 6;
+}
+#groupDetailHost .gd-object-header .gd-photo-actions .gd-overflow__menu {
+    left: 0;
+    right: auto;
+    z-index: 1300;
+}
+#groupDetailHost .gd-object-header__actions .gd-overflow__menu {
+    z-index: 1300;
 }
 #groupDetailHost .gd-object-header .gd-photo-actions .btn,
 #groupDetailHost .gd-object-header .gd-photo-actions label.btn {
@@ -374,6 +471,8 @@
 }
 
 #groupDetailHost .detail-tabs {
+    position: relative;
+    z-index: 1;
     gap: 0;
     padding: 0;
     border: 0;

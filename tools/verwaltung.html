@@ -8,13 +8,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="ms365-graph-client-id" content="e1d877c3-004c-4040-8c3b-81a59e0c7050">
     <meta name="ms365-graph-it-client-id" content="a1f27f94-78c2-4503-9603-192c86924842">
-    <title>MS365-Schul-Tools – Verwaltung</title>
+    <title>MS365-Schul-Tools – Verwaltung (Personal)</title>
     <link rel="stylesheet" href="../app.css?v=29">
     <link rel="stylesheet" href="../src/shared/design-tokens.css?v=2">
     <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=11">
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=10">
-    <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=2">
-    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=3">
+    <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=5">
+    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=8">
+    <link rel="stylesheet" href="../src/shared/tool-modern.css">
     <link rel="stylesheet" href="../src/tools/schul-organigramm/schul-organigramm.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
@@ -70,28 +71,20 @@ button.btn-success {
             <h1>MS365-Schul-Tools</h1>
             <div class="header-tool-indicator" aria-label="Aktuelles Werkzeug">
                 <span class="header-tool-indicator__label">Werkzeug:</span>
-                <span class="header-tool-indicator__name"><i class="bi bi-building-gear"></i>Verwaltung</span>
+                <span class="header-tool-indicator__name" id="vwToolName"><i class="bi bi-building-gear"></i>Verwaltung (Personal)</span>
             </div>
-            <p>Rollen pflegen und zwei Sammelgruppen (<strong>Schulleitung</strong>, <strong>Verwaltung</strong>) mit Microsoft&nbsp;365 abgleichen. Sync gilt nur für die gewählte Gruppe.</p>
-            <p class="header-help-row"><a href="../hilfe.html#tool-verwaltung" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe, Datenschutz &amp; Windows-Hinweise</a></p>
-            <div class="toolbar">
-                <div class="vw-toolbar-links">
-                    <a class="fb-btn fb-btn--ghost" href="../index.html"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                    <a class="fb-btn fb-btn--ghost" href="../tenant.html"><i class="bi bi-gear"></i>Schul‑Einstellungen</a>
-                </div>
-            </div>
+            <p id="vwToolLead">Eine Sammelgruppe für Verwaltungspersonal · Stammdaten-Mitglieder links · Live-Details aus Microsoft&nbsp;365 rechts.</p>
         </div>
 
         <div class="content">
-            <section class="mg-hero" aria-label="Stand">
-                <h1 class="fb-greet">Verwaltung</h1>
-                <p class="fb-sub">Links Sammelgruppe oder Rolle wählen · rechts Mitglieder und Details · Sync gilt nur für die gewählte Gruppe.</p>
-            </section>
-            <div id="vwSplitMigrationBanner" class="vw-split-banner" hidden aria-live="polite"></div>
-            <div class="vw-view-toggle" role="tablist" aria-label="Ansicht Verwaltung">
-                <button type="button" class="fb-btn fb-btn--ghost vw-view-toggle__btn is-active" id="vwViewList" role="tab" aria-selected="true" aria-controls="vwLayoutList" tabindex="0"><i class="bi bi-layout-sidebar" aria-hidden="true"></i>Liste &amp; Detail</button>
-                <button type="button" class="fb-btn fb-btn--ghost vw-view-toggle__btn" id="vwViewOrg" role="tab" aria-selected="false" aria-controls="vwOrganigrammPanel" tabindex="-1"><i class="bi bi-diagram-3" aria-hidden="true"></i>Organigramm</button>
+            <div class="mg-view-rail" aria-label="Ansicht und Aktualisieren">
+                <button type="button" class="btn mg-view-rail__reload" id="slgBtnReloadLists" title="Mitglieder aus den Stammdaten neu laden" aria-label="Aktualisieren"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                <span class="vw-view-toggle" id="vwViewToggle" role="tablist" aria-label="Ansicht Verwaltung" hidden>
+                    <button type="button" class="btn vw-view-toggle__btn is-active" id="vwViewList" role="tab" aria-selected="true" aria-controls="vwLayoutList" tabindex="0"><i class="bi bi-layout-sidebar" aria-hidden="true"></i>Liste &amp; Detail</button>
+                    <button type="button" class="btn vw-view-toggle__btn" id="vwViewOrg" role="tab" aria-selected="false" aria-controls="vwOrganigrammPanel" tabindex="-1"><i class="bi bi-diagram-3" aria-hidden="true"></i>Organigramm</button>
+                </span>
             </div>
+            <div id="vwSplitMigrationBanner" class="vw-split-banner" hidden aria-live="polite"></div>
             <section id="vwOrganigrammPanel" class="vw-org panel" hidden role="tabpanel" aria-labelledby="vwViewOrg" aria-hidden="true">
                 <div class="panel-head">
                     <h2><i class="bi bi-diagram-3" style="margin-right:10px;"></i>Schul-Organigramm</h2>
@@ -113,67 +106,64 @@ button.btn-success {
             <div id="vwLayoutList" class="gd-layout" role="tabpanel" aria-labelledby="vwViewList" aria-hidden="false">
                 <section class="panel" aria-label="Gruppen auswählen">
                     <div class="panel-body">
-                        <div class="gd-master-head">
-                            <div class="gd-master-head__titles">
-                                <h2>Verwaltung</h2>
-                                <p class="gd-master-head__count">Sammelgruppen · Rollen</p>
-                            </div>
-                            <div class="gd-master-head__actions">
-                                <button type="button" class="fb-btn fb-btn--ghost" id="slgBtnReloadLists" title="Rollen und Personen aus den Schul-Einstellungen neu laden"><i class="bi bi-arrow-clockwise"></i>Aktualisieren</button>
-                            </div>
-                        </div>
-                        <div class="field" style="margin:0 0 10px;">
+                        <div class="field" style="margin:0 0 10px;" id="vwListFilterWrap" hidden>
                             <label class="visually-hidden" for="vwListFilter">Rollen suchen</label>
                             <div class="gd-filter-row">
                                 <input type="search" id="vwListFilter" placeholder="Rollen suchen" autocomplete="off">
                             </div>
                         </div>
-                        <section class="vw-side-block vw-side-block--audience" aria-label="Microsoft 365 Sammelgruppen">
-                            <div class="vw-side-block__head">
-                                <h3 class="vw-side-block__title"><i class="bi bi-people-fill" aria-hidden="true"></i> Sammelgruppen (M365)</h3>
-                                <p class="muted vw-side-block__hint">Wer in Schulleitung bzw. Verwaltung (Personal) in der <em>gesamten</em> M365‑Gruppe landet – unabhängig von einzelnen Rollen.</p>
+                        <section class="vw-side-block vw-side-block--audience" aria-label="Microsoft 365 Sammelgruppe">
+                            <div class="vw-side-block__head" id="vwAudienceHead" hidden>
+                                <h3 class="vw-side-block__title"><i class="bi bi-people-fill" aria-hidden="true"></i> Sammelgruppe</h3>
+                                <p class="muted vw-side-block__hint" id="vwAudienceHint">Mitglieder dieser Microsoft‑365‑Gruppe aus den Stammdaten.</p>
                             </div>
-                        <ul class="tree tree--audience" id="slgListItems" aria-label="Verwaltungs-Sammelgruppen">
-                            <li>
-                                <button type="button" class="slg-side-btn slg-side-btn--audience" data-vw-kind="schulleitung" aria-current="false">
-                                    <span class="slg-side-main">
-                                        <span class="slg-side-title"><i class="bi bi-person-badge" aria-hidden="true"></i> Schulleitung</span>
-                                        <span class="muted slg-side-meta" id="slgSchulleitungLine">–</span>
-                                    </span>
-                                    <span class="slg-side-count slg-side-count--dual" id="slgSchulleitungCounts">
-                                        <span class="slg-side-kpi">
-                                            <span class="n" id="slgSchulleitungCount">0</span>
-                                            <span class="l">erwartet</span>
+                        <ul class="tree tree--audience" id="slgListItems" aria-label="Sammelgruppe">
+                            <li id="vwKindSchulleitungLi" hidden>
+                                <div class="mg-status-card">
+                                    <button type="button" class="slg-side-btn slg-side-btn--audience" data-vw-kind="schulleitung" aria-current="false">
+                                        <span class="slg-side-main">
+                                            <span class="slg-side-title"><i class="bi bi-person-badge" aria-hidden="true"></i> Sammelgruppe</span>
+                                            <span class="muted slg-side-meta" id="slgSchulleitungLine">–</span>
                                         </span>
-                                        <span class="slg-side-kpi-sep" aria-hidden="true">·</span>
-                                        <span class="slg-side-kpi">
-                                            <span class="n" id="slgSchulleitungGroupCount">–</span>
-                                            <span class="l">in M365</span>
+                                        <span class="slg-side-count slg-side-count--dual" id="slgSchulleitungCounts">
+                                            <span class="slg-side-kpi">
+                                                <span class="n" id="slgSchulleitungCount">0</span>
+                                                <span class="l">erwartet</span>
+                                            </span>
+                                            <span class="slg-side-kpi-sep" aria-hidden="true">·</span>
+                                            <span class="slg-side-kpi">
+                                                <span class="n" id="slgSchulleitungGroupCount">–</span>
+                                                <span class="l">in M365</span>
+                                            </span>
                                         </span>
-                                    </span>
-                                </button>
+                                    </button>
+                                    <button type="button" class="mg-status-card__reload" data-vw-reload="1" title="Mitglieder aus den Stammdaten neu laden" aria-label="Aktualisieren"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                                </div>
                             </li>
-                            <li>
-                                <button type="button" class="slg-side-btn slg-side-btn--audience" data-vw-kind="verwaltung" aria-current="true">
-                                    <span class="slg-side-main">
-                                        <span class="slg-side-title"><i class="bi bi-building-gear" aria-hidden="true"></i> Verwaltung (Personal)</span>
-                                        <span class="muted slg-side-meta" id="slgVerwaltungLine">–</span>
-                                    </span>
-                                    <span class="slg-side-count slg-side-count--dual" id="slgVerwaltungCounts">
-                                        <span class="slg-side-kpi">
-                                            <span class="n" id="slgVerwaltungCount">0</span>
-                                            <span class="l">erwartet</span>
+                            <li id="vwKindVerwaltungLi">
+                                <div class="mg-status-card">
+                                    <button type="button" class="slg-side-btn slg-side-btn--audience" data-vw-kind="verwaltung" aria-current="true">
+                                        <span class="slg-side-main">
+                                            <span class="slg-side-title"><i class="bi bi-building-gear" aria-hidden="true"></i> Sammelgruppe</span>
+                                            <span class="muted slg-side-meta" id="slgVerwaltungLine">–</span>
                                         </span>
-                                        <span class="slg-side-kpi-sep" aria-hidden="true">·</span>
-                                        <span class="slg-side-kpi">
-                                            <span class="n" id="slgVerwaltungGroupCount">–</span>
-                                            <span class="l">in M365</span>
+                                        <span class="slg-side-count slg-side-count--dual" id="slgVerwaltungCounts">
+                                            <span class="slg-side-kpi">
+                                                <span class="n" id="slgVerwaltungCount">0</span>
+                                                <span class="l">erwartet</span>
+                                            </span>
+                                            <span class="slg-side-kpi-sep" aria-hidden="true">·</span>
+                                            <span class="slg-side-kpi">
+                                                <span class="n" id="slgVerwaltungGroupCount">–</span>
+                                                <span class="l">in M365</span>
+                                            </span>
                                         </span>
-                                    </span>
-                                </button>
+                                    </button>
+                                    <button type="button" class="mg-status-card__reload" data-vw-reload="1" title="Mitglieder aus den Stammdaten neu laden" aria-label="Aktualisieren"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                                </div>
                             </li>
                         </ul>
-                        <ul class="tree tree--audience" id="vwCustomAudienceList" aria-label="Eigene Verwaltungsgruppen"></ul>
+                        <ul class="tree tree--audience" id="vwCustomAudienceList" aria-label="Eigene Verwaltungsgruppen" hidden></ul>
                         <div id="slgMismatchBar" class="slg-mismatch-bar" hidden>
                             <p class="slg-mismatch-bar__text"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Die Mitgliederzahlen weichen ab.</p>
                             <div id="slgMismatchActions" class="slg-mismatch-bar__actions"></div>
@@ -195,7 +185,7 @@ button.btn-success {
                             <div id="slgDeviationBody" class="slg-deviation-panel__body"></div>
                         </div>
                         </section>
-                        <section class="vw-side-block vw-side-block--roles" aria-label="Rollen und Personen">
+                        <section class="vw-side-block vw-side-block--roles" id="vwRolesBlock" aria-label="Rollen und Personen" hidden>
                             <div class="vw-side-block__head">
                                 <h3 class="vw-side-block__title"><i class="bi bi-person-vcard" aria-hidden="true"></i> Rollen &amp; Personen</h3>
                                 <p class="muted vw-side-block__hint">Funktionen der Schule: wer sie ausübt – optional an eine eigene M365‑Gruppe oder ein freigegebenes Postfach gebunden.</p>
@@ -207,6 +197,11 @@ button.btn-success {
                             <button type="button" class="fb-btn fb-btn--ghost" id="vwBtnDefaultRoles"><i class="bi bi-arrow-counterclockwise"></i>Standardrollen</button>
                         </div>
                         </section>
+                        <p class="muted" id="vwStammdatenHint" style="margin:12px 2px 0; font-size:0.92em; line-height:1.45;">
+                            Rollen und Personen pflegen Sie in den
+                            <a href="../tenant.html#verwaltung" style="text-decoration:none; color:inherit;"><strong>Stammdaten · Verwaltung</strong></a>.
+                            Hier bearbeiten Sie nur die Microsoft‑365‑Sammelgruppe.
+                        </p>
                         <p class="muted" style="margin:16px 2px 0; font-size:0.92em;">
                             <a href="schulstruktur-sync.html" style="text-decoration:none; color:inherit;">
                                 <i class="bi bi-box-arrow-up-right"></i> MS&nbsp;365 Gruppenverwaltung öffnen
@@ -293,7 +288,7 @@ button.btn-success {
                     </p>
                     <p>
                         <strong>Microsoft Graph:</strong> Delegierte Berechtigungen z. B. <strong>Group.ReadWrite.All</strong>, <strong>User.Read.All</strong> – Administratorzustimmung.
-                        Personen und Rollen in den Stammdaten; zwei optionale <strong>Microsoft 365‑Gruppen</strong> (Schulleitung vs. Personal). Mitglieder je Gruppe aus den Stammdaten-Zielgruppen – nicht mehr eine gemischte Gesamtliste.
+                        Personen und Rollen in den <strong>Stammdaten</strong>. Dieses Werkzeug pflegt <strong>eine</strong> Microsoft‑365‑Sammelgruppe (Schulleitung oder Verwaltung/Personal) – wie bei Klassenvorständen.
                     </p>
                 </div>
             </details>
@@ -336,6 +331,7 @@ button.btn-success {
     <script type="module" src="../src/tools/schul-organigramm/schul-organigramm-logic.js"></script>
     <script type="module" src="../src/tools/schul-organigramm/schul-organigramm-ui.js"></script>
     <script src="../src/tools/verwaltung/verwaltung-gruppenverwaltung.js" defer></script>
+    <script type="module" src="../src/shared/ms365-data-tables-boot.js"></script>
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
 </body>
 </html>

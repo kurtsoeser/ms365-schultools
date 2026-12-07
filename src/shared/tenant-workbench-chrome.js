@@ -111,10 +111,20 @@ export function groupLinkStatusView(link, missingTitle) {
     const id = String((link && (link.graphGroupId || link.groupId)) || '').trim();
     if (id) {
         const lines = ['Status: Verknüpft', 'Object ID: ' + id];
+        if (link.groupKind === 'mailSecurity') lines.push('Typ: E-Mail-Sicherheitsgruppe (Einlesen)');
+        else if (link.groupKind === 'security') lines.push('Typ: Sicherheitsgruppe (Einlesen)');
+        else if (link.groupKind === 'distribution') lines.push('Typ: Verteilerliste (Einlesen)');
+        else if (link.groupKind) lines.push('Typ: Microsoft 365-Gruppe');
         if (link.displayName) lines.push(String(link.displayName));
         if (link.mailNickname) lines.push('Alias: ' + String(link.mailNickname));
         if (link.mail) lines.push('Mail: ' + String(link.mail));
-        return { kind: 'linked', label: 'Verknüpft', title: lines.join('\n') };
+        const label =
+            link.groupKind === 'mailSecurity'
+                ? 'MESG verknüpft'
+                : link.groupKind === 'security' || link.groupKind === 'distribution'
+                  ? 'Gruppe verknüpft'
+                  : 'Verknüpft';
+        return { kind: 'linked', label: label, title: lines.join('\n') };
     }
     return {
         kind: 'pending',
@@ -145,23 +155,48 @@ export function paintStatusCell(td, view, tr) {
     td.style.fontSize = '';
     td.style.lineHeight = '';
     td.style.color = '';
-    td.title = view.title || view.label;
-    td.innerHTML =
-        '<span class="ts-status ts-status--' +
-        kind +
-        '"><span class="ts-status__mark" aria-hidden="true">' +
-        mark +
-        '</span> ' +
-        view.label +
-        '</span>';
+    const tip = view.title || view.label || '';
+    td.title = tip;
+    td.replaceChildren();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ts-status ts-status--btn ts-status--' + kind;
+    btn.title = tip;
+    const markEl = document.createElement('span');
+    markEl.className = 'ts-status__mark';
+    markEl.setAttribute('aria-hidden', 'true');
+    markEl.textContent = mark;
+    const labelEl = document.createElement('span');
+    labelEl.className = 'ts-status__label';
+    labelEl.textContent = view.label || '';
+    btn.append(markEl, labelEl);
+    td.appendChild(btn);
+}
+
+function shortMenuLabel(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/löschen|entfernen/i.test(s) && s.length < 40) return /löschen/i.test(s) ? 'Löschen' : s;
+    if (/microsoft-365|m365/i.test(s) && /verwalten|öffnen|drawer/i.test(s)) return 'In Microsoft 365';
+    if (/prüfen/i.test(s) && /(gruppe|microsoft|m365|arge|klasse|fach)/i.test(s)) return 'Gruppe prüfen';
+    if (/verknüpfen/i.test(s) && /(entra|bestehend|gruppe)/i.test(s)) return 'Gruppe verknüpfen';
+    if (/anlegen/i.test(s) && /(gruppe|microsoft|m365|klasse|arge|fach)/i.test(s)) return 'Gruppe anlegen';
+    if (/bereits.*verknüpft/i.test(s)) return 'Bereits verknüpft';
+    if (/verknüpfung lösen|unmatch|trennen/i.test(s)) return 'Verknüpfung lösen';
+    if (/aus m365 ergänzen|felder.*übernehmen|enrich/i.test(s)) return 'Aus M365 ergänzen';
+    if (/in entra öffnen/i.test(s)) return 'In Entra öffnen';
+    return s;
 }
 
 function menuLabel(btn) {
+    const explicit = (btn.getAttribute('data-menu-label') || '').trim();
+    if (explicit) return explicit;
     const title = (btn.getAttribute('title') || '').trim();
     const text = (btn.textContent || '').replace(/\s+/g, ' ').trim();
     if (text === '✕' || text === '×' || /löschen|entfernen/i.test(title + ' ' + text)) return 'Löschen';
-    if (title) return title;
-    return text || 'Aktion';
+    const fromTitle = shortMenuLabel(title);
+    if (fromTitle) return fromTitle;
+    return shortMenuLabel(text) || text || 'Aktion';
 }
 
 function isDangerAction(btn, label) {
@@ -231,17 +266,62 @@ export function collapseActionCell(td, opts) {
     td.appendChild(details);
     td.dataset.menuReady = '1';
 
+    function placePanel() {
+        const r = summary.getBoundingClientRect();
+        panel.classList.add('is-fixed-open');
+        // Erst messen, dann in den Viewport schieben (sonst Clip durch .teachers-table-wrap overflow)
+        panel.style.left = '0px';
+        panel.style.top = '0px';
+        const pw = panel.offsetWidth || 240;
+        const ph = panel.offsetHeight || 160;
+        let left = r.right - pw;
+        let top = r.bottom + 4;
+        if (left < 8) left = 8;
+        if (left + pw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - pw - 8);
+        if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 4);
+        panel.style.left = left + 'px';
+        panel.style.top = top + 'px';
+    }
+
+    function clearPanelPlace() {
+        panel.classList.remove('is-fixed-open');
+        panel.style.left = '';
+        panel.style.top = '';
+    }
+
     details.addEventListener('toggle', function () {
-        if (!details.open) return;
+        if (!details.open) {
+            clearPanelPlace();
+            return;
+        }
         document.querySelectorAll('details.ts-row-menu[open]').forEach(function (el) {
             if (el !== details) el.open = false;
         });
+        requestAnimationFrame(placePanel);
     });
     if (typeof document !== 'undefined' && !document.documentElement.dataset.rowMenuBound) {
         document.documentElement.dataset.rowMenuBound = '1';
         document.addEventListener('click', function (ev) {
             document.querySelectorAll('details.ts-row-menu[open]').forEach(function (el) {
                 if (!el.contains(ev.target)) el.open = false;
+            });
+        });
+        document.addEventListener(
+            'scroll',
+            function (ev) {
+                const t = ev && ev.target;
+                // Beim Scrollen der Tabelle Menü schließen (sonst „schwebt“ es falsch)
+                if (t && t.nodeType === 1 && t.classList && t.classList.contains('teachers-table-wrap')) {
+                    document.querySelectorAll('details.ts-row-menu[open]').forEach(function (el) {
+                        el.open = false;
+                    });
+                }
+            },
+            true
+        );
+        window.addEventListener('resize', function () {
+            document.querySelectorAll('details.ts-row-menu[open]').forEach(function (el) {
+                el.open = false;
             });
         });
     }

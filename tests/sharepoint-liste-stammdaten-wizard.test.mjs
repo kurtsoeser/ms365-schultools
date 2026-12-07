@@ -6,10 +6,10 @@ import {
 } from '../src/tools/sharepoint/sharepoint-liste-stammdaten-wizard.js';
 
 describe('sharepoint-liste-stammdaten-wizard', () => {
-    it('clampWizardStep begrenzt auf 1–5', () => {
+    it('clampWizardStep begrenzt auf 1–6', () => {
         expect(clampWizardStep(0)).toBe(1);
         expect(clampWizardStep(3)).toBe(3);
-        expect(clampWizardStep(9)).toBe(5);
+        expect(clampWizardStep(9)).toBe(6);
     });
 
     it('validateWizardStep verlangt URL in Schritt 1', () => {
@@ -42,6 +42,7 @@ describe('sharepoint-liste-stammdaten-wizard', () => {
             siteUrl: 'https://schule.sharepoint.com/sites/intranet',
             syncMode: true,
             removeOrphans: true,
+            clearListFirst: true,
             lists: { schueler: true, faecher: true, klassen: true, lehrer: true },
             listTitles: {
                 schueler: 'Schülerinnen',
@@ -55,6 +56,7 @@ describe('sharepoint-liste-stammdaten-wizard', () => {
         expect(s.listsText).toMatch(/Schülerinnen/);
         expect(s.listsText).toMatch(/Klassen/);
         expect(s.listsText).toMatch(/Lehrerinnen/);
+        expect(s.clearFirst).toMatch(/zuerst leeren/);
         expect(s.perms).toMatch(/überspringen/);
     });
 });

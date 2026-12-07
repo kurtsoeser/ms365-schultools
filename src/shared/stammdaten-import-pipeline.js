@@ -7,6 +7,7 @@ import { emptyStammdatenImportBundle, bundleFromWebuntisHandoff } from './stammd
 export const ADAPTER_WEBUNTIS_HANDOFF = 'webuntis-handoff';
 export const ADAPTER_SIS_FILE = 'sis-file';
 export const ADAPTER_EDTECH_GENERIC = 'edtech-generic';
+export const ADAPTER_BIP_PORTAL = 'bip-portal';
 
 /** @type {Map<string, StammdatenImportAdapter>} */
 const registry = new Map();
@@ -121,6 +122,7 @@ if (typeof window !== 'undefined') {
         ADAPTER_WEBUNTIS_HANDOFF,
         ADAPTER_SIS_FILE,
         ADAPTER_EDTECH_GENERIC,
+        ADAPTER_BIP_PORTAL,
         registerStammdatenImportAdapter,
         getStammdatenImportAdapter,
         listStammdatenImportAdapterIds,

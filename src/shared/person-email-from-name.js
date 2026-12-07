@@ -132,6 +132,10 @@
         if (id === 'nachname.vorname') return nDot && vDot ? nDot + '.' + vDot : nAll + vAll;
         if (id === 'v.nachname') return v0 && nDot ? v0.charAt(0) + '.' + nDot : (v0.charAt(0) || '') + nAll;
         if (id === 'vorname.n') return vDot && n0 ? vDot + '.' + n0.charAt(0) : vAll + (n0.charAt(0) || '');
+        if (id === 'nachname.v3') {
+            const v3 = v0 ? v0.slice(0, 3) : '';
+            return nDot && v3 ? nDot + '.' + v3 : nAll + v3;
+        }
         if (id === 'vorname_nachname') return vAll && nAll ? vAll + '_' + nAll : vAll || nAll;
         if (id === 'nachname_vorname') return nAll && vAll ? nAll + '_' + vAll : nAll || vAll;
         // default vorname.nachname
@@ -172,6 +176,7 @@
                 if (id === 'nachname.vorname') add(n && v ? n + '.' + v : n || v);
                 else if (id === 'v.nachname') add(v && n ? v.charAt(0) + '.' + n : (v.charAt(0) || '') + n);
                 else if (id === 'vorname.n') add(v && n ? v + '.' + n.charAt(0) : v + (n.charAt(0) || ''));
+                else if (id === 'nachname.v3') add(n && v ? n + '.' + v.slice(0, 3) : n || v.slice(0, 3));
                 else if (id === 'vorname_nachname') add(v && n ? v + '_' + n : v || n);
                 else if (id === 'nachname_vorname') add(n && v ? n + '_' + v : n || v);
                 else add(v && n ? v + '.' + n : v || n);
@@ -267,30 +272,36 @@
     }
 
     /**
-     * Weist einer Liste Mails zu; bestehende Mails bleiben, neue werden vergeben und in usedEmails eingetragen.
+     * Weist einer Liste Mails zu; bestehende Mails bleiben (Standard), neue werden vergeben und in usedEmails eingetragen.
      * @param {array} people
-     * @param {{ domain: string, pattern?: string, firstNameMode?: string, getNameParts?: function }} opts
+     * @param {{ domain: string, pattern?: string, firstNameMode?: string, preferExisting?: boolean }} opts
      */
     function assignEmails(people, opts) {
         const o = opts && typeof opts === 'object' ? opts : {};
+        const preferExisting = o.preferExisting !== false;
         const used = new Set();
-        (people || []).forEach(function (p) {
-            const em = normStr(p && p.email).toLowerCase();
-            if (em.indexOf('@') !== -1) used.add(em);
-        });
+        if (preferExisting) {
+            (people || []).forEach(function (p) {
+                const em = normStr(p && p.email).toLowerCase();
+                if (em.indexOf('@') !== -1) used.add(em);
+            });
+        }
         return (people || []).map(function (p) {
+            const prev = normStr(p && p.email).toLowerCase();
             const sug = suggestEmail(p, {
                 domain: o.domain,
                 pattern: o.pattern,
                 firstNameMode: o.firstNameMode,
                 usedEmails: used,
-                preferExisting: true
+                preferExisting: preferExisting
             });
             if (sug.email) used.add(sug.email);
+            const next = sug.email || prev;
             return Object.assign({}, p, {
-                email: sug.email || normStr(p && p.email).toLowerCase(),
+                email: next,
                 emailMeta: {
-                    generated: sug.generated && !normStr(p && p.email),
+                    generated: !!sug.generated && (!preferExisting || !prev),
+                    rebuilt: !preferExisting && !!sug.generated,
                     candidates: sug.candidates,
                     pattern: sug.pattern,
                     firstNameMode: sug.firstNameMode,
@@ -298,6 +309,39 @@
                 }
             });
         });
+    }
+
+    /**
+     * Erzeugt E-Mails für alle Personen neu aus dem Muster (bestehende Adressen werden überschrieben).
+     * @param {array} people
+     * @param {{ domain: string, pattern?: string, firstNameMode?: string }} opts
+     * @returns {{ people: array, changed: number, unchanged: number, empty: number, total: number }}
+     */
+    function rebuildEmails(people, opts) {
+        const list = people || [];
+        const before = list.map(function (p) {
+            return normStr(p && p.email).toLowerCase();
+        });
+        const assigned = assignEmails(list, Object.assign({}, opts || {}, { preferExisting: false }));
+        let changed = 0;
+        let unchanged = 0;
+        let empty = 0;
+        assigned.forEach(function (p, i) {
+            const em = normStr(p && p.email).toLowerCase();
+            if (!em) {
+                empty += 1;
+                return;
+            }
+            if (em !== before[i]) changed += 1;
+            else unchanged += 1;
+        });
+        return {
+            people: assigned,
+            changed: changed,
+            unchanged: unchanged,
+            empty: empty,
+            total: assigned.length
+        };
     }
 
     window.ms365PersonEmailFromName = {
@@ -315,6 +359,7 @@
         patternLocal: patternLocal,
         buildEmail: buildEmail,
         suggestEmail: suggestEmail,
-        assignEmails: assignEmails
+        assignEmails: assignEmails,
+        rebuildEmails: rebuildEmails
     };
 })();

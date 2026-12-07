@@ -1,0 +1,23 @@
+{
+  "orgs": [
+    {
+      "orgid": "900001",
+      "name": "Demo-HTL Beispielstadt",
+      "officialname": "Höhere technische Bundeslehranstalt Beispielstadt",
+      "shortname": "HTL Beispielstadt",
+      "email": "direktion@htl-beispielstadt.ac.at",
+      "genuine": true,
+      "operational": true,
+      "classcount": 3,
+      "timechanged": 1730000000,
+      "classes": [
+        { "name": "1AK" },
+        { "name": "2AK" },
+        { "name": "3AK" }
+      ],
+      "departments": [
+        { "name": "Informationstechnik", "classes": [{ "name": "1AK" }, { "name": "2AK" }] }
+      ]
+    }
+  ]
+}

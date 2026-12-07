@@ -14,6 +14,13 @@ import {
     pickAfgGroupByNickname,
     stripAfgDisplayNamePrefix
 } from './arge-fachgruppen-bulk-logic.js';
+import {
+    classGroupKindIsImportOnly,
+    classGroupKindLabel,
+    inferClassGroupKind,
+    normalizeClassGroupKind
+} from '../../shared/class-group-kind.js';
+import { memberEmailFromGraph } from '../../shared/membership-reconcile.js';
 
 function gug() {
     const G = window.ms365GraphUnifiedGroups;
@@ -113,6 +120,34 @@ function getActiveGroupId() {
     const link = getCatalogLink(activeKind, activeCode);
     const id = link && link.graphGroupId ? String(link.graphGroupId).trim() : '';
     return id || null;
+}
+
+function resolveGroupKindForLink(link) {
+    return normalizeClassGroupKind(link && link.groupKind) || 'unified';
+}
+
+function activeGroupKind() {
+    return resolveGroupKindForLink(getCatalogLink(activeKind, activeCode));
+}
+
+function activeLinkIsImportOnly() {
+    return classGroupKindIsImportOnly(activeGroupKind());
+}
+
+function applyLinkCapabilitiesUi(kindRaw) {
+    const kind = normalizeClassGroupKind(kindRaw) || activeGroupKind();
+    const importOnly = classGroupKindIsImportOnly(kind);
+    const Gd = window.ms365GroupDetail;
+    if (Gd && typeof Gd.setLinkCapabilities === 'function') {
+        // ARGE/Fach: kein Stammdaten→Graph-Sync; Einlesen immer möglich, bei MESG Pflichtpfad.
+        Gd.setLinkCapabilities({
+            writeBack: false,
+            importOnly: true,
+            kindLabel: importOnly
+                ? classGroupKindLabel(kind)
+                : 'Microsoft 365-Gruppe'
+        });
+    }
 }
 
 function mailPrefix(kind) {
@@ -733,6 +768,7 @@ function refreshMatchUi() {
     live().resetCaches();
     live().setMatchedMode(!!gid);
     live().fillForm(gid ? { id: gid } : null);
+    applyLinkCapabilitiesUi(gid ? activeGroupKind() : 'unified');
     renderOwnerPreview();
     renderMemberPreview();
 }
@@ -825,7 +861,16 @@ function renderLeftList(opts) {
         ico.className = gid ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-circle';
         ico.setAttribute('aria-hidden', 'true');
         badge.appendChild(ico);
-        badge.appendChild(document.createTextNode(gid ? 'Verknüpft' : 'Nicht verknüpft'));
+        const kind = gid ? resolveGroupKindForLink(link) : '';
+        const badgeText = !gid
+            ? 'Nicht verknüpft'
+            : classGroupKindIsImportOnly(kind)
+              ? 'MESG verknüpft'
+              : 'Verknüpft';
+        badge.appendChild(document.createTextNode(badgeText));
+        if (classGroupKindIsImportOnly(kind)) {
+            badge.title = classGroupKindLabel(kind) + ' – Mitglieder einlesen, kein Write-back';
+        }
         meta.appendChild(badge);
         btn.classList.add(gid ? 'is-matched' : 'is-unmatched');
         if (window.ms365GroupPhotoThumb && typeof window.ms365GroupPhotoThumb.createThumb === 'function') {
@@ -973,13 +1018,21 @@ function persistMatchFor(kind, code, g, mode) {
             break;
         }
     }
+    const gid = g && g.id ? String(g.id).trim() : '';
+    const existing = getCatalogLink(k, c);
+    const groupKind = gid
+        ? inferClassGroupKind(g) ||
+          normalizeClassGroupKind(existing && existing.groupKind) ||
+          'unified'
+        : '';
     upsertCatalogLink({
         kind: k,
         code: c,
-        graphGroupId: g && g.id ? String(g.id) : '',
+        graphGroupId: gid,
         displayName: (g && g.displayName) || (row && row.name) || '',
         mailNickname: (g && g.mailNickname) || '',
-        mode: mode
+        mode: mode,
+        groupKind: groupKind
     });
 }
 
@@ -1478,7 +1531,10 @@ async function runBulkMatchExisting() {
                 continue;
             }
             try {
-                const list = await gug().searchUnifiedGroups(token, nick);
+                const list =
+                    typeof gug().searchLinkableGroups === 'function'
+                        ? await gug().searchLinkableGroups(token, nick)
+                        : await gug().searchUnifiedGroups(token, nick);
                 const g = pickAfgGroupByNickname(list, nick);
                 if (!g || !g.id) {
                     miss++;
@@ -1751,21 +1807,93 @@ function onClick(id, fn) {
     if (el) el.addEventListener('click', fn);
 }
 
+/**
+ * Mitglieder der verknüpften Entra-Gruppe (auch MESG) als Lehrkräfte in die Stammdaten einlesen.
+ */
+async function runImportMembersFromLinkedGroup() {
+    const gid = getActiveGroupId();
+    const row = getActiveRow();
+    if (!gid) {
+        toast('Zuerst einen Eintrag wählen und eine Gruppe verknüpfen.');
+        return;
+    }
+    const Ui = window.ms365MembershipImportUi;
+    if (!Ui || typeof Ui.openMembershipImportDialog !== 'function') {
+        toast('Import-Dialog nicht verfügbar (membership-import-ui.js).');
+        return;
+    }
+    try {
+        const token = await gug().getGraphToken();
+        const mem = await gug().fetchGroupMembers(token, gid);
+        const items = (mem && mem.items) || [];
+        const emails = [];
+        const seen = new Set();
+        items.forEach(function (m) {
+            const em = memberEmailFromGraph(m);
+            if (!em || seen.has(em)) return;
+            seen.add(em);
+            emails.push(em);
+        });
+        if (!emails.length) {
+            toast('Keine Mitglieder mit E-Mail in der verknüpften Gruppe gefunden.');
+            return;
+        }
+        await Ui.openMembershipImportDialog({
+            kind: 'lehrer',
+            emails: emails,
+            getGraphToken: function () {
+                return gug().getGraphToken();
+            },
+            loadSettings: function () {
+                return typeof window.ms365TenantSettingsLoad === 'function'
+                    ? window.ms365TenantSettingsLoad()
+                    : null;
+            },
+            saveSettings: function (settings) {
+                if (typeof window.ms365TenantSettingsSave === 'function') {
+                    window.ms365TenantSettingsSave(settings);
+                }
+                readLists();
+            },
+            toast: toast,
+            dlgConfirm: dlgConfirm,
+            logAction: function (entry) {
+                if (window.ms365ActionLog && typeof window.ms365ActionLog.append === 'function') {
+                    window.ms365ActionLog.append(Object.assign({ tool: 'afg' }, entry || {}));
+                }
+            },
+            onApplied: async function () {
+                renderMemberPreview();
+                renderLeftList();
+                toast(
+                    'Lehrkräfte aus „' +
+                        ((row && (row.name || row.code)) || activeCode) +
+                        '“ übernommen.'
+                );
+            }
+        });
+    } catch (e) {
+        toast('Einlesen: ' + (e.message || e));
+    }
+}
+
 function mountDetail() {
     gd().mount('#groupDetailHost', {
         title: 'Fachgruppe',
         searchPlaceholder: 'z. B. ARGE Sprachen oder fach-d',
         unmatchedCreateHint:
-            'Legt eine Microsoft 365‑Gruppe (Unified) an und verknüpft sie mit diesem Katalogeintrag. Unique ID / Alias können Sie frei setzen – sonst gilt Präfix + Kürzel bzw. nur das Kürzel, wenn das Präfix leer ist. Optional auch als Team bereitstellen.',
+            'Legt eine Microsoft 365‑Gruppe (Unified) an und verknüpft sie mit diesem Katalogeintrag. Bestehende E-Mail-Sicherheitsgruppen können Sie oben suchen und verknüpfen (nur Einlesen). Unique ID / Alias frei setzbar – sonst Präfix + Kürzel. Optional auch als Team bereitstellen.',
         membersUnmatchedHint:
-            'In den Stammdaten gibt es keine Mitgliederliste für Fach/ARGE. Nach der Verknüpfung können Sie Mitglieder live in Graph pflegen.',
+            'In den Stammdaten gibt es keine feste Mitgliederliste für Fach/ARGE. Nach der Verknüpfung: bei M365-Gruppen live in Graph pflegen; bei E-Mail-Sicherheitsgruppen Mitglieder als Lehrkräfte einlesen.',
         membersUnmatchedTitle: 'Hinweis aus den Stammdaten',
         membersMatchedHint:
-            'Live aus Microsoft Graph. Es gibt keinen automatischen Listen‑Sync – Mitglieder hier suchen, hinzufügen oder entfernen.',
+            'Live aus Microsoft Graph. Bei Microsoft 365-Gruppen können Sie Mitglieder hier pflegen. Bei E-Mail-Sicherheitsgruppen: „Mitglieder einlesen“ in die Lehrkräfte-Stammdaten (kein Write-back).',
         emptyHintHtml:
             'Keine Einträge in dieser Liste. Legen Sie einen Eintrag über <strong>Neue Gruppe</strong> an oder pflegen Sie Fächer bzw. ARGE unter <a href="../tenant.html">Stammdaten</a>.',
         features: {
             syncMembers: false,
+            importMembers: true,
+            linkNonUnified: true,
             emptyHint: true
         },
         ids: { emptyHint: 'afgEmptyHint', wrap: 'afgDetailWrap' },
@@ -1774,21 +1902,44 @@ function mountDetail() {
             dlgConfirm: dlgConfirm,
             getGroupId: getActiveGroupId,
             ensureDirektionOwners: function (token, gid) {
+                if (activeLinkIsImportOnly()) {
+                    throw new Error(
+                        classGroupKindLabel(activeGroupKind()) +
+                            ': Besitzer-Write-back ist nicht vorgesehen – in Entra pflegen.'
+                    );
+                }
                 if (!direktion.length) throw new Error('Keine Direktion‑Adressen in den Stammdaten.');
                 return gug().ensureOwners(token, gid, direktion);
+            },
+            onImportMembers: function () {
+                return runImportMembersFromLinkedGroup();
             },
             onUnmatched: function () {
                 renderOwnerPreview();
                 renderMemberPreview();
                 renderLeftList();
+                applyLinkCapabilitiesUi('unified');
             },
-            onAfterLoad: function () {
+            onAfterLoad: function (group) {
+                if (group && group.id) {
+                    const kind = inferClassGroupKind(group);
+                    if (kind) {
+                        persistMatchFor(activeKind, activeCode, Object.assign({}, group, { groupKind: kind }), 'matched');
+                    }
+                    applyLinkCapabilitiesUi(kind || activeGroupKind());
+                } else {
+                    applyLinkCapabilitiesUi(activeGroupKind());
+                }
                 renderLeftList();
             }
         },
         match: {
             persistMatch: persistMatch,
             persistUnmatch: persistUnmatch,
+            afterMatch: function (g) {
+                applyLinkCapabilitiesUi(g ? inferClassGroupKind(g) : 'unified');
+                renderLeftList();
+            },
             suggestMailNickname: function () {
                 const row = getActiveRow();
                 const code = row ? row.code : activeCode;

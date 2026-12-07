@@ -2,12 +2,13 @@
  * Mehrschritt-Assistent für sharepoint-liste-stammdaten.html
  */
 
-export const SPS_WIZARD_STEP_COUNT = 5;
-export const SPS_WIZARD_STEP_STORAGE_KEY = 'ms365-sps-wizard-step-v1';
+export const SPS_WIZARD_STEP_COUNT = 6;
+export const SPS_WIZARD_STEP_STORAGE_KEY = 'ms365-sps-wizard-step-v2';
 
 export const SPS_WIZARD_STEP_LABELS = [
     'Website',
     'Listen wählen',
+    'Vorschau',
     'Abgleich-Modus',
     'Berechtigungen',
     'Starten'
@@ -62,7 +63,7 @@ export function validateListSelection(lists) {
 
 /**
  * @param {number} step
- * @param {{ siteUrl?: string, lists?: Record<string, boolean> }} ctx
+ * @param {{ siteUrl?: string, lists?: Record<string, boolean>, listTitles?: Record<string, string> }} ctx
  * @returns {string|null}
  */
 export function validateWizardStep(step, ctx) {
@@ -93,6 +94,7 @@ export function validateWizardStep(step, ctx) {
             }
         }
     }
+    // Schritt 3 Vorschau: keine Extra-Validierung (baut auf Schritt 2 auf)
     return null;
 }
 
@@ -101,6 +103,7 @@ export function validateWizardStep(step, ctx) {
  *   siteUrl?: string,
  *   syncMode?: boolean,
  *   removeOrphans?: boolean,
+ *   clearListFirst?: boolean,
  *   lists?: Record<string, boolean>,
  *   listTitles?: Record<string, string>,
  *   skipPerms?: boolean
@@ -112,6 +115,9 @@ export function buildWizardSummary(ctx) {
         ? 'Abgleich vorhandener Listen (gleicher Name)'
         : 'Immer neue Listen anlegen';
     const orphans = ctx.removeOrphans ? 'Verwaiste Zeilen entfernen' : 'Alte SP-Zeilen behalten';
+    const clearFirst = ctx.clearListFirst
+        ? 'Lehrerinnenliste zuerst leeren'
+        : 'Lehrerinnenliste normal abgleichen';
     const lists = ctx.lists || {};
     const titles = ctx.listTitles || {};
     const picked = [];
@@ -129,6 +135,7 @@ export function buildWizardSummary(ctx) {
         site,
         mode,
         orphans,
+        clearFirst,
         listsText: picked.length ? picked.join(' · ') : '— keine Liste gewählt —',
         perms
     };

@@ -115,9 +115,12 @@
     line-height: 1.35;
 }
 
-/* In der IT-Arbeitsfläche steckt die Navigation links – Toolbar-Pillen sind redundant. */
-body.it-workspace-shell .pb-page > .header .toolbar {
+/* In der IT-Arbeitsfläche: graue Aktionsleiste behalten, nur Dashboard-Zurück ausblenden. */
+body.it-workspace-shell .pb-page > .header .toolbar:not(.tm-act-rail) {
     display: none;
+}
+body.it-workspace-shell .pb-page > .header .toolbar.tm-act-rail {
+    display: flex;
 }
 
 .pb-phases {
@@ -219,6 +222,133 @@ body.it-workspace-shell .pb-page > .header .toolbar {
     justify-content: flex-end;
 }
 
+/* Dichte Schritte (z. B. Consent): Text volle Breite, Aktionen darunter. */
+.pb-step--stack,
+.cp-step.pb-step--stack {
+    grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.pb-step--stack .pb-step__body,
+.cp-step.pb-step--stack .pb-step__body {
+    min-width: 0;
+    width: 100%;
+}
+
+.pb-step--stack .pb-step__body > p + p,
+.pb-step--stack .pb-step__body > p + ul,
+.pb-step--stack .pb-step__body > ul + p,
+.pb-step--stack .pb-step__body > p + details,
+.pb-step--stack .pb-step__body > details + .pb-step__actions,
+.pb-step--stack .pb-step__body > .pb-step__actions + .pb-step__ready,
+.cp-step.pb-step--stack .pb-step__body > p + p,
+.cp-step.pb-step--stack .pb-step__body > p + ul,
+.cp-step.pb-step--stack .pb-step__body > ul + p,
+.cp-step.pb-step--stack .pb-step__body > p + details,
+.cp-step.pb-step--stack .pb-step__body > details + .pb-step__actions,
+.cp-step.pb-step--stack .pb-step__body > .pb-step__actions + .pb-step__ready {
+    margin-top: 8px;
+}
+
+.pb-step__rights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 4px 18px;
+    margin: 8px 0 0;
+    padding-left: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.45;
+}
+
+.pb-step__rights li {
+    position: relative;
+    padding-left: 1em;
+}
+
+.pb-step__rights li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: color-mix(in srgb, var(--brand1, #0d9f8a) 70%, var(--muted));
+}
+
+.pb-step__more {
+    margin: 10px 0 0;
+    border: 1px solid var(--hairline, var(--border));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--muted) 5%, transparent);
+}
+
+.pb-step__more > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    font-weight: 650;
+    color: var(--heading);
+}
+
+.pb-step__more > summary::-webkit-details-marker {
+    display: none;
+}
+
+.pb-step__more > summary::before {
+    content: '▸';
+    display: inline-block;
+    margin-right: 6px;
+    color: var(--muted);
+    transition: transform 0.12s ease;
+}
+
+.pb-step__more[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.pb-step__more ul {
+    margin: 0;
+    padding: 0 12px 10px 1.6em;
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.pb-step__more li + li {
+    margin-top: 4px;
+}
+
+.pb-step__actions--stack {
+    margin-top: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+}
+
+.pb-step__actions-primary,
+.pb-step__actions-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.pb-step__actions-primary .btn,
+.pb-step__actions-primary .fb-btn {
+    flex: 0 1 auto;
+}
+
+.pb-step__diag {
+    margin: 6px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
 .pb-step__actions .btn,
 .pb-step__actions .fb-btn,
 .cp-step__actions .btn,
@@ -248,6 +378,66 @@ body.it-workspace-shell .pb-page > .header .toolbar {
     border-color: color-mix(in srgb, var(--brand1) 46%, var(--border));
     background: color-mix(in srgb, var(--brand1) 7%, var(--card)) !important;
     transform: none;
+}
+
+/* Nebenaktionen: nach den Standard-Buttons, damit sie dezenter bleiben. */
+.pb-step__actions-secondary {
+    gap: 6px;
+    margin-top: 2px;
+    padding: 8px;
+    border: 1px solid var(--hairline, var(--border));
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--muted) 5%, var(--card, #fff));
+}
+
+.pb-step__actions .pb-step__actions-secondary .btn,
+.pb-step__actions .pb-step__actions-secondary .fb-btn,
+.cp-step__actions .pb-step__actions-secondary .btn,
+.cp-step__actions .pb-step__actions-secondary .fb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    margin: 0;
+    padding: 5px 11px;
+    border: 1px solid transparent !important;
+    border-radius: 8px;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--muted) !important;
+    text-decoration: none !important;
+}
+
+.pb-step__actions .pb-step__actions-secondary .btn .bi,
+.pb-step__actions .pb-step__actions-secondary .fb-btn .bi {
+    font-size: 0.9em;
+    opacity: 0.72;
+    line-height: 1;
+}
+
+.pb-step__actions .pb-step__actions-secondary .btn:hover,
+.pb-step__actions .pb-step__actions-secondary .fb-btn:hover,
+.cp-step__actions .pb-step__actions-secondary .btn:hover,
+.cp-step__actions .pb-step__actions-secondary .fb-btn:hover {
+    border-color: color-mix(in srgb, var(--brand1, #0d9f8a) 22%, var(--border)) !important;
+    background: color-mix(in srgb, var(--brand1, #0d9f8a) 7%, var(--card, #fff)) !important;
+    color: var(--heading) !important;
+    text-decoration: none !important;
+    transform: none;
+}
+
+.pb-step__actions .pb-step__actions-secondary .btn:hover .bi,
+.pb-step__actions .pb-step__actions-secondary .fb-btn:hover .bi {
+    opacity: 1;
+}
+
+.pb-step__actions .pb-step__actions-secondary .btn:focus-visible,
+.pb-step__actions .pb-step__actions-secondary .fb-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--brand1, #0d9f8a) 45%, transparent);
+    outline-offset: 1px;
 }
 
 .pb-step--optional,
@@ -384,7 +574,9 @@ html[data-theme='dark'] .cp-step:hover {
         flex-direction: column;
     }
     .pb-step,
-    .cp-step {
+    .cp-step,
+    .pb-step--stack,
+    .cp-step.pb-step--stack {
         grid-template-columns: 36px 1fr;
     }
 
@@ -398,5 +590,10 @@ html[data-theme='dark'] .cp-step:hover {
     .cp-step > .fb-btn {
         grid-column: 1 / -1;
         justify-self: start;
+    }
+
+    .pb-step__actions-primary,
+    .pb-step__actions-secondary {
+        width: 100%;
     }
 }

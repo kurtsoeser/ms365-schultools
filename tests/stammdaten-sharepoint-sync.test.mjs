@@ -32,6 +32,8 @@ import {
     normalizeItLibraryMeta,
     compareBackupPayloads,
     isLikelyFreshLocalBackup,
+    schooltoolV2HasMeaningfulContent,
+    shouldRefuseEmptyLocalPush,
     formatBackupCompareDe,
     isAutoSyncIgnoredChangeSource,
     shouldApplyRemoteBackup,
@@ -228,6 +230,18 @@ describe('stammdaten-sharepoint-sync-logic', () => {
                 }
             })
         ).toBe(true);
+        // Leere Jahr-Shell / normalisierte years.current+byLabel gelten als frisch
+        // (sonst blockiert Meta den SharePoint-Pull nach lokalem Datenverlust).
+        expect(
+            isLikelyFreshLocalBackup({
+                localStorage: {
+                    'ms365-schooltool-data-v2': JSON.stringify({
+                        years: { current: '2025/26', byLabel: { '2025/26': { students: [], classes: [] } } }
+                    }),
+                    'ms365-tenant-settings-v1': '{}'
+                }
+            })
+        ).toBe(true);
         expect(
             isLikelyFreshLocalBackup({
                 localStorage: {
@@ -235,7 +249,12 @@ describe('stammdaten-sharepoint-sync-logic', () => {
                     'ms365-tenant-settings-v1': '{}'
                 }
             })
-        ).toBe(false);
+        ).toBe(true);
+        expect(
+            schooltoolV2HasMeaningfulContent({
+                years: { current: '2025/26', byLabel: { '2025/26': { students: [{ id: '1' }] } } }
+            })
+        ).toBe(true);
         // Früherer Bug: leeres schooltool-data trotz vieler Werkzeug-Keys → stiller Import
         expect(
             isLikelyFreshLocalBackup({
@@ -257,6 +276,37 @@ describe('stammdaten-sharepoint-sync-logic', () => {
                     })
                 }
             })
+        ).toBe(false);
+        expect(
+            shouldRefuseEmptyLocalPush(
+                { localStorage: { 'ms365-schooltool-data-v2': JSON.stringify({ years: { current: '2026/27', byLabel: {} } }) } },
+                {
+                    localStorage: {
+                        'ms365-schooltool-data-v2': JSON.stringify({
+                            core: { schoolName: 'HTL Test', teachers: [{ name: 'A' }] },
+                            years: { current: '2025/26', byLabel: { '2025/26': { students: [{ id: '1' }] } } }
+                        })
+                    }
+                }
+            )
+        ).toBe(true);
+        expect(
+            shouldRefuseEmptyLocalPush(
+                {
+                    localStorage: {
+                        'ms365-schooltool-data-v2': JSON.stringify({
+                            core: { schoolName: 'HTL Test', teachers: [{ name: 'A' }] }
+                        })
+                    }
+                },
+                {
+                    localStorage: {
+                        'ms365-schooltool-data-v2': JSON.stringify({
+                            core: { schoolName: 'HTL Test', teachers: [{ name: 'A' }, { name: 'B' }] }
+                        })
+                    }
+                }
+            )
         ).toBe(false);
     });
 

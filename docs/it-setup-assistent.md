@@ -81,6 +81,7 @@ Kein Mehrschritt nötig: Status-Chips + **Website & Listen** + Paket-Buttons + P
 | Lehrer-Freistellung Setup | `tools/lehrer-freistellung-setup.html` |
 | Schulaktivitäten Flow-Setup | `tools/schulaktivitaeten-setup.html` (Konten-Suche + Rollen wie Listen-Tool) |
 | Elternbrief-Listen | `tools/sharepoint-liste-elternbrief.html` (schlank) |
+| Stammdaten-Listen | `tools/sharepoint-liste-stammdaten.html` (6 Schritte, Vorschau, Rechte-Matrix) |
 
 ## Nächste Kandidaten
 

@@ -10,6 +10,8 @@ export const ORG_CONSENT_CHAIN_KEY = 'ms365-org-consent-chain-v1';
 export const ORG_CONSENT_RETURN_KEY = 'ms365-org-consent-return-v1';
 export const ORG_CONSENT_LAST_TENANT_KEY = 'ms365-org-consent-last-tenant-v1';
 export const ORG_CONSENT_LAST_APP_KEY = 'ms365-org-consent-last-app-v1';
+export const ORG_CONSENT_PENDING_KEY = 'ms365-org-consent-pending-v1';
+export const ORG_CONSENT_LAST_FLASH_KEY = 'ms365-org-consent-last-flash-v1';
 export const ORG_CONSENT_STATE_PREFIX = 'ms365_org_consent:';
 
 export const PLAYBOOK_CONSENT_HREF = 'tools/playbook-daten-import-verknuepfen.html#consent';
@@ -167,17 +169,86 @@ export function parseOrgConsentState(state) {
 }
 
 /**
- * Unternehmensanwendung im Schul-Tenant (Permissions-Blade).
- * Nicht mit App-Registrierungen im Herausgeber-Tenant verwechseln –
- * dort sehen andere Schulen „App gibt es nicht“.
- * @param {string} appId
+ * Entra-Link zu Unternehmensanwendungen / Berechtigungen im Schul-Tenant.
+ * ManagedAppMenuBlade braucht objectId (Service Principal) – ohne objectId nur Übersicht.
+ * @param {string} [appId]
+ * @param {string} [objectId] Objekt-ID der Unternehmensanwendung im Schul-Tenant
  */
-export function buildEnterpriseAppPermissionsUrl(appId) {
-    const id = String(appId || '').trim();
-    if (!id) return ENTRA_ENTERPRISE_APPS_URL;
+export function buildEnterpriseAppPermissionsUrl(appId, objectId) {
+    const oid = String(objectId || '').trim();
+    const aid = String(appId || '').trim();
+    if (oid) {
+        let url =
+            'https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Permissions/objectId/' +
+            encodeURIComponent(oid);
+        if (aid) url += '/appId/' + encodeURIComponent(aid);
+        return url;
+    }
+    return ENTRA_ENTERPRISE_APPS_URL;
+}
+
+/**
+ * Absolute Rückkehr-URL zur Blaupause (stabil auch nach Redirect von ms365-schooltool.html).
+ * @param {string} [href]
+ * @param {{ MS365_MSAL_CONFIG?: { redirectUri?: string }, location?: Location }} [env]
+ */
+export function resolveOrgConsentReturnHref(href, env) {
+    const raw = String(href || PLAYBOOK_CONSENT_HREF).trim() || PLAYBOOK_CONSENT_HREF;
+    if (/^https?:\/\//i.test(raw)) return raw;
+    const e = env || (typeof window !== 'undefined' ? window : {});
+    try {
+        const redirect = resolveOrgConsentRedirectUri(e);
+        const base = new URL(redirect || (e.location && e.location.href) || 'https://localhost/');
+        const rootPath = String(base.pathname || '/').replace(/\/[^/]*$/, '') || '';
+        const rel = raw.replace(/^\//, '');
+        return base.origin + rootPath + '/' + rel;
+    } catch {
+        return raw;
+    }
+}
+
+/**
+ * Roh-Query der letzten Admin-Consent-Rückkehr speichern (auch bei Flash ohne UI).
+ * @param {string} search
+ * @param {Storage|null|undefined} [storage]
+ */
+export function rememberOrgConsentFlash(search, storage) {
+    const store = storeOf(storage);
+    if (!store) return;
+    const raw = String(search || '').trim();
+    if (!raw) return;
+    if (!/admin_consent=/i.test(raw) && !/ms365_org_consent:/i.test(raw) && !/[?&]error=/i.test(raw)) {
+        return;
+    }
+    try {
+        store.setItem(ORG_CONSENT_LAST_FLASH_KEY, raw.startsWith('?') ? raw : '?' + raw.replace(/^\?/, ''));
+    } catch {
+        /* ignore */
+    }
+}
+
+/**
+ * @param {Storage|null|undefined} [storage]
+ */
+export function getOrgConsentLastFlash(storage) {
+    const store = storeOf(storage);
+    if (!store) return '';
+    try {
+        return String(store.getItem(ORG_CONSENT_LAST_FLASH_KEY) || '').trim();
+    } catch {
+        return '';
+    }
+}
+
+/**
+ * Hinweis wenn Microsoft nur kurz „flasht“ (typisch: Consent schon da oder Rückkehr verloren).
+ */
+export function orgConsentFlashHint() {
     return (
-        'https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Permissions/appId/' +
-        encodeURIComponent(id)
+        'Kurzer Flash ohne Rechte-Liste heißt oft: Die Unternehmensanwendung existiert schon und Entra ' +
+        'leitet sofort zurück. Dann in Entra unter Unternehmensanwendung → Sicherheit → Berechtigungen ' +
+        '„Administratorzustimmung für die Organisation erteilen“ prüfen (Portal + IT). ' +
+        'Wenn die Rückkehr-URL admin_consent=True enthält, Status prüfen oder hier als erledigt markieren.'
     );
 }
 
@@ -190,12 +261,14 @@ export function resolveOrgConsentAppMeta(app, env) {
     const clientId =
         which === 'it' ? resolveItClientIdForConsent(env) : resolvePortalClientId(env);
     const displayName = which === 'it' ? ORG_CONSENT_IT_APP_NAME : ORG_CONSENT_PORTAL_APP_NAME;
+    const enterpriseAppsUrl = ENTRA_ENTERPRISE_APPS_URL;
     return {
         app: which,
         clientId,
         displayName,
-        enterpriseAppsUrl: ENTRA_ENTERPRISE_APPS_URL,
-        permissionsUrl: buildEnterpriseAppPermissionsUrl(clientId)
+        enterpriseAppsUrl,
+        /** @deprecated Alias – immer Übersicht, nie ManagedApp ohne objectId */
+        permissionsUrl: enterpriseAppsUrl
     };
 }
 
@@ -206,10 +279,10 @@ export function resolveOrgConsentAppMeta(app, env) {
 export function orgConsentStartUserHint(app) {
     const which = app === 'it' ? 'IT-App' : 'Portal- und IT-App';
     return (
-        'Als Global Admin (oder Application Admin) anmelden. Es muss eine lange Rechte-Liste erscheinen ' +
-        '(„Für Ihre Organisation überprüfen“), nicht nur der Login. ' +
-        'In der Adresszeile steht /adminconsent. Danach prüfen: Lehrkonto ohne „Administratorgenehmigung“. ' +
-        'Entra-Kontrolle nur unter Unternehmensanwendungen in Ihrem Schul-Tenant – nicht unter App-Registrierungen eines anderen Tenants (' +
+        'Als Global Admin (oder Application Admin) anmelden. Ideal: lange Rechte-Liste ' +
+        '(„Für Ihre Organisation überprüfen“) und /adminconsent in der Adresszeile. ' +
+        'Nur kurzer Flash? Oft ist die App schon im Tenant – dann Entra → Unternehmensanwendung → ' +
+        'Sicherheit → Berechtigungen → Administratorzustimmung prüfen (' +
         which +
         ').'
     );
@@ -270,7 +343,12 @@ export function buildOrgAdminConsentUrl(opts) {
     const authority =
         String((env.MS365_MSAL_CONFIG && env.MS365_MSAL_CONFIG.authority) || '').trim() ||
         'https://login.microsoftonline.com/organizations';
-    const tenantBase = authority.replace(/\/$/, '').replace(/\/v2\.0$/i, '');
+    let tenantBase = authority.replace(/\/$/, '').replace(/\/v2\.0$/i, '');
+    // Bekannter Schul-Tenant: gezielter Admin-Consent (weniger Account-Picker-Chaos).
+    const tenantHint = String((opts && opts.tenant) || getOrgConsentLastReturn().tenant || '').trim();
+    if (tenantHint && /organizations$/i.test(tenantBase)) {
+        tenantBase = tenantBase.replace(/\/organizations$/i, '/' + encodeURIComponent(tenantHint));
+    }
     const scopes = orgConsentScopesForApp(app, env);
     const url = new URL(tenantBase + '/v2.0/adminconsent');
     url.searchParams.set('client_id', clientId);
@@ -319,6 +397,157 @@ export function markOrgAdminConsentComplete(storage) {
     writeFlag(ORG_CONSENT_IT_KEY, true, storage);
     writeFlag(ORG_CONSENT_STORAGE_KEY, true, storage);
     return getOrgAdminConsentStatus(storage);
+}
+
+/**
+ * Scope-String eines oauth2PermissionGrant → reicht das für Portal bzw. IT?
+ * @param {string} scopeString
+ * @param {'portal'|'it'} which
+ */
+export function scopesSuggestOrgConsent(scopeString, which) {
+    const s = String(scopeString || '').toLowerCase();
+    if (!s.trim()) return false;
+    if (which === 'it') {
+        return (
+            /group\.readwrite\.all/.test(s) ||
+            /directory\.readwrite\.all/.test(s) ||
+            /user\.readwrite\.all/.test(s) ||
+            /sites\.manage\.all/.test(s) ||
+            /sites\.readwrite\.all/.test(s)
+        );
+    }
+    return (
+        /sites\.readwrite\.all/.test(s) ||
+        /group\.read\.all/.test(s) ||
+        /calendars\.readwrite/.test(s) ||
+        /groupmember\.read\.all/.test(s)
+    );
+}
+
+/**
+ * @param {unknown} grants
+ * @param {'portal'|'it'} which
+ */
+export function oauth2GrantsSuggestOrgConsent(grants, which) {
+    const list = Array.isArray(grants) ? grants : [];
+    for (let i = 0; i < list.length; i++) {
+        const row = list[i];
+        if (scopesSuggestOrgConsent(row && row.scope, which)) return true;
+    }
+    return false;
+}
+
+/**
+ * Live-Check in Entra: Service Principals + oauth2PermissionGrants.
+ * Bei Erfolg optional lokale Flags setzen.
+ *
+ * @param {{
+ *   getGraphToken?: (scopes: string[]) => Promise<string>,
+ *   graphJson?: (method: string, path: string, token: string, body?: unknown, version?: string) => Promise<any>,
+ *   env?: object,
+ *   storage?: Storage,
+ *   applyLocalFlags?: boolean
+ * }} [opts]
+ * @returns {Promise<{
+ *   portal: boolean,
+ *   it: boolean,
+ *   complete: boolean,
+ *   portalSp: boolean,
+ *   itSp: boolean,
+ *   message: string,
+ *   status: ReturnType<typeof getOrgAdminConsentStatus>
+ * }>}
+ */
+export async function probeOrgAdminConsentFromGraph(opts) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const env = options.env || (typeof window !== 'undefined' ? window : {});
+    const portalAppId = resolvePortalClientId(env);
+    const itAppId = resolveItClientIdForConsent(env);
+    const getGraphToken =
+        typeof options.getGraphToken === 'function' ? options.getGraphToken : null;
+    const graphJson = typeof options.graphJson === 'function' ? options.graphJson : null;
+    const applyLocalFlags = options.applyLocalFlags !== false;
+
+    if (!getGraphToken || !graphJson) {
+        throw new Error('Graph-Probe braucht getGraphToken und graphJson.');
+    }
+    if (!portalAppId && !itAppId) {
+        throw new Error('Keine Portal-/IT-Client-ID konfiguriert.');
+    }
+
+    const token = await getGraphToken([
+        'https://graph.microsoft.com/User.Read',
+        'https://graph.microsoft.com/Directory.Read.All'
+    ]);
+
+    async function loadSp(appId) {
+        const id = String(appId || '').trim();
+        if (!id) return null;
+        const data = await graphJson(
+            'GET',
+            '/servicePrincipals?$filter=' +
+                encodeURIComponent("appId eq '" + id.replace(/'/g, "''") + "'") +
+                '&$select=id,appId,displayName&$top=1',
+            token
+        );
+        const row = data && Array.isArray(data.value) ? data.value[0] : null;
+        return row && row.id ? row : null;
+    }
+
+    async function loadGrants(spObjectId) {
+        const id = String(spObjectId || '').trim();
+        if (!id) return [];
+        const data = await graphJson(
+            'GET',
+            '/oauth2PermissionGrants?$filter=' +
+                encodeURIComponent("clientId eq '" + id.replace(/'/g, "''") + "'") +
+                '&$top=40',
+            token
+        );
+        return data && Array.isArray(data.value) ? data.value : [];
+    }
+
+    const portalSp = await loadSp(portalAppId);
+    const itSp = await loadSp(itAppId);
+    const portalGrants = portalSp ? await loadGrants(portalSp.id) : [];
+    const itGrants = itSp ? await loadGrants(itSp.id) : [];
+    const portal = !!(portalSp && oauth2GrantsSuggestOrgConsent(portalGrants, 'portal'));
+    const it = !!(itSp && oauth2GrantsSuggestOrgConsent(itGrants, 'it'));
+
+    if (applyLocalFlags) {
+        if (portal) markOrgAdminConsentApp('portal', options.storage);
+        if (it) markOrgAdminConsentApp('it', options.storage);
+    }
+
+    const status = getOrgAdminConsentStatus(options.storage);
+    const complete = !!(portal && it);
+    let message;
+    if (complete) {
+        message = 'Entra: Portal- und IT-App haben Organisations-Zustimmung.';
+    } else if (portal && !it) {
+        message = itSp
+            ? 'Entra: Portal ok – IT-App ohne ausreichende Admin-Zustimmung.'
+            : 'Entra: Portal ok – IT-Unternehmensanwendung fehlt noch.';
+    } else if (it && !portal) {
+        message = portalSp
+            ? 'Entra: IT ok – Portal-App ohne ausreichende Admin-Zustimmung.'
+            : 'Entra: IT ok – Portal-Unternehmensanwendung fehlt noch.';
+    } else if (!portalSp && !itSp) {
+        message = 'Entra: Weder Portal- noch IT-Unternehmensanwendung gefunden.';
+    } else {
+        message =
+            'Entra: Apps gefunden, aber noch keine ausreichende Admin-Zustimmung (Berechtigungen).';
+    }
+
+    return {
+        portal,
+        it,
+        complete,
+        portalSp: !!portalSp,
+        itSp: !!itSp,
+        message,
+        status
+    };
 }
 
 /**
@@ -398,21 +627,35 @@ function assignConsentUrl(url, opts) {
 export function startOrgAdminConsentFlow(opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
     const session = sessionOf(options.session);
+    const storage = storeOf(options.storage);
     const env = options.env || (typeof window !== 'undefined' ? window : {});
     const app = options.app === 'it' ? 'it' : 'portal';
+    const retAbs = resolveOrgConsentReturnHref(
+        options.returnHref || PLAYBOOK_CONSENT_HREF,
+        env
+    );
     if (session) {
         try {
             // IT-only: keine weitere Kette; Portal-Start verkettet standardmäßig zur IT-App.
             const chain =
                 app === 'it' ? false : options.chainIt !== false;
             session.setItem(ORG_CONSENT_CHAIN_KEY, chain ? '1' : '0');
-            const ret = String(options.returnHref || PLAYBOOK_CONSENT_HREF).trim();
-            if (ret) session.setItem(ORG_CONSENT_RETURN_KEY, ret);
+            if (retAbs) session.setItem(ORG_CONSENT_RETURN_KEY, retAbs);
         } catch {
             /* ignore */
         }
     }
-    const url = buildOrgAdminConsentUrl({ app, env });
+    if (storage) {
+        try {
+            storage.setItem(
+                ORG_CONSENT_PENDING_KEY,
+                JSON.stringify({ app: app, at: Date.now(), returnHref: retAbs })
+            );
+        } catch {
+            /* ignore */
+        }
+    }
+    const url = buildOrgAdminConsentUrl({ app, env, tenant: options.tenant });
     return assignConsentUrl(url, options);
 }
 
@@ -429,6 +672,7 @@ export function consumeOrgAdminConsentReturn(opts) {
     if (!search && typeof window !== 'undefined' && window.location) {
         search = String(window.location.search || '');
     }
+    rememberOrgConsentFlash(search, storage);
     const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     const stateApp = parseOrgConsentState(params.get('state') || '');
     const adminConsent = String(params.get('admin_consent') || '').toLowerCase();
@@ -455,17 +699,25 @@ export function consumeOrgAdminConsentReturn(opts) {
     let status = getOrgAdminConsentStatus(storage);
     if (ok) status = markOrgAdminConsentApp(app, storage);
     if (ok || tenant) writeOrgConsentLastReturn({ tenant, app }, storage);
+    try {
+        const store = storeOf(storage);
+        if (store) store.removeItem(ORG_CONSENT_PENDING_KEY);
+    } catch {
+        /* ignore */
+    }
 
     let chain = true;
-    let returnHref = PLAYBOOK_CONSENT_HREF;
+    let returnHref = resolveOrgConsentReturnHref(PLAYBOOK_CONSENT_HREF, env);
     if (session) {
         try {
             chain = String(session.getItem(ORG_CONSENT_CHAIN_KEY) || '1') !== '0';
-            returnHref = String(session.getItem(ORG_CONSENT_RETURN_KEY) || '').trim() || returnHref;
+            returnHref =
+                String(session.getItem(ORG_CONSENT_RETURN_KEY) || '').trim() || returnHref;
         } catch {
             /* ignore */
         }
     }
+    returnHref = resolveOrgConsentReturnHref(returnHref, env);
 
     let nextUrl = '';
     if (ok && app === 'portal' && chain && !status.it) {
@@ -534,7 +786,11 @@ if (typeof window !== 'undefined') {
         buildOrgAdminConsentUrl,
         buildEnterpriseAppPermissionsUrl,
         resolveOrgConsentAppMeta,
+        resolveOrgConsentReturnHref,
         orgConsentStartUserHint,
+        orgConsentFlashHint,
+        rememberOrgConsentFlash,
+        getOrgConsentLastFlash,
         startOrgAdminConsentFlow,
         consumeOrgAdminConsentReturn,
         getOrgAdminConsentStatus,
@@ -542,6 +798,9 @@ if (typeof window !== 'undefined') {
         isOrgAdminConsentComplete,
         markOrgAdminConsentApp,
         markOrgAdminConsentComplete,
+        scopesSuggestOrgConsent,
+        oauth2GrantsSuggestOrgConsent,
+        probeOrgAdminConsentFromGraph,
         isAdminConsentRequiredError,
         teacherAdminConsentHint,
         resolvePlaybookConsentHref,

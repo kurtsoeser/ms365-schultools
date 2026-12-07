@@ -1,5 +1,5 @@
-/**
- * UI-Bootstrap: Wizard + Berechtigungen für sharepoint-liste-stammdaten.html
+﻿/**
+ * UI-Bootstrap: Wizard + Berechtigungen fÃ¼r sharepoint-liste-stammdaten.html
  */
 import { applyStammdatenPackagePermissions } from './stammdaten-liste-permissions.js';
 import {
@@ -16,6 +16,10 @@ import {
     validateWizardStep,
     wizardPhaseHint
 } from './sharepoint-liste-stammdaten-wizard.js';
+import {
+    buildStammdatenPreviewModels,
+    renderStammdatenPreviewHtml
+} from './sharepoint-liste-stammdaten-preview.js';
 import { resolveIntranetListTitle } from '../../shared/intranet-list-title-logic.js';
 import { readGrantRowsFromDom } from './stammdaten-perm-matrix-ui.js';
 import {
@@ -34,15 +38,31 @@ function $(id) {
     return document.getElementById(id);
 }
 
+function openProtocol() {
+    const details = $('spsProtocol');
+    if (details) details.open = true;
+    const el = $('spsLog');
+    if (el && el.scrollIntoView) {
+        try {
+            el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        } catch {
+            /* ignore */
+        }
+    }
+}
+
 function log(msg) {
     const el = $('spsLog');
     if (!el) return;
-    el.textContent += (el.textContent ? '\n' : '') + msg;
+    const prev = String(el.textContent || '').trim();
+    const next = prev && prev !== 'Noch keine Aktion.' ? prev + '\n' + msg : String(msg);
+    el.textContent = next;
     el.scrollTop = el.scrollHeight;
+    openProtocol();
 }
 
-function toast(m) {
-    if (typeof window.ms365ToastOrAlert === 'function') window.ms365ToastOrAlert(m);
+function toast(m, opts) {
+    if (typeof window.ms365ToastOrAlert === 'function') window.ms365ToastOrAlert(m, opts);
     else window.alert(m);
 }
 
@@ -50,7 +70,8 @@ function readRunOptsFromDom() {
     const alwaysNew = $('spsAlwaysNew') && $('spsAlwaysNew').checked;
     return {
         syncMode: !alwaysNew,
-        removeOrphans: !($('spsRemoveOrphans') && !$('spsRemoveOrphans').checked)
+        removeOrphans: !($('spsRemoveOrphans') && !$('spsRemoveOrphans').checked),
+        clearListFirst: !!( $('spsClearFirst') && $('spsClearFirst').checked )
     };
 }
 
@@ -82,6 +103,7 @@ function wizardContextFromDom() {
         siteUrl: String($('spsSiteUrl') && $('spsSiteUrl').value || '').trim(),
         syncMode: ro.syncMode,
         removeOrphans: ro.removeOrphans,
+        clearListFirst: ro.clearListFirst,
         lists: {
             schueler: lists.schueler,
             faecher: lists.faecher,
@@ -115,8 +137,10 @@ function refreshSummaryPane() {
         '</li>' +
         '<li><strong>Modus:</strong> ' +
         escapeHtml(sum.mode) +
-        ' · ' +
+        ' Â· ' +
         escapeHtml(sum.orphans) +
+        ' Â· ' +
+        escapeHtml(sum.clearFirst) +
         '</li>' +
         '<li><strong>Listen:</strong> ' +
         escapeHtml(sum.listsText) +
@@ -125,6 +149,23 @@ function refreshSummaryPane() {
         escapeHtml(sum.perms) +
         '</li>' +
         '</ul>';
+}
+
+function loadTenantSettingsSafe() {
+    if (typeof window.ms365TenantSettingsLoad !== 'function') return {};
+    try {
+        return window.ms365TenantSettingsLoad() || {};
+    } catch {
+        return {};
+    }
+}
+
+function refreshPreviewPane() {
+    const host = $('spsPreviewHost');
+    if (!host) return;
+    const ctx = wizardContextFromDom();
+    const models = buildStammdatenPreviewModels(loadTenantSettingsSafe(), ctx.lists, ctx.listTitles);
+    host.innerHTML = renderStammdatenPreviewHtml(models);
 }
 
 function escapeHtml(s) {
@@ -163,6 +204,7 @@ function showWizardStep(n) {
     }
     const runFooter = $('spsWizardRunFooter');
     if (runFooter) runFooter.hidden = step !== SPS_WIZARD_STEP_COUNT;
+    if (step === 3) refreshPreviewPane();
     if (step === SPS_WIZARD_STEP_COUNT) refreshSummaryPane();
     try {
         const u = new URL(window.location.href);
@@ -210,7 +252,7 @@ function wireWizard() {
             const cur = loadWizardStep();
             if (!tryAdvance(cur)) return;
             if (cur >= SPS_WIZARD_STEP_COUNT) {
-                toast('Unten „Abgleichen / anlegen“ starten oder Schritt 1–4 anpassen.');
+                toast('Unten „Abgleichen / anlegen“ starten oder Schritt 1–5 anpassen.');
                 return;
             }
             showWizardStep(cur + 1);
@@ -327,21 +369,25 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (
                 !window.confirm(
-                    'Berechtigungen auf die gewählten Stammdaten-Listen anwenden?\n\nVererbung wird gebrochen; breite Site-Gruppen entfernt; Entra-Gruppen erhalten die Rollen gemäß Profil.'
+                    'Berechtigungen auf die gewÃ¤hlten Stammdaten-Listen anwenden?\n\nVererbung wird gebrochen; breite Site-Gruppen entfernt; Entra-Gruppen erhalten die Rollen gemÃ¤ÃŸ Profil.'
                 )
             ) {
                 return;
             }
             if ($('spsLog')) $('spsLog').textContent = '';
+            openProtocol();
+            log('Berechtigungslauf gestartet â€¦');
             window
                 .ms365SpoStammdatenApplyPermissions(webUrl, collectListOptsFromForm(), log)
                 .then(function () {
-                    toast('Berechtigungen angewendet.');
+                    log('Berechtigungen angewendet.');
+                    toast('Berechtigungen angewendet.', { kind: 'success' });
                 })
                 .catch(function (e) {
                     log('FEHLER: ' + (e && e.message ? e.message : String(e)));
-                    toast('Fehler: ' + (e && e.message ? e.message : e));
+                    toast('Fehler: ' + (e && e.message ? e.message : e), { kind: 'error' });
                 });
         });
     }
 });
+

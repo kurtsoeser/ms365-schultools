@@ -93,6 +93,22 @@
   }
 
   // Admin-Consent (v2.0/adminconsent) kommt als Query zurück – vor MSAL prüfen.
+  // Flash-Query sofort lokal merken (auch wenn Modul-Import hakt).
+  try {
+    var _consentSearch = String(window.location.search || '');
+    if (
+      /admin_consent=/i.test(_consentSearch) ||
+      /ms365_org_consent:/i.test(_consentSearch) ||
+      /[?&]error=/i.test(_consentSearch)
+    ) {
+      localStorage.setItem(
+        'ms365-org-consent-last-flash-v1',
+        _consentSearch.charAt(0) === '?' ? _consentSearch : '?' + _consentSearch
+      );
+    }
+  } catch (_flashErr) {
+    /* ignore */
+  }
   try {
     var consentMod = await import('../shared/org-admin-consent.js');
     var consentResult = consentMod.bootOrgAdminConsentReturn({
@@ -257,9 +273,9 @@
     'sharepoint-intranet': 'tools/sharepoint-intranet-hub.html',
     intranet: 'tools/sharepoint-intranet-hub.html',
     hub: 'tools/sharepoint-intranet-hub.html',
-    lehrerliste: 'tools/sharepoint-liste-lehrer.html',
-    'sharepoint-lehrer': 'tools/sharepoint-liste-lehrer.html',
-    'sharepoint-liste-lehrer': 'tools/sharepoint-liste-lehrer.html',
+    lehrerliste: 'tools/sharepoint-liste-stammdaten.html',
+    'sharepoint-lehrer': 'tools/sharepoint-liste-stammdaten.html',
+    'sharepoint-liste-lehrer': 'tools/sharepoint-liste-stammdaten.html',
     'stammdaten-listen': 'tools/sharepoint-liste-stammdaten.html',
     'sharepoint-stammdaten': 'tools/sharepoint-liste-stammdaten.html',
     'sharepoint-liste-stammdaten': 'tools/sharepoint-liste-stammdaten.html',

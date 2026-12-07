@@ -334,6 +334,35 @@ export function entraGroupLogonName(groupObjectId) {
 }
 
 /**
+ * Mehrere SharePoint-Logon-Formate für Entra-Gruppen (Security / M365 / Tenant).
+ * `c:0o.c|…` scheitert in manchen Schul-Tenants; dann oft `c:0t.c|tenant|…` oder Mail.
+ * @param {string} groupObjectId
+ * @param {string} [mailOrLabel]
+ * @returns {string[]}
+ */
+export function entraGroupLogonNameCandidates(groupObjectId, mailOrLabel) {
+    const id = String(groupObjectId || '').trim();
+    const label = String(mailOrLabel || '').trim();
+    /** @type {string[]} */
+    const out = [];
+    const push = function (v) {
+        const s = String(v || '').trim();
+        if (!s) return;
+        if (out.indexOf(s) >= 0) return;
+        out.push(s);
+    };
+    if (id) {
+        push(entraGroupLogonName(id));
+        push('c:0t.c|tenant|' + id);
+    }
+    if (label && label.indexOf('@') >= 0) {
+        push(label);
+        push('i:0#.f|membership|' + label.toLowerCase());
+    }
+    return out;
+}
+
+/**
  * @param {{ listTitle?: string, itGroupId?: string, itGroupMail?: string }} input
  */
 export function buildItLibraryPlan(input) {
@@ -644,9 +673,79 @@ function isEmptyStorageValue(v) {
     return false;
 }
 
+function yearBucketsFromSchooltool(data) {
+    const years = data && data.years && typeof data.years === 'object' ? data.years : null;
+    if (!years) return [];
+    const byLabel = years.byLabel && typeof years.byLabel === 'object' ? years.byLabel : null;
+    if (byLabel) {
+        return Object.keys(byLabel).map(function (lab) {
+            return byLabel[lab];
+        });
+    }
+    // Legacy: years['2025/26'] = { students, … }
+    return Object.keys(years)
+        .filter(function (k) {
+            return k !== 'current' && k !== 'byLabel';
+        })
+        .map(function (k) {
+            return years[k];
+        });
+}
+
+/**
+ * Ob ms365-schooltool-data-v2 echte Schuldaten enthält (nicht nur leere Shell nach Normalize).
+ * @param {object|null|undefined} data
+ */
+export function schooltoolV2HasMeaningfulContent(data) {
+    if (!data || typeof data !== 'object') return false;
+    const core = data.core && typeof data.core === 'object' ? data.core : {};
+    if (String(core.schoolName || '').trim()) return true;
+    if (String(core.domain || '').trim()) return true;
+    const coreLists = [
+        'teachers',
+        'subjects',
+        'arges',
+        'admin',
+        'adminRoles',
+        'administration',
+        'verwaltungAudienceGroups',
+        'adminAudienceMemberships'
+    ];
+    for (let i = 0; i < coreLists.length; i++) {
+        const arr = core[coreLists[i]];
+        if (Array.isArray(arr) && arr.length) return true;
+    }
+    const orgLists = [core.verwaltungOrganigramm, core.schulOrganigramm];
+    for (let j = 0; j < orgLists.length; j++) {
+        const org = orgLists[j];
+        if (org && Array.isArray(org.nodes) && org.nodes.length) return true;
+    }
+    const buckets = yearBucketsFromSchooltool(data);
+    const yearFields = ['students', 'classes', 'guardians', 'teachers', 'studentCouncil'];
+    for (let b = 0; b < buckets.length; b++) {
+        const bucket = buckets[b];
+        if (!bucket || typeof bucket !== 'object') continue;
+        for (let f = 0; f < yearFields.length; f++) {
+            const rows = bucket[yearFields[f]];
+            if (Array.isArray(rows) && rows.length) return true;
+        }
+    }
+    const setup = data.setup && typeof data.setup === 'object' ? data.setup : {};
+    const sp = setup.schoolProfile && typeof setup.schoolProfile === 'object' ? setup.schoolProfile : {};
+    if (String(sp.schoolCode || '').trim()) return true;
+    if (String(sp.logoUrl || '').trim() || String(sp.logoDataUrl || '').trim()) return true;
+    const profileKeys = Object.keys(sp).filter(function (k) {
+        return !isEmptyStorageValue(sp[k]);
+    });
+    if (profileKeys.length) return true;
+    return false;
+}
+
 /**
  * Ob lokal praktisch kein Schul-/App-Inhalt liegt (nur dann Silent-Import erlaubt).
  * Früher: leeres schooltool-data-v2 → „frisch“ trotz vieler Werkzeug-Keys → Datenverlust.
+ * Wichtig: eine normalisierte leere Shell (`years.current` + leeres `byLabel`) gilt als frisch,
+ * sonst blockiert Meta/Fingerprint den SharePoint-Pull und ein leerer Push überschreibt die Sicherung.
  * @param {object|null|undefined} payload Browser-Backup (buildBackup / SharePoint-JSON)
  */
 export function isLikelyFreshLocalBackup(payload) {
@@ -657,14 +756,7 @@ export function isLikelyFreshLocalBackup(payload) {
     if (raw != null && raw !== '') {
         try {
             const data = typeof raw === 'object' ? raw : JSON.parse(String(raw));
-            const years = data.years && typeof data.years === 'object' ? Object.keys(data.years) : [];
-            if (years.length) return false;
-            if (data.core && typeof data.core === 'object') {
-                const coreKeys = Object.keys(data.core).filter(function (k) {
-                    return !isEmptyStorageValue(data.core[k]);
-                });
-                if (coreKeys.length) return false;
-            }
+            if (schooltoolV2HasMeaningfulContent(data)) return false;
         } catch {
             /* nicht parsebar, aber vorhanden → nicht als leer werten */
             return false;
@@ -675,9 +767,46 @@ export function isLikelyFreshLocalBackup(payload) {
         if (k.indexOf('ms365-') !== 0 && k.indexOf('webuntis-') !== 0) return false;
         if (FRESH_LOCAL_IGNORE_KEYS[k]) return false;
         if (k.indexOf('ms365-spo-auto-pull-done-v1') === 0) return false;
+        if (k === 'ms365-schooltool-data-v2') return false;
         return !isEmptyStorageValue(loc[k]);
     });
     return meaningful.length === 0;
+}
+
+/**
+ * Leeren/dünnen lokalen Stand nicht über eine volle SharePoint-Sicherung schreiben.
+ * @param {object|null|undefined} localPayload
+ * @param {object|null|undefined} remotePayload
+ */
+export function shouldRefuseEmptyLocalPush(localPayload, remotePayload) {
+    if (!remotePayload || typeof remotePayload !== 'object') return false;
+    if (!isLikelyFreshLocalBackup(localPayload)) return false;
+    try {
+        const remStore =
+            remotePayload.localStorage && typeof remotePayload.localStorage === 'object'
+                ? remotePayload.localStorage
+                : null;
+        if (!remStore) {
+            // Auch ohne localStorage-Slice: bekannte Summary / Größe
+            const sum = remotePayload.schooltoolSummary;
+            if (sum && typeof sum === 'object') {
+                const n =
+                    (Number(sum.teacherCount) || 0) +
+                    (Number(sum.studentCount) || 0) +
+                    (Number(sum.classCount) || 0) +
+                    (Number(sum.subjectCount) || 0) +
+                    (Number(sum.schulOrganigrammNodeCount) || 0);
+                if (n > 0 || String(sum.schoolName || '').trim()) return true;
+            }
+            return false;
+        }
+        const raw = remStore['ms365-schooltool-data-v2'];
+        if (raw == null || raw === '') return false;
+        const data = typeof raw === 'object' ? raw : JSON.parse(String(raw));
+        return schooltoolV2HasMeaningfulContent(data);
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -1199,6 +1328,7 @@ export default {
     describeRemoteBackup,
     isBroadSiteAudience,
     entraGroupLogonName,
+    entraGroupLogonNameCandidates,
     buildItLibraryPlan,
     isItLibraryConfigured,
     normalizeItLibraryMeta,
@@ -1208,6 +1338,8 @@ export default {
     scoreItLibraryDiscoverySite,
     ENTRA_GUID_RE,
     isLikelyFreshLocalBackup,
+    schooltoolV2HasMeaningfulContent,
+    shouldRefuseEmptyLocalPush,
     compareBackupPayloads,
     BACKUP_COVERAGE_SPOTLIGHT_KEYS,
     summarizeSchooltoolFromBackup,

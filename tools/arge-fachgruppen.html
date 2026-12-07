@@ -13,9 +13,10 @@
     <link rel="stylesheet" href="../src/shared/design-tokens.css?v=2">
     <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=10">
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=9">
-    <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=3">
-    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=3">
+    <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=5">
+    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=8">
     <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css">
+    <link rel="stylesheet" href="../src/shared/tool-modern.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 /* ===== Welle 3 UI chrome ===== */
@@ -149,14 +150,8 @@ button.btn-success {
             flex: 1;
             min-width: 0;
         }
-        .afg-bulk-owner {
-            margin-top: 12px;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            background: var(--card);
-        }
         .afg-bulk-owner .field { margin: 0 0 8px; }
+        .afg-bulk-owner .field:last-child { margin-bottom: 0; }
         .afg-bulk-owner-row {
             display: flex;
             flex-wrap: wrap;
@@ -170,20 +165,31 @@ button.btn-success {
         }
         .afg-bulk-owner-row .btn {
             margin: 0;
-            padding: 8px 12px;
+            min-height: 2.1rem;
+            height: 2.1rem;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            box-shadow: none;
+            transform: none;
         }
+        .afg-bulk-owner-row .btn:hover { transform: none; }
         .afg-bulk-status {
             margin: 8px 0 0;
             font-size: 0.88em;
             line-height: 1.4;
             white-space: pre-wrap;
         }
-        #afgSelectionBar .gd-overflow > summary {
+        #afgSelectionBar .gd-overflow__menu .checkbox-label {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            padding: 8px 10px;
+            margin: 0;
+            font-weight: 600;
             font-size: 0.88rem;
-            font-weight: 650;
-            letter-spacing: 0;
-            padding: 0 12px;
-            min-width: 0;
+            line-height: 1.35;
+            color: var(--heading);
         }
     </style>
 </head>
@@ -196,49 +202,35 @@ button.btn-success {
                 <span class="header-tool-indicator__name"><i class="bi bi-collection"></i>ARGE &amp; Fachgruppen</span>
             </div>
             <p>Fachgruppen und ARGE aus den Stammdaten mit Microsoft&nbsp;365 verknüpfen oder anlegen.</p>
-            <p class="header-help-row"><a href="../hilfe.html#tool-arge" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
             <div id="ms365AuthWidget" class="header-auth-slot"></div>
-            <div class="toolbar">
-                <a class="btn" href="../index.html"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                <a class="btn" href="../tenant.html"><i class="bi bi-database"></i>Stammdaten</a>
-                <a class="btn" href="jahrgangsgruppen.html"><i class="bi bi-diagram-3"></i>Klassengruppen</a>
-            </div>
         </div>
 
         <div class="content">
-            <section class="mg-hero" aria-label="Stand">
-                <h1 class="fb-greet">ARGE &amp; Fachgruppen</h1>
-                <p class="fb-sub">Katalog links · Live-Details rechts · fehlende Gruppen können Sie gebündelt anlegen.</p>
-            </section>
             <div data-ms365-empty-state data-ms365-empty-message="Noch keine Fächer oder ARGEs in den Stammdaten. Pflegen Sie den Katalog unter Stammdaten – oder starten Sie die Demo."></div>
+            <div class="mg-catalog-rail mg-catalog-rail--page" aria-label="Katalog-Aktionen">
+                <button type="button" class="btn mg-catalog-rail__reload" id="slgBtnReloadLists" title="Katalog aus den Stammdaten neu laden" aria-label="Aktualisieren"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                <button type="button" class="btn" id="afgBtnSelectionMode" aria-pressed="false" title="Mehrfachauswahl ein- oder ausschalten"><i class="bi bi-check2-square" aria-hidden="true"></i>Auswählen</button>
+                <button type="button" class="btn btn-success" id="afgBtnAddCatalog" title="Neuen Katalogeintrag anlegen und in die Stammdaten schreiben"><i class="bi bi-plus-lg" aria-hidden="true"></i>Neue Gruppe</button>
+                <details class="gd-overflow" id="afgMasterOverflow">
+                    <summary class="btn" aria-label="Weitere Katalogaktionen" title="Weitere Aktionen">Mehr</summary>
+                    <div class="gd-overflow__menu" role="menu">
+                        <button type="button" id="afgBtnEditCatalog" role="menuitem" disabled><i class="bi bi-pencil" aria-hidden="true"></i>Bearbeiten</button>
+                        <button type="button" class="gd-overflow__danger" id="afgBtnDeleteCatalog" role="menuitem" disabled><i class="bi bi-trash" aria-hidden="true"></i>Löschen</button>
+                        <button type="button" id="afgBtnSelectUnmatched" role="menuitem"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Nicht verknüpfte ankreuzen</button>
+                        <button type="button" id="afgBtnSelectMatched" role="menuitem"><i class="bi bi-check2-all" aria-hidden="true"></i>Verknüpfte ankreuzen</button>
+                        <button type="button" id="afgBtnAliasSettings" role="menuitem"><i class="bi bi-at" aria-hidden="true"></i>Alias-Präfix …</button>
+                    </div>
+                </details>
+            </div>
             <div class="gd-layout">
                 <section class="panel" aria-label="Gruppen auswählen">
                     <div class="panel-body">
-                        <div class="gd-master-head">
-                            <div class="gd-master-head__titles">
-                                <h2 id="afgMasterTitle">Fachgruppen</h2>
-                                <p class="gd-master-head__count" id="afgListSummary">–</p>
-                            </div>
-                            <div class="gd-master-head__actions">
-                                <button type="button" class="btn alt" id="afgBtnSelectionMode" aria-pressed="false" title="Mehrfachauswahl ein- oder ausschalten"><i class="bi bi-check2-square"></i>Auswählen</button>
-                                <button type="button" class="btn btn-success" id="afgBtnAddCatalog" title="Neuen Katalogeintrag anlegen und in die Stammdaten schreiben"><i class="bi bi-plus-lg"></i>Neue Gruppe</button>
-                                <details class="gd-overflow" id="afgMasterOverflow">
-                                    <summary aria-label="Weitere Katalogaktionen" title="Weitere Aktionen">···</summary>
-                                    <div class="gd-overflow__menu" role="menu">
-                                        <button type="button" id="afgBtnEditCatalog" role="menuitem" disabled><i class="bi bi-pencil" aria-hidden="true"></i>Bearbeiten</button>
-                                        <button type="button" class="gd-overflow__danger" id="afgBtnDeleteCatalog" role="menuitem" disabled><i class="bi bi-trash" aria-hidden="true"></i>Löschen</button>
-                                        <button type="button" id="slgBtnReloadLists" role="menuitem" title="Katalog aus den Stammdaten neu laden"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i>Aktualisieren</button>
-                                        <button type="button" id="afgBtnSelectUnmatched" role="menuitem"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Nicht verknüpfte ankreuzen</button>
-                                        <button type="button" id="afgBtnSelectMatched" role="menuitem"><i class="bi bi-check2-all" aria-hidden="true"></i>Verknüpfte ankreuzen</button>
-                                        <button type="button" id="afgBtnAliasSettings" role="menuitem"><i class="bi bi-at" aria-hidden="true"></i>Alias-Präfix …</button>
-                                    </div>
-                                </details>
-                            </div>
-                        </div>
                         <div class="afg-kind-switch" role="group" aria-label="Katalogart">
                             <button type="button" class="btn" id="afgKindSubject" data-afg-kind="subject" aria-pressed="true"><i class="bi bi-journal-text"></i>Fachgruppen</button>
                             <button type="button" class="btn" id="afgKindArge" data-afg-kind="arge" aria-pressed="false"><i class="bi bi-people"></i>ARGE</button>
                         </div>
+                        <p class="gd-master-head__count" id="afgListSummary" style="margin:0 0 8px;">–</p>
+                        <span id="afgMasterTitle" class="visually-hidden">Fachgruppen</span>
                         <div class="field" style="margin:0 0 10px;">
                             <label class="visually-hidden" for="afgListFilter">Gruppen suchen</label>
                             <input type="search" id="afgListFilter" placeholder="Gruppen suchen" autocomplete="off" style="width:100%; box-sizing:border-box;">
@@ -255,43 +247,45 @@ button.btn-success {
                             </div>
                         </details>
                         <div class="gd-selection-bar" id="afgSelectionBar" aria-label="Auswahlaktionen">
-                            <span class="gd-selection-bar__count" id="afgBulkCount">0 ausgewählt</span>
+                            <div class="gd-selection-bar__head">
+                                <span class="gd-selection-bar__count" id="afgBulkCount">0 ausgewählt</span>
+                                <button type="button" class="btn btn-ghost gd-selection-bar__clear" id="afgBtnSelectNone" title="Auswahl aufheben"><i class="bi bi-x-lg" aria-hidden="true"></i>Aufheben</button>
+                            </div>
                             <div class="gd-selection-bar__actions">
-                                <button type="button" class="btn" id="afgBtnBulkMatchExisting" title="Mit vorhandenen M365-Gruppen per Alias verknüpfen">Mit vorhandenen verknüpfen</button>
-                                <button type="button" class="btn" id="afgBtnBulkCreate" title="Fehlende Gruppen in Microsoft 365 anlegen">Fehlende anlegen</button>
-                                <button type="button" class="btn" id="afgBtnBulkOwner" title="Besitzer setzen">Besitzer setzen</button>
+                                <button type="button" class="btn" id="afgBtnBulkMatchExisting" title="Mit vorhandenen M365-Gruppen per Alias verknüpfen"><i class="bi bi-link-45deg" aria-hidden="true"></i>Verknüpfen</button>
+                                <button type="button" class="btn" id="afgBtnBulkCreate" title="Fehlende Gruppen in Microsoft 365 anlegen"><i class="bi bi-plus-lg" aria-hidden="true"></i>Anlegen</button>
+                                <button type="button" class="btn" id="afgBtnBulkOwner" title="Besitzer für alle ausgewählten Gruppen setzen"><i class="bi bi-person-gear" aria-hidden="true"></i>Besitzer</button>
                                 <details class="gd-overflow" id="afgBulkOverflow">
-                                    <summary aria-label="Weitere Aktionen">Weitere Aktionen</summary>
+                                    <summary class="btn" aria-label="Weitere Aktionen" title="Weitere Aktionen">Mehr</summary>
                                     <div class="gd-overflow__menu" role="menu">
-                                        <button type="button" id="afgBtnBulkRename" role="menuitem">Gruppennamen vereinheitlichen</button>
-                                        <label class="checkbox-label" style="display:flex;gap:8px;align-items:flex-start;padding:8px 10px;margin:0;font-weight:600;">
+                                        <button type="button" id="afgBtnBulkRename" role="menuitem"><i class="bi bi-type" aria-hidden="true"></i>Gruppennamen vereinheitlichen</button>
+                                        <label class="checkbox-label">
                                             <input type="checkbox" id="afgBulkCreateTeam">
                                             <span>Beim Anlegen auch Team bereitstellen</span>
                                         </label>
-                                        <button type="button" class="gd-overflow__danger" id="afgBtnBulkDelete" role="menuitem">Löschen</button>
+                                        <button type="button" class="gd-overflow__danger" id="afgBtnBulkDelete" role="menuitem"><i class="bi bi-trash" aria-hidden="true"></i>Löschen</button>
                                     </div>
                                 </details>
-                                <button type="button" class="btn btn-ghost" id="afgBtnSelectNone">Auswahl aufheben</button>
                             </div>
+                            <div class="afg-bulk-owner gd-selection-bar__panel" id="afgBulkOwnerPanel" hidden>
+                                <div class="field">
+                                    <label for="afgBulkOwnerSearch">Benutzer suchen (wird Besitzer aller ausgewählten Gruppen)</label>
+                                    <div class="afg-bulk-owner-row">
+                                        <input type="text" id="afgBulkOwnerSearch" placeholder="Name oder UPN/E‑Mail" autocomplete="off">
+                                        <button type="button" class="btn" id="afgBulkOwnerSearchBtn"><i class="bi bi-search" aria-hidden="true"></i>Suchen</button>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="afgBulkOwnerResults">Treffer</label>
+                                    <div class="afg-bulk-owner-row">
+                                        <select id="afgBulkOwnerResults"></select>
+                                        <button type="button" class="btn btn-success" id="afgBulkOwnerApply"><i class="bi bi-person-plus" aria-hidden="true"></i>Als Besitzer hinzufügen</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="afg-bulk-status muted" id="afgBulkStatus" hidden></p>
                         </div>
                         <ul class="tree tree--scroll" id="afgListItems" aria-label="Fach- und ARGE-Gruppen"></ul>
-                        <div class="afg-bulk-owner" id="afgBulkOwnerPanel" hidden>
-                            <div class="field">
-                                <label for="afgBulkOwnerSearch">Benutzer suchen (wird Besitzer aller ausgewählten Gruppen)</label>
-                                <div class="afg-bulk-owner-row">
-                                    <input type="text" id="afgBulkOwnerSearch" placeholder="Name oder UPN/E‑Mail" autocomplete="off">
-                                    <button type="button" class="btn" id="afgBulkOwnerSearchBtn"><i class="bi bi-search"></i>Suchen</button>
-                                </div>
-                            </div>
-                            <div class="field">
-                                <label for="afgBulkOwnerResults">Treffer</label>
-                                <div class="afg-bulk-owner-row">
-                                    <select id="afgBulkOwnerResults"></select>
-                                    <button type="button" class="btn btn-success" id="afgBulkOwnerApply"><i class="bi bi-person-plus"></i>Als Besitzer hinzufügen</button>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="afg-bulk-status muted" id="afgBulkStatus" hidden></p>
                         <p class="muted" style="margin:12px 2px 0; font-size:0.92em;">
                             <a href="schulstruktur-sync.html" style="text-decoration:none; color:inherit;"><i class="bi bi-box-arrow-up-right"></i> MS&nbsp;365 Gruppenverwaltung öffnen</a>
                         </p>
@@ -310,13 +304,14 @@ button.btn-success {
                         Neue Einträge über <strong>Neu</strong> werden dort ebenfalls gespeichert.
                         Der <strong>Mail‑Alias‑Präfix</strong> steuert die Unique ID neuer M365‑Gruppen (Standard ARGE: <code>arge-</code>; leer = nur Kürzel, z. B. <code>fsgs_daf</code>).
                         Besitzer beim Anlegen: ARGE‑Leitung (falls E‑Mail gesetzt) sowie Direktion aus der Verwaltungsliste.
-                        <strong>Mit vorhandenen verknüpfen</strong> sucht je Alias eine vorhandene Unified‑Gruppe.
-                        <strong>Fehlende anlegen</strong> legt fehlende Microsoft‑365‑Gruppen neu an.
-                        Weitere Aktionen (Namen vereinheitlichen, Besitzer, Löschen) erscheinen erst bei Mehrfachauswahl und gelten nur für verknüpfte Gruppen.
+                        <strong>Mit vorhandenen verknüpfen</strong> sucht je Alias eine vorhandene Microsoft‑365‑ oder E‑Mail‑Sicherheitsgruppe.
+                        <strong>Fehlende anlegen</strong> legt nur Microsoft‑365‑Gruppen (Unified) neu an – keine Sicherheitsgruppen.
+                        Bei MESG‑Verknüpfungen: Mitglieder einlesen (Lehrkräfte), kein Write-back.
+                        Weitere Aktionen (Namen vereinheitlichen, Besitzer, Löschen) erscheinen erst bei Mehrfachauswahl und gelten vor allem für Unified‑Gruppen.
                     </p>
                     <p>
                         <strong>Microsoft Graph:</strong> Delegierte Berechtigungen z. B. <strong>Group.ReadWrite.All</strong>, <strong>User.Read.All</strong> – Administratorzustimmung.
-                        Dieses Werkzeug verwaltet Unified‑Gruppen je Fach bzw. ARGE aus den Stammdaten.
+                        Empfohlen: Microsoft‑365‑Gruppen; E‑Mail‑Sicherheitsgruppen nur zum Einlesen bestehender Strukturen.
                     </p>
                 </div>
             </details>
@@ -361,6 +356,8 @@ button.btn-success {
     <script src="../src/shared/group-photo-thumb.js" defer></script>
     <script src="../src/shared/group-detail/group-detail.js" defer></script>
     <script src="../src/tools/schueler-lehrer-gruppen/slg-live-details.js" defer></script>
+    <script type="module" src="../src/shared/membership-reconcile.js"></script>
+    <script type="module" src="../src/shared/membership-import-ui.js"></script>
     <script type="module" src="../src/tools/arge-fachgruppen/arge-fachgruppen.js"></script>
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
 </body>

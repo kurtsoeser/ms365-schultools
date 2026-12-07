@@ -66,7 +66,7 @@ export async function createAufgabenList(webUrl, logFn) {
 
     const settings = loadSettings();
     const title = settings.listAufgaben || LIST_TITLES.aufgaben;
-    const list = await ensureList(token, siteId, title, AUFGABEN_COLUMNS, write);
+    const list = await ensureList(token, siteId, title, AUFGABEN_COLUMNS, write, url);
     saveSettings({ siteUrl: url });
 
     return { siteId, list: { id: list.id, webUrl: list.webUrl || '' } };

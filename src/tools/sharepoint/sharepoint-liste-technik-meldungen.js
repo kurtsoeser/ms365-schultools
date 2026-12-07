@@ -67,7 +67,7 @@ export async function createTechnikMeldungenList(webUrl, logFn) {
 
     const settings = loadSettings();
     const title = settings.listMeldungen || LIST_TITLES.meldungen;
-    const list = await ensureList(token, siteId, title, MELDUNGEN_COLUMNS, write);
+    const list = await ensureList(token, siteId, title, MELDUNGEN_COLUMNS, write, url);
     saveSettings({ siteUrl: url });
 
     return { siteId, list: { id: list.id, webUrl: list.webUrl || '' } };

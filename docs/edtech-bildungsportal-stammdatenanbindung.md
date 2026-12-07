@@ -2,8 +2,9 @@
 
 **Zweck:** Entscheidungsgrundlage, API-Referenz und Einreichungsunterlage für die Anbindung von MS365-Schul-Tools an die **Standardschnittstellen des Bildungsportals** (BMB) – **nicht** an Sokrates direkt.
 
-**Stand:** September 2026 (Swagger/OpenAPI ausgewertet)  
-**Zielbild:** Ein Knopf in der App, der Stammdaten (Schule/Klassen, Schüler:innen, Lehrkräfte) mit den führenden Schuldaten abgleicht bzw. importiert.
+**Stand:** Dezember 2026 (Swagger/OpenAPI + Mock-Pfad in der App)  
+**Zielbild:** Ein Knopf in der App, der Stammdaten (Schule/Klassen, Schüler:innen, Lehrkräfte) mit den führenden Schuldaten abgleicht bzw. importiert.  
+**Umgesetzt ohne Freigabe:** Demo-Import (`tools/bildungsportal-stammdaten.html`), Mapper, Adapter `bip-portal`, Skeleton `backend/bip-api`.
 
 **Verwandt:** ToDo-Checkliste [`edtech-bmb-einreichung-todo.md`](./edtech-bmb-einreichung-todo.md) · Zielbild Schulstruktur [`schul-struktur-kanon.md`](./schul-struktur-kanon.md) (BIP/WebUntis → Listen → Landkarte → M365)
 
@@ -204,7 +205,7 @@ Vollständige Pfade beginnen jeweils mit:
 
 ## 8. Schnittstelle im Detail: `searchuserdata_v3` (P2)
 
-**Summary:** Stammdaten über Personen suchen  
+**Summary:** Stammdaten über Personen verwalten  
 
 **Kein Ersatz für den Schul-Vollabzug.** Mindestens **ein** Suchkriterium:
 
@@ -275,6 +276,8 @@ Konkrete Feldnamen der App (`app-data` / Tenant) werden bei der Umsetzung in Pha
 
 ## 12. Entwurf Support-Nachricht
 
+Erst-Einreichung (Ticket **#12337**, 2026-09-28):
+
 > Betreff: EdTech-Partnerschaft – Antrag Stammdatenabruf (readorgdata + readuserdata_v3) für MS365-Schul-Tools  
 >  
 > Sehr geehrte Damen und Herren,  
@@ -297,6 +300,8 @@ Konkrete Feldnamen der App (`app-data` / Tenant) werden bei der Umsetzung in Pha
 > Berggasse 75, 4400 Steyr  
 > Tel. +43 670 1951157 · kontakt@kurtrocks.com  
 > https://app.ms365.schule/hilfe.html
+
+**Nachfassen (2026-12-06):** fertiger Text + Onboarding-Checkliste in [`edtech-bmb-nachfass.md`](./edtech-bmb-nachfass.md).
 
 ---
 

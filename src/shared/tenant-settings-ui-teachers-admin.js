@@ -185,9 +185,26 @@ export function installTenantTeachersAdmin(ctx) {
         ctx.refreshAdminAudienceBoardUi();
     }
 
-    if (ctx.tenantVerwaltungStructureTreeHost) {
-        ctx.verwaltungTreeRef = ctx.mountVerwaltungStammdatenTree({
-            host: ctx.tenantVerwaltungStructureTreeHost,
+    const btnVerwaltungLandkarte = document.getElementById('tenantVerwaltungOpenLandkarte');
+    if (btnVerwaltungLandkarte && typeof ctx.openOrganigrammTabFromVerwaltung === 'function') {
+        btnVerwaltungLandkarte.addEventListener('click', function () {
+            ctx.openOrganigrammTabFromVerwaltung();
+        });
+    }
+    const btnSchulleitungLandkarte = document.getElementById('tenantSchulleitungOpenLandkarte');
+    if (btnSchulleitungLandkarte && typeof ctx.openOrganigrammTabFromVerwaltung === 'function') {
+        btnSchulleitungLandkarte.addEventListener('click', function () {
+            ctx.openOrganigrammTabFromVerwaltung();
+        });
+    }
+
+    function mountAdminStructureTree(host, scope, ids) {
+        if (!host || typeof ctx.mountVerwaltungStammdatenTree !== 'function') return null;
+        return ctx.mountVerwaltungStammdatenTree({
+            host: host,
+            scope: scope,
+            summaryElId: ids.summaryElId,
+            actsElId: ids.actsElId,
             getSettings: function () {
                 const base = ctx.load();
                 return Object.assign({}, base, {
@@ -207,6 +224,18 @@ export function installTenantTeachersAdmin(ctx) {
                     : ctx.normStr(ctx.load().schoolName || '');
             },
             setSummary: ctx.setSummary,
+            openAudienceM365Drawer: function (group, opts) {
+                if (typeof ctx.openAudienceM365Drawer === 'function') {
+                    return ctx.openAudienceM365Drawer(group, opts);
+                }
+                return null;
+            },
+            openPersonDrawer: function (row, opts) {
+                if (typeof ctx.openStammdatenPersonDrawer === 'function') {
+                    return ctx.openStammdatenPersonDrawer(row, opts);
+                }
+                return null;
+            },
             onAudienceGroupsChanged: function (groups) {
                 ctx.applyAudienceMembershipPatch(groups, ctx.audienceMembershipsSnapshot);
             },
@@ -214,8 +243,54 @@ export function installTenantTeachersAdmin(ctx) {
                 ctx.syncAudienceSnapshotsFromSettings(ctx.load());
                 ctx.syncAdministrationSnapshotFromSettings(ctx.load());
                 ctx.refreshAdminAudienceBoardUi();
+                try {
+                    if (
+                        scope !== 'verwaltung' &&
+                        ctx.verwaltungTreeRef &&
+                        typeof ctx.verwaltungTreeRef.refresh === 'function'
+                    ) {
+                        ctx.verwaltungTreeRef.refresh();
+                    }
+                    if (
+                        scope !== 'schulleitung' &&
+                        ctx.schulleitungTreeRef &&
+                        typeof ctx.schulleitungTreeRef.refresh === 'function'
+                    ) {
+                        ctx.schulleitungTreeRef.refresh();
+                    }
+                } catch {
+                    /* ignore */
+                }
             }
         });
+    }
+
+    if (ctx.tenantSchulleitungStructureTreeHost) {
+        ctx.schulleitungTreeRef = mountAdminStructureTree(
+            ctx.tenantSchulleitungStructureTreeHost,
+            'schulleitung',
+            {
+                summaryElId: 'tenantSchulleitungSummary',
+                actsElId: 'tenantSchulleitungActs'
+            }
+        );
+        const tabSchulleitung = document.getElementById('tabMainSchulleitung');
+        if (tabSchulleitung) {
+            tabSchulleitung.addEventListener('click', function () {
+                if (ctx.schulleitungTreeRef) ctx.schulleitungTreeRef.refresh();
+            });
+        }
+    }
+
+    if (ctx.tenantVerwaltungStructureTreeHost) {
+        ctx.verwaltungTreeRef = mountAdminStructureTree(
+            ctx.tenantVerwaltungStructureTreeHost,
+            'verwaltung',
+            {
+                summaryElId: 'tenantVerwaltungSummary',
+                actsElId: 'tenantVerwaltungActs'
+            }
+        );
         const tabVerwaltung = document.getElementById('tabMainVerwaltung');
         if (tabVerwaltung) {
             tabVerwaltung.addEventListener('click', function () {

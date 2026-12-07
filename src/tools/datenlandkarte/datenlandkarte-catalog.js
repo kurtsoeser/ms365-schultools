@@ -137,7 +137,7 @@ export const DATEN_BLOECKE = [
         description: 'Öffentliche Lehrerliste „Lehrerinnen“ auf Intranet.',
         icon: 'bi-journal-text',
         layer: 'sharepoint',
-        href: '../tools/sharepoint-liste-lehrer.html',
+        href: '../tools/sharepoint-liste-stammdaten.html',
         countKey: 'spoListLehrerPublic'
     },
     {

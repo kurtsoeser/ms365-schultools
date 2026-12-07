@@ -58,8 +58,8 @@ Status-Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [ ] ~~jetzt~~ später: Hetzner-Cloud-Konto / kleinster sinnvoller VPS anlegen (feste IPv4 notieren)
 - [ ] BIP-Formular: IP-Einschränkung auf VPS-IP umstellen
 - [ ] Private Key + BIP-Credentials auf VPS ablegen
-- [ ] Später Phase F: `backend/bip-api` implementieren und deployen
-- Status 2026-09-28: Hosting bewusst **zurückgestellt**; Einreichung läuft mit Übergangs-IP `86.56.206.76` weiter.
+- [x] Phase F0: `backend/bip-api` Skeleton (Mock) im Repo – Deploy/VPS weiter offen
+- Status 2026-09-28: Hosting bewusst **zurückgestellt**; Einreichung läuft mit Übergangs-IP `86.56.206.76` weiter. Mock-Pfad App+API: 2026-12-06.
 
 ---
 
@@ -112,7 +112,7 @@ Status-Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 - [x] Datensparsamkeit formuliert
 - [x] Widgets (Anhang C): keine / später
 - [x] Anhang D: keine
-- [x] Anhang E (SSO): nicht beantragt
+- [~] Anhang E (SSO): in Erstfassung nicht beantragt → **nach BMB-Rückmeldung Pflicht**; Nachreichung geplant (siehe `edtech-bmb-nachfass.md`, 2026-12-06)
 
 ### C4 Interne Freigabe vor Absenden
 - [x] Paket eingereicht (2026-09-28) – visuelle Word-Prüfung vor Absenden vorausgesetzt
@@ -133,6 +133,20 @@ Status-Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 ---
 
+## Phase E0 – Nachfassen (Start 2026-12-06)
+
+Ziel: Auf BMB-Mail (SSO-Pflicht + Hinweis **ID Push**) antworten; Ticket **#12337** wieder aktivieren; Partner-/Anwendungsstatus prüfen.
+
+- [x] Antwort-Mail an support@bildung.gv.at senden (Text: [`edtech-bmb-nachfass.md`](./edtech-bmb-nachfass.md) §1) – SSO-Zusage, Abgrenzung ID Push, aktualisierter Anwendungsstand (**2026-12-06**)
+- [ ] Ticket-Status / letzte Antwort / zugewiesene Person notieren
+- [ ] Anhang E (SSO) nachreichen, sobald BMB die gewünschte Form bestätigt
+- [ ] https://bip.gv.at/edtech/onboarding mit ID Austria öffnen
+- [ ] Partner „edTech Partner“ sichtbar? Anwendungsname **MS365-Schul-Tools** vorhanden?
+- [ ] Public Key hinterlegt? (lokal: `%USERPROFILE%\.ms365schule-secrets\bip\bip-schnittstellen-public.pem`, erzeugt 2026-09-28)
+- [ ] IP-Einschränkung prüfen (Übergang `86.56.206.76` oder bereits VPS-IP)
+- [ ] https://bip.gv.at/infobox Tech-Doku / Q-Hinweise / SSO lesen, relevante Passagen sichern
+- [ ] Swagger-Check erledigt (2026-12-06): `readorgdata`, `readuserdata_v3`, `searchuserdata_v3` weiterhin unter https://www.bildung.gv.at/swagger/ (Basic Auth)
+
 ## Phase E – Nachkontakt & Freischaltung
 
 - [ ] Zugewiesene Ansprechpersonen des BMB notieren
@@ -148,16 +162,22 @@ Status-Legende: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 ## Phase F – Technische Umsetzung in der App (nach Freigabe / parallel in Q)
 
+### F0 Mock-Pfad (ohne Freigabe, **2026-12-06**)
+- [x] Mapper `src/shared/bip-stammdaten-map.js` + Fixtures `tests/fixtures/bip/`
+- [x] Adapter `bip-portal` in Import-Pipeline (Merge wie WebUntis-Lines)
+- [x] UI Demo-Knopf: `tools/bildungsportal-stammdaten.html` → Preview → Handoff `tenant.html`
+- [x] Proxy-Skeleton `backend/bip-api` (Health + Mock `/api/bip/org` + `/api/bip/users`)
+- [x] Hilfe-Artikel Demo-Pfad aktualisiert
+
 ### F1 Integration
-- [ ] OpenAPI laden: https://www.bildung.gv.at/local/eduportal/iface/openapi.php
-- [ ] Auth laut Partner-Doku / OpenAPI (Basic Auth + freigeschaltete App; Public Key / IP laut Onboarding)
-- [ ] Client für **`readorgdata`**: Klassen/Abteilungen/Schulname vor Personenimport
-- [ ] Client für **`readuserdata_v3`**: `orgids`, `usertypes=std,tch`, `timechanged`, Pagination
+- [x] OpenAPI geladen / Felder im Mapper abgebildet (Stand Swagger 2026-12)
+- [ ] Auth laut Partner-Doku / OpenAPI (Basic Auth + freigeschaltete App; Public Key / IP laut Onboarding) – live in `bip-api`
+- [x] Client-Struktur für **`readorgdata`** / **`readuserdata_v3`** (Mock; Live-Upstream-Platzhalter in `bip-upstream.js`)
 - [ ] Optional Client für **`searchuserdata_v3`** (Matching über `sokratesid` / bPK)
-- [ ] Mapping: Org-Klassenliste + Personen (`sokratesids`/`bpkbf`, `orgs[].classes`) → App-Stammdaten
-- [ ] Abgleich-Logik: neu / geändert / `deleted`/`suspended`; letzten Sync-Timestamp speichern
-- [ ] UI: Knopf „Stammdaten mit Bildungsportal abgleichen“ (+ Vorschau vor dem Übernehmen)
-- [ ] Fehler-/Rechtefälle: Schule nicht freigeschaltet, leere Daten, Teilrechte
+- [x] Mapping: Org-Klassenliste + Personen (`sokratesids`/`bpkbf`, `orgs[].classes`) → App-Stammdaten-Bundle
+- [x] Delta-Feld `setup.bipSync.lastTimechanged` (Schreiben bei Demo-Sync; Live-Filter im Proxy vorbereitet)
+- [x] UI: Knopf „Stammdaten synchronisieren“ + Vorschau + Übernehmen
+- [ ] Fehler-/Rechtefälle: Schule nicht freigeschaltet, leere Daten, Teilrechte (Live)
 - [ ] Logging/Audit schulseitig: wer hat wann synchronisiert (ohne unnötige personenbezogene Logs)
 
 ### F2 Pilot

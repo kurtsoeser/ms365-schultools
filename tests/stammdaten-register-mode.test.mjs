@@ -13,6 +13,8 @@ describe('stammdaten-register-mode', () => {
         const p = parseRegisterHash('#klassen');
         expect(p.tabBtnId).toBe('tabMainKlassen');
         expect(parseRegisterHash('#klassenlehrer').tabBtnId).toBe('tabMainKlassenlehrer');
+        expect(parseRegisterHash('#unterrichtsteams').tabBtnId).toBe('tabMainUnterrichtsteams');
+        expect(buildRegisterHash('tabMainUnterrichtsteams')).toBe('unterrichtsteams');
         expect(parseRegisterHash('#werkzeuge').tabBtnId).toBe('tabMainStammdaten');
         expect(parseRegisterHash('#datenlandkarte').tabBtnId).toBe('tabMainDatenlandkarte');
         expect(buildRegisterHash('tabMainDatenlandkarte')).toBe('datenlandkarte');

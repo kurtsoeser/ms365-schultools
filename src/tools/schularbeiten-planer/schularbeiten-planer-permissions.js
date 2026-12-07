@@ -6,7 +6,7 @@ import { resolvePlanerList } from './schularbeiten-planer-lists.js';
 import { findListByDisplayName } from './schularbeiten-planer-graph.js';
 import {
     SPO_ROLE,
-    entraGroupLogonName,
+    entraGroupLogonNameCandidates,
     isBroadSiteAudience
 } from '../../shared/stammdaten-sharepoint-sync-logic.js';
 import { normalizePlannerUsers } from '../freistellung-planer/freistellung-planer-direktion-users.js';
@@ -230,7 +230,32 @@ export async function applyEntraGroupListPermissions(
             return;
         }
         try {
-            const principal = await G().spoEnsureUser(siteWebUrl, spoToken, digest, entraGroupLogonName(id));
+            const logons = entraGroupLogonNameCandidates(id, ref.label);
+            let principal = null;
+            let lastEnsureErr = '';
+            for (let li = 0; li < logons.length; li++) {
+                try {
+                    principal = await G().spoEnsureUser(siteWebUrl, spoToken, digest, logons[li]);
+                    break;
+                } catch (ensureErr) {
+                    lastEnsureErr =
+                        ensureErr && ensureErr.message ? String(ensureErr.message) : String(ensureErr);
+                }
+            }
+            if (!principal || !principal.id) {
+                write(
+                    '  ! „' +
+                        listTitle +
+                        '": ' +
+                        label +
+                        ' (' +
+                        level +
+                        '): Gruppe in SharePoint nicht auflösbar. ' +
+                        'Oft hilft eine mail-aktivierte Sicherheitsgruppe (nicht nur M365-Gruppe) oder Lehrkräfte als Einzelpersonen in Schritt 4. ' +
+                        (lastEnsureErr || '')
+                );
+                return;
+            }
             await G().spoAddRoleAssignment(
                 siteWebUrl,
                 spoToken,

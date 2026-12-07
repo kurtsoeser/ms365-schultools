@@ -110,6 +110,32 @@
         }
     }
 
+    function formatGraphErrorMessage(data, fallbackText, status) {
+        if (data && typeof data === 'object' && data.error && typeof data.error === 'object') {
+            const e = data.error;
+            const parts = [];
+            if (e.code) parts.push(String(e.code));
+            if (e.message) parts.push(String(e.message));
+            const inner = e.innerError;
+            if (inner && typeof inner === 'object') {
+                if (inner.message && String(inner.message) !== String(e.message || '')) {
+                    parts.push(String(inner.message));
+                }
+                if (inner.code && String(inner.code) !== String(e.code || '')) {
+                    parts.push('inner:' + String(inner.code));
+                }
+            }
+            if (parts.length) return parts.join(' – ');
+            try {
+                return JSON.stringify(e);
+            } catch {
+                /* fall through */
+            }
+        }
+        if (fallbackText) return String(fallbackText);
+        return status != null ? 'HTTP ' + status : 'Unbekannter Graph-Fehler';
+    }
+
     async function localGraphJson(method, pathOrUrl, token, body, version) {
         const res = await localGraphRequest(method, pathOrUrl, token, body, version);
         const text = await res.text();
@@ -122,10 +148,7 @@
             }
         }
         if (!res.ok) {
-            const msg =
-                typeof data === 'object' && data && data.error
-                    ? data.error.message || JSON.stringify(data.error)
-                    : text || String(res.status);
+            const msg = formatGraphErrorMessage(data, text, res.status);
             const err = new Error(method + ' ' + pathOrUrl + ': ' + msg);
             err.status = res.status;
             err.payload = data;
@@ -654,16 +677,22 @@
     }
 
     /**
-     * Dokumentbibliothek anlegen (BaseTemplate 101) – oft zuverlässiger als Graph POST /lists.
+     * @param {string} siteWebUrl
+     * @param {string} spoToken
+     * @param {string} digest
+     * @param {string} title
+     * @param {string} [description]
+     * @param {number} baseTemplate 100 = Liste, 101 = Dokumentbibliothek
      * @returns {Promise<{ Id?: string, Title?: string, id?: string }>}
      */
-    async function spoCreateDocumentLibrary(siteWebUrl, spoToken, digest, title, description) {
+    async function spoCreateListByTemplate(siteWebUrl, spoToken, digest, title, description, baseTemplate) {
         const name = String(title || '').trim();
-        if (!name) throw new Error('Bibliotheksname fehlt.');
+        if (!name) throw new Error('Listenname fehlt.');
+        const template = Number(baseTemplate) === 101 ? 101 : 100;
         const res = await spoRestFetch(siteWebUrl, spoToken, digest, 'POST', '/_api/web/lists', {
             Title: name,
             Description: String(description || ''),
-            BaseTemplate: 101,
+            BaseTemplate: template,
             AllowContentTypes: true,
             ContentTypesEnabled: false
         });
@@ -672,7 +701,8 @@
                 (res.data && (res.data.error_description || res.data['odata.error'] || res.data.error)) ||
                 res.text ||
                 String(res.status);
-            throw new Error('Bibliothek anlegen (SPO REST): ' + (typeof msg === 'string' ? msg : JSON.stringify(msg)));
+            const kind = template === 101 ? 'Bibliothek' : 'Liste';
+            throw new Error(kind + ' anlegen (SPO REST): ' + (typeof msg === 'string' ? msg : JSON.stringify(msg)));
         }
         const d = res.data || {};
         return {
@@ -680,6 +710,288 @@
             Title: d.Title || (d.d && d.d.Title) || name,
             id: d.Id || (d.d && d.d.Id) || ''
         };
+    }
+
+    /**
+     * Dokumentbibliothek anlegen (BaseTemplate 101) – oft zuverlässiger als Graph POST /lists.
+     * @returns {Promise<{ Id?: string, Title?: string, id?: string }>}
+     */
+    async function spoCreateDocumentLibrary(siteWebUrl, spoToken, digest, title, description) {
+        return spoCreateListByTemplate(siteWebUrl, spoToken, digest, title, description, 101);
+    }
+
+    /**
+     * Benutzerdefinierte Liste anlegen (BaseTemplate 100) – Fallback wenn Graph accessDenied liefert.
+     * @returns {Promise<{ Id?: string, Title?: string, id?: string }>}
+     */
+    async function spoCreateGenericList(siteWebUrl, spoToken, digest, title, description) {
+        return spoCreateListByTemplate(siteWebUrl, spoToken, digest, title, description, 100);
+    }
+
+    /**
+     * Site-Web-URL auflösen (Aufrufer oder Graph).
+     * @param {string} siteId
+     * @param {string} siteWebUrl
+     * @param {string} graphToken
+     */
+    async function resolveSiteWebUrlForListCreate(siteId, siteWebUrl, graphToken) {
+        let url = String(siteWebUrl || '').trim();
+        if (url) return url;
+        if (!siteId || !graphToken) return '';
+        try {
+            const siteInfo = await graphJson(
+                'GET',
+                graphPathSite(siteId) + '?$select=webUrl,displayName',
+                graphToken,
+                undefined,
+                'v1.0'
+            );
+            return siteInfo && siteInfo.webUrl ? String(siteInfo.webUrl).trim() : '';
+        } catch {
+            return '';
+        }
+    }
+
+    /**
+     * Liste anlegen: bevorzugt SharePoint REST (AllSites.FullControl), sonst Graph.
+     * Graph POST /lists liefert in manchen Schul-Tenants accessDenied trotz Site-Besitzer.
+     * @returns {Promise<{ id: string, displayName: string, webUrl: string, via: 'graph'|'spo' }>}
+     */
+    async function createGenericListPreferGraph(siteId, siteWebUrl, graphToken, title, description, write) {
+        const name = String(title || '').trim();
+        if (!name) throw new Error('Listenname fehlt.');
+        const log = typeof write === 'function' ? write : function () {};
+        const url = await resolveSiteWebUrlForListCreate(siteId, siteWebUrl, graphToken);
+        let spoErr = '';
+
+        if (url) {
+            try {
+                let host = '';
+                try {
+                    host = new URL(url).hostname;
+                } catch {
+                    host = '';
+                }
+                if (host) {
+                    log('Lege Liste per SharePoint REST an …');
+                    const spoToken = await getGraphToken(['https://' + host + '/AllSites.FullControl']);
+                    const digest = await getSpoRequestDigest(url, spoToken);
+                    const existing = await spoGetListByTitle(url, spoToken, digest, name);
+                    if (existing && (existing.Id || existing.id)) {
+                        return {
+                            id: String(existing.Id || existing.id),
+                            displayName: String(existing.Title || name).trim(),
+                            webUrl: '',
+                            via: 'spo'
+                        };
+                    }
+                    const spoList = await spoCreateGenericList(url, spoToken, digest, name, description);
+                    const id = String((spoList && (spoList.Id || spoList.id)) || '').trim();
+                    if (!id) throw new Error('Listen-ID fehlt in der SPO-Antwort.');
+                    return {
+                        id: id,
+                        displayName: String((spoList && spoList.Title) || name).trim(),
+                        webUrl: '',
+                        via: 'spo'
+                    };
+                }
+            } catch (e) {
+                spoErr = String((e && e.message) || e || '');
+                log('SharePoint-REST-Anlage: ' + spoErr + ' – versuche Graph …');
+            }
+        }
+
+        try {
+            const created = await graphJson(
+                'POST',
+                graphPathSite(siteId) + '/lists',
+                graphToken,
+                {
+                    displayName: name,
+                    description: String(description || ''),
+                    list: { template: 'genericList' }
+                },
+                'v1.0'
+            );
+            const id = created && created.id ? String(created.id) : '';
+            if (!id) throw new Error('Listen-ID fehlt in der Graph-Antwort.');
+            return {
+                id: id,
+                displayName: String((created && created.displayName) || name).trim(),
+                webUrl: created && created.webUrl ? String(created.webUrl) : '',
+                via: 'graph'
+            };
+        } catch (e) {
+            const graphMsg = String((e && e.message) || e || '');
+            throw new Error(
+                graphMsg +
+                    (spoErr
+                        ? '\n\nZusätzlich SharePoint-REST: ' + spoErr
+                        : url
+                          ? ''
+                          : '\n\nKeine Site-URL für SharePoint-REST-Fallback.')
+            );
+        }
+    }
+
+    /**
+     * Graph-Spaltendefinition → SchemaXml für SPO createfieldasxml
+     * (zuverlässiger als FieldTypeKind + DisplayFormat auf SP.Field).
+     * @param {object} def
+     * @returns {string}
+     */
+    function spoFieldSchemaXmlFromGraphColumnDef(def) {
+        const d = def && typeof def === 'object' ? def : {};
+        const name = String(d.name || '').trim();
+        const title = String(d.displayName || name).trim();
+        if (!name) return '';
+        const esc = function (s) {
+            return String(s || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        };
+        const req = d.required ? 'TRUE' : 'FALSE';
+        if (d.dateTime) {
+            const fmt = d.dateTime.format === 'dateOnly' ? 'DateOnly' : 'DateTime';
+            return (
+                '<Field Type="DateTime" Name="' +
+                esc(name) +
+                '" StaticName="' +
+                esc(name) +
+                '" DisplayName="' +
+                esc(title) +
+                '" Format="' +
+                fmt +
+                '" Required="' +
+                req +
+                '" />'
+            );
+        }
+        if (d.choice && Array.isArray(d.choice.choices)) {
+            const fill = d.choice.allowTextEntry ? 'TRUE' : 'FALSE';
+            const choices = d.choice.choices
+                .map(function (c) {
+                    return '<CHOICE>' + esc(c) + '</CHOICE>';
+                })
+                .join('');
+            return (
+                '<Field Type="Choice" Name="' +
+                esc(name) +
+                '" StaticName="' +
+                esc(name) +
+                '" DisplayName="' +
+                esc(title) +
+                '" Required="' +
+                req +
+                '" FillInChoice="' +
+                fill +
+                '"><CHOICES>' +
+                choices +
+                '</CHOICES></Field>'
+            );
+        }
+        if (d.personOrGroup) {
+            const multi = d.personOrGroup.allowMultipleSelection ? 'TRUE' : 'FALSE';
+            return (
+                '<Field Type="User" Name="' +
+                esc(name) +
+                '" StaticName="' +
+                esc(name) +
+                '" DisplayName="' +
+                esc(title) +
+                '" Required="' +
+                req +
+                '" Mult="' +
+                multi +
+                '" UserSelectionMode="PeopleOnly" List="UserInfo" />'
+            );
+        }
+        if (d.number) {
+            return (
+                '<Field Type="Number" Name="' +
+                esc(name) +
+                '" StaticName="' +
+                esc(name) +
+                '" DisplayName="' +
+                esc(title) +
+                '" Required="' +
+                req +
+                '" />'
+            );
+        }
+        if (d.boolean || d.bool) {
+            return (
+                '<Field Type="Boolean" Name="' +
+                esc(name) +
+                '" StaticName="' +
+                esc(name) +
+                '" DisplayName="' +
+                esc(title) +
+                '" Required="' +
+                req +
+                '"><Default>0</Default></Field>'
+            );
+        }
+        if (d.text && d.text.allowMultipleLines) {
+            return (
+                '<Field Type="Note" Name="' +
+                esc(name) +
+                '" StaticName="' +
+                esc(name) +
+                '" DisplayName="' +
+                esc(title) +
+                '" Required="' +
+                req +
+                '" NumLines="6" RichText="FALSE" />'
+            );
+        }
+        const max = (d.text && d.text.maxLength) || 255;
+        return (
+            '<Field Type="Text" Name="' +
+            esc(name) +
+            '" StaticName="' +
+            esc(name) +
+            '" DisplayName="' +
+            esc(title) +
+            '" Required="' +
+            req +
+            '" MaxLength="' +
+            max +
+            '" />'
+        );
+    }
+
+    /**
+     * Spalte per SPO REST anlegen (Fallback wenn Graph columns accessDenied).
+     */
+    async function spoCreateListFieldFromGraphDef(siteWebUrl, spoToken, digest, listTitle, def) {
+        const schemaXml = spoFieldSchemaXmlFromGraphColumnDef(def);
+        if (!schemaXml) throw new Error('Spalten-Definition ungültig.');
+        const listName = String(listTitle || '').trim();
+        if (!listName) throw new Error('Listenname fehlt.');
+        const res = await spoRestFetch(
+            siteWebUrl,
+            spoToken,
+            digest,
+            'POST',
+            "/_api/web/lists/getbytitle('" + listName.replace(/'/g, "''") + "')/fields/createfieldasxml",
+            { parameters: { SchemaXml: schemaXml } }
+        );
+        if (!res.ok) {
+            const text = String(res.text || '');
+            if (/already exists|bereits vorhanden|duplicate/i.test(text)) {
+                return { ok: true, existed: true };
+            }
+            throw new Error(
+                'Spalte „' +
+                    (def && def.name ? def.name : '') +
+                    '“ (SPO): ' +
+                    (res.status + ' ' + text).slice(0, 500)
+            );
+        }
+        return { ok: true, existed: false };
     }
 
     async function spoGetListByTitle(siteWebUrl, spoToken, digest, title) {
@@ -1144,9 +1456,15 @@
      * @param {string} columnName interner Spaltenname (ohne LookupId)
      * @param {number[]} lookupIds SharePoint User Information LookupIds
      */
+    /**
+     * Graph/SPO: große Mehrfach-Personenfelder scheitern oft mit „Invalid request“.
+     * Hartes Limit beim Schreiben; Aufrufer soll vorher warnen.
+     */
+    const MULTI_PERSON_LOOKUP_SOFT_MAX = 40;
+
     function applyMultiPersonLookupFields(fields, columnName, lookupIds) {
         const name = String(columnName || '').trim();
-        const nums = (Array.isArray(lookupIds) ? lookupIds : [])
+        let nums = (Array.isArray(lookupIds) ? lookupIds : [])
             .map(function (x) {
                 return Number(x);
             })
@@ -1154,6 +1472,9 @@
                 return n > 0;
             });
         if (!name || !nums.length) return fields;
+        if (nums.length > MULTI_PERSON_LOOKUP_SOFT_MAX) {
+            nums = nums.slice(0, MULTI_PERSON_LOOKUP_SOFT_MAX);
+        }
         fields[name + 'LookupId@odata.type'] = 'Collection(Edm.Int32)';
         fields[name + 'LookupId'] = nums;
         return fields;
@@ -1284,6 +1605,9 @@
         spoEnsureUser: spoEnsureUser,
         spoAddRoleAssignment: spoAddRoleAssignment,
         spoCreateDocumentLibrary: spoCreateDocumentLibrary,
+        spoCreateGenericList: spoCreateGenericList,
+        createGenericListPreferGraph: createGenericListPreferGraph,
+        spoCreateListFieldFromGraphDef: spoCreateListFieldFromGraphDef,
         spoGetListByTitle: spoGetListByTitle,
         spoEnsureListView: spoEnsureListView,
         spoPatchTitleField: spoPatchTitleField,
@@ -1301,6 +1625,7 @@
         loadSiteUserInfoEmailIndex: loadSiteUserInfoEmailIndex,
         applyMultiPersonLookupFields: applyMultiPersonLookupFields,
         applySinglePersonLookupField: applySinglePersonLookupField,
+        MULTI_PERSON_LOOKUP_SOFT_MAX: MULTI_PERSON_LOOKUP_SOFT_MAX,
         createSitePersonResolver: createSitePersonResolver
     };
 })(typeof window !== 'undefined' ? window : globalThis);

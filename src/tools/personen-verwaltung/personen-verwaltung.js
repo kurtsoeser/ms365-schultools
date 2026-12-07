@@ -96,12 +96,11 @@ function showCacheBanner(savedAt) {
     const d = new Date(savedAt);
     const time = d.toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
     banner.style.display = '';
-    banner.textContent = 'Daten aus dem Sitzungs-Cache (eingelesen um ' + time + '). ';
+    banner.textContent = 'Cache ' + time + ' · ';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn small-btn';
-    btn.style.marginLeft = '8px';
-    btn.textContent = 'Jetzt neu einlesen';
+    btn.textContent = 'Neu einlesen';
     btn.addEventListener('click', function () {
         clearUsersFromSession();
         loadUsers();
@@ -267,6 +266,36 @@ function setTab(tab) {
     }
 }
 
+function openDetailDrawer() {
+    const drawer = document.getElementById('pvDetailDrawer');
+    const backdrop = document.getElementById('pvDetailBackdrop');
+    if (drawer) {
+        drawer.hidden = false;
+        requestAnimationFrame(function () {
+            drawer.classList.add('is-open');
+        });
+    }
+    if (backdrop) {
+        backdrop.setAttribute('aria-hidden', 'false');
+        backdrop.classList.add('is-open');
+    }
+    document.body.classList.add('pv-detail-drawer-open');
+}
+
+function closeDetailDrawer() {
+    const drawer = document.getElementById('pvDetailDrawer');
+    const backdrop = document.getElementById('pvDetailBackdrop');
+    if (drawer) drawer.classList.remove('is-open');
+    if (backdrop) {
+        backdrop.classList.remove('is-open');
+        backdrop.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('pv-detail-drawer-open');
+    window.setTimeout(function () {
+        if (drawer && !drawer.classList.contains('is-open')) drawer.hidden = true;
+    }, 240);
+}
+
 function selectUser(userId) {
     pv.selectedUserId = userId || null;
     pv.cachedGroupsForSelection = null;
@@ -283,24 +312,22 @@ function selectUser(userId) {
     const grpQ = document.getElementById('pvGroupSearch');
     if (grpQ) grpQ.value = '';
 
-    const hint = document.getElementById('pvHint');
     const detail = document.getElementById('pvDetail');
     const title = document.getElementById('pvManageTitle');
     const sub = document.getElementById('pvManageSub');
 
     if (!pv.selectedUserId) {
-        if (hint) hint.style.display = '';
         if (detail) detail.style.display = 'none';
         if (sub) sub.textContent = '';
         fillUserAdPanels(null);
         updateDetailActionButtons();
+        closeDetailDrawer();
         renderUserTree();
         return;
     }
 
     const u = getSelectedUser();
 
-    if (hint) hint.style.display = 'none';
     if (detail) detail.style.display = '';
     if (title) title.textContent = u && u.displayName ? String(u.displayName) : '(ohne Anzeigename)';
     if (sub) {
@@ -316,6 +343,7 @@ function selectUser(userId) {
     updateDetailActionButtons();
     setTab(pv.pendingTabAfterSelect || 'profil');
     pv.pendingTabAfterSelect = '';
+    openDetailDrawer();
     renderUserTree();
 }
 
@@ -330,10 +358,9 @@ async function loadUsers() {
     pv.selectedUserId = null;
     pv.cachedGroupsForSelection = null;
     pv.profileEditMode = false;
-    const hint = document.getElementById('pvHint');
     const detail = document.getElementById('pvDetail');
-    if (hint) hint.style.display = '';
     if (detail) detail.style.display = 'none';
+    closeDetailDrawer();
     updateDetailActionButtons();
 
     try {
@@ -557,7 +584,7 @@ function bind() {
     const btnLoad = document.getElementById('pvBtnLoad');
     const btnCsv = document.getElementById('pvBtnCsv');
     const filt = document.getElementById('pvFilterText');
-    const tree = document.getElementById('pvTree');
+    const tableBody = document.getElementById('pvTree');
     const reRender = function () {
         renderUserTree();
     };
@@ -582,7 +609,7 @@ function bind() {
     if (fad) fad.addEventListener('change', reRender);
     if (fs) fs.addEventListener('change', reRender);
 
-    document.getElementById('pvAdSummary')?.addEventListener('click', function (ev) {
+    document.getElementById('pvListSummary')?.addEventListener('click', function (ev) {
         const t = ev.target && ev.target.closest ? ev.target.closest('[data-pv-ad]') : null;
         if (!t) return;
         const src = String(t.getAttribute('data-pv-ad') || '');
@@ -604,16 +631,36 @@ function bind() {
         saveFlagForSelectedUser('pvCloudFlagged', 'pvCloudFlagNote');
     });
 
-    if (tree) {
-        tree.addEventListener('click', function (ev) {
-            const t = ev.target;
-            if (!t || !t.closest) return;
-            const btn = t.closest('button[data-pv-select-user]');
-            if (!btn) return;
-            const uid = btn.getAttribute('data-pv-select-user');
-            selectUser(uid || null);
+    function pickUserFromEvent(ev) {
+        const t = ev.target;
+        if (!t || !t.closest) return null;
+        const btn = t.closest('button[data-pv-select-user]');
+        if (btn) return btn.getAttribute('data-pv-select-user') || null;
+        const row = t.closest('tr[data-pv-select-user]');
+        if (row) return row.getAttribute('data-pv-select-user') || null;
+        return null;
+    }
+
+    if (tableBody) {
+        tableBody.addEventListener('click', function (ev) {
+            const uid = pickUserFromEvent(ev);
+            if (uid) selectUser(uid);
+        });
+        tableBody.addEventListener('keydown', function (ev) {
+            if (ev.key !== 'Enter' && ev.key !== ' ') return;
+            const uid = pickUserFromEvent(ev);
+            if (!uid) return;
+            ev.preventDefault();
+            selectUser(uid);
         });
     }
+
+    document.getElementById('pvDetailClose')?.addEventListener('click', function () {
+        selectUser(null);
+    });
+    document.getElementById('pvDetailBackdrop')?.addEventListener('click', function () {
+        selectUser(null);
+    });
 
     document.querySelectorAll('.detail-tab-btn[data-pv-tab]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -682,7 +729,12 @@ function bind() {
             return;
         }
         const deleteBd = document.getElementById('pvModalDeleteBackdrop');
-        if (deleteBd && deleteBd.classList.contains('active')) closeDeleteModal();
+        if (deleteBd && deleteBd.classList.contains('active')) {
+            closeDeleteModal();
+            return;
+        }
+        const drawer = document.getElementById('pvDetailDrawer');
+        if (drawer && drawer.classList.contains('is-open')) selectUser(null);
     });
 
     document.getElementById('pvBtnCancelEdit')?.addEventListener('click', function () {

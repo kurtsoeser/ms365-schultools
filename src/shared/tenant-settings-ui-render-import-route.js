@@ -134,8 +134,14 @@ export function installTenantRenderImportRoute(ctx) {
         if (!wu || typeof wu.importTeachersFromWebuntis !== 'function') return false;
         if (wu.detectExportKindFromAoa(aoa) !== 'teacher') return false;
         const domain = ctx.schoolDomainForEmail();
-        const pattern = ctx.tenantSchoolEmailPatternId();
-        const firstNameMode = ctx.tenantSchoolEmailFirstNameMode();
+        const pattern =
+            typeof ctx.tenantTeachersEmailPatternId === 'function'
+                ? ctx.tenantTeachersEmailPatternId()
+                : ctx.tenantSchoolEmailPatternId();
+        const firstNameMode =
+            typeof ctx.tenantTeachersEmailFirstNameMode === 'function'
+                ? ctx.tenantTeachersEmailFirstNameMode()
+                : ctx.tenantSchoolEmailFirstNameMode();
         const result = wu.importTeachersFromWebuntis({
             teacherAoa: aoa,
             domain: domain,

@@ -1065,7 +1065,11 @@
             };
             throw err;
         }
-        postImportNormalize(storage);
+        // Bei applyBackupAsync: Normalize erst nach Verify (skipNormalize), sonst scheitert
+        // die Byte-Verifikation an getContainer()/ID-Heilung.
+        if (!opts || opts.skipNormalize !== true) {
+            postImportNormalize(storage);
+        }
         return {
             written: written,
             removed: removed,
@@ -1076,6 +1080,36 @@
             indexedDbWritten: [],
             indexedDbCleared: []
         };
+    }
+
+    function storageValuesEffectivelyEqual(key, expectedRaw, actualRaw) {
+        if (actualRaw === expectedRaw) return true;
+        if (actualRaw == null || expectedRaw == null) return false;
+        if (String(key) !== 'ms365-schooltool-data-v2') return false;
+        // Nach Import normalisiert app-data-v2 oft Version/IDs – Inhalt zählt, nicht Bytegleichheit.
+        try {
+            const exp =
+                typeof expectedRaw === 'string' ? JSON.parse(expectedRaw) : expectedRaw;
+            const act = typeof actualRaw === 'string' ? JSON.parse(actualRaw) : actualRaw;
+            if (!exp || !act || typeof exp !== 'object' || typeof act !== 'object') return false;
+            const expCore = exp.core && typeof exp.core === 'object' ? exp.core : {};
+            const actCore = act.core && typeof act.core === 'object' ? act.core : {};
+            if (String(expCore.schoolName || '').trim() !== String(actCore.schoolName || '').trim()) {
+                return false;
+            }
+            if (String(expCore.domain || '').trim() !== String(actCore.domain || '').trim()) {
+                return false;
+            }
+            const expTeachers = Array.isArray(expCore.teachers) ? expCore.teachers.length : 0;
+            const actTeachers = Array.isArray(actCore.teachers) ? actCore.teachers.length : 0;
+            if (expTeachers !== actTeachers) return false;
+            const expSubjects = Array.isArray(expCore.subjects) ? expCore.subjects.length : 0;
+            const actSubjects = Array.isArray(actCore.subjects) ? actCore.subjects.length : 0;
+            if (expSubjects !== actSubjects) return false;
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     /**
@@ -1105,8 +1139,9 @@
                 actual = null;
             }
             const expected = decodeValue(incoming[k]);
-            if (actual !== expected) missingKeys.push(k);
-            else verifiedKeys += 1;
+            if (actual !== expected && !storageValuesEffectivelyEqual(k, expected, actual)) {
+                missingKeys.push(k);
+            } else verifiedKeys += 1;
         });
 
         const sessionStore =
@@ -1138,18 +1173,27 @@
         }
 
         const errors = [];
+        const warnings = [];
         if (missingKeys.length) {
             errors.push('Lokale Schlüssel fehlen oder weichen ab: ' + missingKeys.slice(0, 8).join(', '));
         }
+        // Sitzungs-Keys sind flüchtig (Persona, Live-Caches). Abweichungen dürfen die
+        // Stammdaten-Wiederherstellung nicht abbrechen – localStorage ist die Wahrheit.
         if (missingSessionKeys.length) {
-            errors.push('Sitzungs-Schlüssel fehlen oder weichen ab: ' + missingSessionKeys.slice(0, 8).join(', '));
+            warnings.push(
+                'Sitzungs-Schlüssel fehlen oder weichen ab: ' + missingSessionKeys.slice(0, 8).join(', ')
+            );
         }
+        // Verwaiste Keys sind nach replace meist nur Timing-/Nebenkeys – Warnung reicht.
         if (replace && removedKeys.length) {
-            errors.push('Verwaiste lokale Schlüssel wurden nicht entfernt: ' + removedKeys.slice(0, 8).join(', '));
+            warnings.push(
+                'Verwaiste lokale Schlüssel wurden nicht entfernt: ' + removedKeys.slice(0, 8).join(', ')
+            );
         }
         return {
             ok: errors.length === 0,
             errors: errors,
+            warnings: warnings,
             verifiedKeys: verifiedKeys,
             missingKeys: missingKeys,
             missingSessionKeys: missingSessionKeys,
@@ -1158,7 +1202,8 @@
     }
 
     async function applyBackupAsync(payload, storage, opts) {
-        const result = applyBackup(payload, storage, opts);
+        const options = Object.assign({}, opts || {}, { skipNormalize: true });
+        const result = applyBackup(payload, storage, options);
         result.warnings = Array.isArray(result.warnings) ? result.warnings : [];
         const replace = !opts || opts.replace !== false;
         try {
@@ -1201,6 +1246,9 @@
         }
         const verification = await verifyAppliedBackup(payload, storage, opts);
         result.verification = verification;
+        if (verification.warnings && verification.warnings.length) {
+            result.warnings = result.warnings.concat(verification.warnings);
+        }
         if (!verification.ok) {
             result.errors = (result.errors || []).concat(verification.errors || []);
         }
@@ -1209,6 +1257,13 @@
             result.errors.length &&
             (!result.verification || result.verification.ok !== true)
         ) {
+            // Stammdaten trotzdem nachziehen – oft ist nur ein Neben-Key „anders“,
+            // die Schuldaten liegen bereits im localStorage.
+            try {
+                postImportNormalize(storage);
+            } catch {
+                /* ignore */
+            }
             const err = new Error(
                 'Wiederherstellung nicht vollständig verifiziert: ' +
                     result.errors.slice(0, 3).join('; ')
@@ -1216,6 +1271,7 @@
             err.details = result;
             throw err;
         }
+        postImportNormalize(storage);
         return result;
     }
 

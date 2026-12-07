@@ -1,0 +1,13 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "BIP_MODE": "mock",
+    "BIP_BASE_URL": "https://www.bildung.gv.at",
+    "BIP_BASIC_USER": "",
+    "BIP_BASIC_PASS": "",
+    "BIP_ADMIN_KEY": "change-me",
+    "BIP_CORS_ORIGINS": "*"
+  }
+}

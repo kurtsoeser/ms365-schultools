@@ -49,7 +49,7 @@ export const TOOL_PRACTICE_COPY = {
     },
     'tools/bildungsportal-stammdaten.html': {
         title: 'Bildungsportal',
-        desc: 'Anbindung und Roadmap für Ihr Bundesland'
+        desc: 'Demo-Import; Live nach BMB-Freigabe'
     },
     'tools/schueler-sammelgruppe.html': {
         title: 'Alle Schüler:innen in M365',
@@ -65,12 +65,16 @@ export const TOOL_PRACTICE_COPY = {
     },
 
     'tools/verwaltung.html': {
-        title: 'Schulleitung & Verwaltung',
-        desc: 'Zwei Sammelgruppen (Direktion vs. Personal) matchen und synchronisieren'
+        title: 'Verwaltung (Personal)',
+        desc: 'Sammelgruppe für Sekretariat und Verwaltungspersonal in Microsoft 365 matchen und synchronisieren'
     },
     'tools/klassenvorstaende.html': {
         title: 'Klassenvorstände',
-        desc: 'Verantwortliche pro Klasse zuordnen'
+        desc: 'Sammelgruppe aller Klassenvorstände matchen und abgleichen'
+    },
+    'tenant.html?m365=kv#klassen': {
+        title: 'Klassenvorstände',
+        desc: 'Sammelgruppe in den Stammdaten › Klassen verwalten'
     },
     'tools/klassenchats.html': {
         title: 'KlassenChats',
@@ -96,6 +100,10 @@ export const TOOL_PRACTICE_COPY = {
         title: 'Unterrichtsteams',
         desc: 'Teams aus dem Stundenplan anlegen'
     },
+    'tenant.html#unterrichtsteams': {
+        title: 'Unterrichtsteams-Katalog',
+        desc: 'Belegung in den Stammdaten filtern, verknüpfen und pflegen'
+    },
     'tools/unterrichtsteams-katalog.html': {
         title: 'Unterrichtsteams-Katalog',
         desc: 'Alle Teams ansehen und nachziehen'
@@ -113,8 +121,8 @@ export const TOOL_PRACTICE_COPY = {
         desc: 'Inhalte an Klassen-Notebooks ausrollen'
     },
     'tools/personen-verwaltung.html': {
-        title: 'Personen suchen',
-        desc: 'Konten in Microsoft 365 finden'
+        title: 'Personen verwalten',
+        desc: 'Konten suchen, anlegen und Lizenzen prüfen'
     },
     'tools/gaeste-verwalten.html': {
         title: 'Gäste verwalten',
@@ -130,7 +138,7 @@ export const TOOL_PRACTICE_COPY = {
     },
     'tools/schueler-lifecycle.html': {
         title: 'Schüler-Lifecycle',
-        desc: 'Zu- und Abgänge im Schuljahr nachverfolgen'
+        desc: 'Zu- und Abgänge zu den Schüler-Stammdaten orchestrieren'
     },
     'tools/playbook-schuljahresstart.html': {
         title: 'Playbook Schuljahresstart',
@@ -148,9 +156,25 @@ export const TOOL_PRACTICE_COPY = {
         title: 'Aufräumen zum Schuljahr',
         desc: 'Alte Gruppen und Teams geordnet abschließen'
     },
+    'tenant.html#spo-lists': {
+        title: 'Listen-Website',
+        desc: 'SharePoint-Website und Listennamen für Stammdaten-Listen festlegen'
+    },
+    'tenant.html#spo-planer': {
+        title: 'Planer & Apps',
+        desc: 'Primär-Site und Postfächer für die Schul-Tools'
+    },
+    'tenant.html#spo-hub': {
+        title: 'Hub-Website',
+        desc: 'Adresse der öffentlichen Schul-Intranet-Website'
+    },
+    'tenant.html#spo-it': {
+        title: 'Sicherungsbibliothek',
+        desc: 'IT-Backup der Stammdaten in SharePoint'
+    },
     'tools/sharepoint-intranet-hub.html': {
         title: 'Schul-Intranet',
-        desc: 'Hub und Startseite für die Schule'
+        desc: 'Hub und Startseite für die Schule einrichten'
     },
     'tools/schularbeiten-planer.html': {
         title: 'Schularbeiten-Termine',
@@ -173,8 +197,8 @@ export const TOOL_PRACTICE_COPY = {
         desc: 'Projektphasen und Teams planen'
     },
     'tools/sharepoint-liste-stammdaten.html': {
-        title: 'Stammdaten-Listen (IT)',
-        desc: 'SharePoint-Listen mit den Stammdaten synchronisieren'
+        title: 'Stammdaten-Listen',
+        desc: 'Lehrkräfte, Schülerinnen, Fächer und Klassen als SharePoint-Listen abgleichen'
     },
     'tools/leere-gruppen-report.html': {
         title: 'Leere Gruppen prüfen',
@@ -423,16 +447,23 @@ export const DASH_TASK_SCENARIOS = [
     {
         icon: 'bi-diagram-3',
         situation: 'Teams-Gruppe für Klasse fehlt',
-        taskId: 'dashTaskUnterricht',
-        href: 'tools/jahrgangsgruppen.html',
-        toolLabel: 'Klassengruppen'
+        taskId: 'dashTaskImportVerknuepfen',
+        href: 'tenant.html#klassen',
+        toolLabel: 'Klassen'
     },
     {
         icon: 'bi-people',
         situation: 'Sammelgruppe stimmt nicht',
-        taskId: 'dashTaskGruppen',
-        href: 'tools/schueler-lehrer-gruppen.html?kind=schueler',
-        toolLabel: 'Schüler:innen-Sammelgruppe'
+        taskId: 'dashTaskImportVerknuepfen',
+        href: 'tenant.html?m365=schueler#schueler',
+        toolLabel: 'Schüler'
+    },
+    {
+        icon: 'bi-rocket-takeoff',
+        situation: 'Unterrichtsteams zum Schuljahr anlegen',
+        taskId: 'dashTaskSchuljahr',
+        href: 'tools/kursteams.html',
+        toolLabel: 'Unterrichtsteams'
     }
 ];
 

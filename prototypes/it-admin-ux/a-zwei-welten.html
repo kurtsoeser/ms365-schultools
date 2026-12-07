@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup A · Zwei Welten</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="rail" aria-label="IT-Navigation">
+      <div class="rail__brand">MS365-Schul-Tools<small>Mockup A · Zwei Welten</small></div>
+      <a href="#" data-view="stammdaten" class="rail__item is-active" id="navStammdaten">Stammdaten</a>
+      <ul class="rail__sub" id="subStammdaten">
+        <li><a href="#" data-sd="verwaltung">Verwaltung</a></li>
+        <li><a href="#" data-sd="faecher" class="is-active">Fächer / ARGE</a></li>
+        <li><a href="#" data-sd="klassen">Klassen</a></li>
+        <li><a href="#" data-sd="lehrer">Lehrer</a></li>
+        <li><a href="#" data-sd="schueler">Schüler</a></li>
+      </ul>
+      <a href="#" data-view="gruppen" class="rail__item" id="navGruppen">Gruppen und Teams</a>
+      <ul class="rail__sub" id="subGruppen" hidden>
+        <li><a href="#" data-gt="schulleitung">Schulleitung</a></li>
+        <li><a href="#" data-gt="verwaltung">Verwaltung</a></li>
+        <li><a href="#" data-gt="arge" class="is-active">Fächer und ARGEs</a></li>
+        <li><a href="#" data-gt="klassen">Klassengruppen</a></li>
+        <li><a href="#" data-gt="lehrer">Lehrer-Sammelgruppe</a></li>
+      </ul>
+      <div class="rail__group">Weiter</div>
+      <a href="#" class="rail__item" data-mock-action="Personen – nur Mockup">Personen</a>
+      <a href="#" class="rail__item" data-mock-action="Schuljahresstart – nur Mockup">Schuljahresstart</a>
+      <p style="margin-top:auto;padding:12px 10px 0;"><a class="back-link" href="index.html" style="color:#99f6e4;">← Alle Varianten</a></p>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <p class="crumb" id="crumb">Schul-IT › Stammdaten › Fächer / ARGE</p>
+          <h1 id="pageTitle">Stammdaten · ARGE</h1>
+        </div>
+        <span class="badge badge--idle">Demo · keine Graph-Calls</span>
+      </header>
+
+      <div class="content">
+        <p class="hint-banner" id="hintA">
+          <strong>Ablauf A:</strong> Zuerst Stammdaten (Bezeichnung, Kürzel, Leitung). Verknüpfen/Anlegen ist hier nur der Start –
+          die laufende Pflege passiert unter <em>Gruppen und Teams</em>.
+        </p>
+
+        <!-- Stammdaten view -->
+        <div id="viewStammdaten" class="layout-2">
+          <section class="panel">
+            <div class="panel__head">
+              <h2>ARGE-Katalog</h2>
+              <p>Einträge aus den Stammdaten</p>
+            </div>
+            <div class="panel__body" style="padding:0;">
+              <ul class="list" id="sdList">
+                <li>
+                  <button type="button" class="row is-current" data-arge="mathe">
+                    <span class="row__grow">
+                      <span class="row__title">DEMO-ARGE Mathematik</span>
+                      <span class="row__meta">Kürzel DEMOARGEMATHE · Leitung gesetzt</span>
+                    </span>
+                    <span class="badge badge--ok">verknüpft</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-arge="leiter">
+                    <span class="row__grow">
+                      <span class="row__title">DEMO-ARGE-Leiter</span>
+                      <span class="row__meta">Kürzel DEMOARGE · E-Mail vorhanden</span>
+                    </span>
+                    <span class="badge badge--ok">verknüpft</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-arge="neu">
+                    <span class="row__grow">
+                      <span class="row__title">ARGE Deutsch neu</span>
+                      <span class="row__meta">Kürzel D · noch ohne M365</span>
+                    </span>
+                    <span class="badge badge--warn">offen</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel__head">
+              <h2 id="sdDetailTitle">DEMO-ARGE Mathematik</h2>
+              <p>Stammdaten-Felder – hier beschreibt ihr die Schule</p>
+            </div>
+            <div class="panel__body">
+              <div class="field"><label>Bezeichnung</label><input value="DEMO-ARGE Mathematik" readonly></div>
+              <div class="field"><label>Kürzel / Alias</label><input value="DEMOARGEMATHE" readonly></div>
+              <div class="field"><label>ARGE-Leitung (E-Mail)</label><input value="brian.may@demo.ms365.schule" readonly></div>
+              <div class="field"><label>Beschreibung</label><textarea readonly>Fachgruppe Mathematik</textarea></div>
+              <div class="btn-row">
+                <button type="button" class="btn" data-mock-action="Stammdaten speichern – Mockup">Speichern</button>
+                <button type="button" class="btn btn-primary" id="btnGotoGruppen">In Gruppen und Teams öffnen →</button>
+              </div>
+              <p class="muted demo-note">Mitglieder-Sync und Besitzer-Pflege passieren nicht hier, sondern in der zweiten Welt.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Gruppen view -->
+        <div id="viewGruppen" class="layout-2" hidden>
+          <section class="panel">
+            <div class="panel__head">
+              <h2>Fächer und ARGEs</h2>
+              <p>M365-Betrieb · eine Gruppe im Fokus</p>
+            </div>
+            <div class="panel__body" style="padding:0;">
+              <ul class="list">
+                <li>
+                  <button type="button" class="row is-current">
+                    <span class="row__grow">
+                      <span class="row__title">DEMO-ARGE Mathematik</span>
+                      <span class="row__meta">Microsoft 365-Gruppe</span>
+                    </span>
+                    <span class="badge badge--warn">2 Abweichungen</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="row" data-mock-action="Andere ARGE wählen – Mockup">
+                    <span class="row__grow">
+                      <span class="row__title">DEMO-ARGE-Leiter</span>
+                      <span class="row__meta">Synchron</span>
+                    </span>
+                    <span class="badge badge--ok">OK</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel__head">
+              <h2>DEMO-ARGE Mathematik</h2>
+              <p><span class="badge badge--ok">Verknüpft</span> · 8 erwartet · 10 in M365</p>
+            </div>
+            <div class="panel__body">
+              <div class="tabs" role="tablist" id="gtTabs">
+                <button type="button" role="tab" aria-selected="true" aria-controls="gtAllgemein">Allgemein</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="gtMitglieder">Mitglieder</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="gtSync">Abgleich</button>
+              </div>
+              <div id="gtAllgemein" role="tabpanel">
+                <div class="field"><label>Anzeigename</label><input value="DEMO-ARGE Mathematik"></div>
+                <div class="field"><label>Beschreibung</label><textarea>Fachgruppe Mathematik (MS365-Schul-Tools)</textarea></div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary" data-mock-action="Änderungen speichern – Mockup">Änderungen speichern</button>
+                  <button type="button" class="btn" data-mock-action="In Entra öffnen – Mockup">In Entra öffnen</button>
+                </div>
+              </div>
+              <div id="gtMitglieder" role="tabpanel" hidden>
+                <p class="muted">Live-Mitglieder aus Graph (Attrappe).</p>
+                <ul class="list">
+                  <li><div class="row" style="cursor:default;"><span class="row__grow"><span class="row__title">Brian May</span><span class="row__meta">brian.may@…</span></span></div></li>
+                  <li><div class="row" style="cursor:default;"><span class="row__grow"><span class="row__title">Roger Waters</span><span class="row__meta">nur in M365</span></span><span class="badge badge--warn">extra</span></div></li>
+                </ul>
+              </div>
+              <div id="gtSync" role="tabpanel" hidden>
+                <p>Stammliste vs. M365: <strong>2 Abweichungen</strong>.</p>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary" data-mock-action="Mit Stammliste abgleichen – Mockup">Mit Stammliste abgleichen</button>
+                </div>
+              </div>
+              <p class="muted demo-note"><a href="#" id="btnBackSd">← Zurück zu Stammdaten dieses Eintrags</a></p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="shared.js"></script>
+  <script>
+    (function () {
+      var viewSd = document.getElementById('viewStammdaten');
+      var viewGt = document.getElementById('viewGruppen');
+      var navSd = document.getElementById('navStammdaten');
+      var navGt = document.getElementById('navGruppen');
+      var subSd = document.getElementById('subStammdaten');
+      var subGt = document.getElementById('subGruppen');
+      var crumb = document.getElementById('crumb');
+      var title = document.getElementById('pageTitle');
+
+      function show(view) {
+        var isSd = view === 'stammdaten';
+        viewSd.hidden = !isSd;
+        viewGt.hidden = isSd;
+        navSd.classList.toggle('is-active', isSd);
+        navGt.classList.toggle('is-active', !isSd);
+        subSd.hidden = !isSd;
+        subGt.hidden = isSd;
+        crumb.textContent = isSd
+          ? 'Schul-IT › Stammdaten › Fächer / ARGE'
+          : 'Schul-IT › Gruppen und Teams › Fächer und ARGEs';
+        title.textContent = isSd ? 'Stammdaten · ARGE' : 'Gruppen und Teams · ARGE Mathematik';
+      }
+
+      navSd.addEventListener('click', function (e) { e.preventDefault(); show('stammdaten'); });
+      navGt.addEventListener('click', function (e) { e.preventDefault(); show('gruppen'); });
+      document.getElementById('btnGotoGruppen').addEventListener('click', function () { show('gruppen'); mockToast('Wechsel in die Betriebswelt (Mockup)'); });
+      document.getElementById('btnBackSd').addEventListener('click', function (e) { e.preventDefault(); show('stammdaten'); });
+
+      document.querySelectorAll('#sdList .row').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('#sdList .row').forEach(function (r) { r.classList.toggle('is-current', r === btn); });
+          document.getElementById('sdDetailTitle').textContent = btn.querySelector('.row__title').textContent;
+        });
+      });
+
+      wireTabs(document.getElementById('gtTabs'));
+    })();
+  </script>
+</body>
+</html>

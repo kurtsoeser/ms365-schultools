@@ -322,6 +322,7 @@ export function buildAudienceGroupM365Panel(ctx) {
     const btnCreate = actBtn('bi-plus-lg', 'Anlegen', 'Neue Microsoft-365-Gruppe erstellen', 'success');
     const btnUnmatch = actBtn('bi-link-45deg', 'Lösen', 'Zuordnung zur Microsoft-365-Gruppe aufheben', 'danger');
     btnUnmatch.hidden = !storedId;
+    const btnManage = actBtn('bi-window-sidebar', 'Verwalten', 'Microsoft-365-Gruppe im Stammdaten-Drawer verwalten', 'brand');
     const btnOpen = actBtn('bi-box-arrow-up-right', 'Entra', 'Gruppe in Microsoft Entra öffnen', 'neutral');
     btnOpen.hidden = !storedId;
     const btnSync = actBtn('bi-arrow-repeat', 'Sync', 'Mitglieder dieser Zielgruppe in die M365-Gruppe übernehmen', 'sync');
@@ -409,6 +410,23 @@ export function buildAudienceGroupM365Panel(ctx) {
         afterMatch(null);
     });
 
+    btnManage.addEventListener('click', function () {
+        if (typeof ctx.openAudienceDrawer === 'function') {
+            void ctx.openAudienceDrawer(group);
+            return;
+        }
+        if (typeof window.ms365TenantOpenAudienceM365 === 'function') {
+            void window.ms365TenantOpenAudienceM365(group, {
+                memberships: ctx.memberships || [],
+                schoolName: ctx.schoolName || '',
+                onMatchChanged: ctx.onMatchChanged,
+                setSummary: ctx.setSummary
+            });
+            return;
+        }
+        notify('Drawer nicht geladen – bitte Seite neu laden.', 'warn');
+    });
+
     btnOpen.addEventListener('click', function () {
         const gid = getAudienceGroupGraphId(group.id);
         if (!gid) return;
@@ -488,7 +506,7 @@ export function buildAudienceGroupM365Panel(ctx) {
         }
     });
 
-    actions.append(btnVerify, btnCreate, btnUnmatch, btnOpen, btnSync, btnSearchToggle, linkTool);
+    actions.append(btnVerify, btnCreate, btnManage, btnUnmatch, btnOpen, btnSync, btnSearchToggle, linkTool);
     inline.append(labeledField('Anzeigename', inpDn), labeledField('Alias', inpNick), statusEl, actions);
     aux.append(searchWrap, searchResults);
     return { inline, aux };

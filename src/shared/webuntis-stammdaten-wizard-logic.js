@@ -515,6 +515,14 @@ export function buildWizardPreview(input, deps) {
     if (!wu) throw new Error('WebUntis-Modul fehlt.');
     const sheets = Array.isArray(input.sheets) ? input.sheets : [];
     const emailOpts = input.emailOpts || {};
+    const teacherEmailOpts = emailOpts.teachers || {
+        pattern: emailOpts.pattern,
+        firstNameMode: emailOpts.firstNameMode
+    };
+    const studentEmailOpts = emailOpts.students || {
+        pattern: emailOpts.pattern,
+        firstNameMode: emailOpts.firstNameMode
+    };
     const bucketSheets = [];
     sheets.forEach(function (sh) {
         const aoa = sh && sh.aoa;
@@ -559,8 +567,8 @@ export function buildWizardPreview(input, deps) {
         const em = wu.importTeachersFromWebuntis({
             teacherAoa: mergedTeacherAoa,
             domain: emailOpts.domain,
-            pattern: emailOpts.pattern,
-            firstNameMode: emailOpts.firstNameMode,
+            pattern: teacherEmailOpts.pattern,
+            firstNameMode: teacherEmailOpts.firstNameMode,
             applyEmails: !!emailOpts.domain
         });
         teachers = em && em.teachers ? em.teachers : [];
@@ -604,8 +612,8 @@ export function buildWizardPreview(input, deps) {
             studentAoa: classified.studentAoa,
             guardianAoa: mergedGuardianAoa || classified.guardianAoa || null,
             domain: emailOpts.domain,
-            pattern: emailOpts.pattern,
-            firstNameMode: emailOpts.firstNameMode,
+            pattern: studentEmailOpts.pattern,
+            firstNameMode: studentEmailOpts.firstNameMode,
             applyEmails: !!emailOpts.domain
         });
     } else if (mergedGuardianAoa && typeof wu.importFromSheets === 'function') {

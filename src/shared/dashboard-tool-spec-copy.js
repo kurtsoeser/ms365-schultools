@@ -8,9 +8,11 @@ export const DASHBOARD_SPEC_TOOL_DESCRIPTIONS = {
     'slg-lehrer':
         'Sammelgruppe für alle Lehrkräfte matchen, anlegen und mit Stammliste abgleichen.',
     verwaltung:
-        'Schulleitung und Verwaltung (Personal): zwei Sammelgruppen matchen, anlegen und je Zielgruppe abgleichen.',
+        'Sammelgruppe Verwaltung (Personal) matchen, anlegen und mit den Stammdaten abgleichen.',
+    'verwaltung-schulleitung':
+        'Sammelgruppe Schulleitung matchen, anlegen und mit den Stammdaten abgleichen.',
     klassenvorstaende:
-        'Sammelgruppe oder Verteiler aller Klassenvorstände automatisch befüllen.',
+        'Sammelgruppe aller Klassenvorstände aus der Klassenliste – in Stammdaten › Klassen matchen und abgleichen.',
     klassenchats:
         'Schul-IT legt Gruppenchats oder private Kanäle für die Lehrkräfte einer Klasse an – inkl. Klassenvorstand.',
     'arge-fachgruppen':
@@ -23,7 +25,7 @@ export const DASHBOARD_SPEC_TOOL_DESCRIPTIONS = {
     'kursteam-einzeln':
         'Einzelne Unterrichtsteams manuell anlegen, wenn der Stundenplan-Import nicht greift.',
     'unterrichtsteams-katalog':
-        'Alle vorhandenen Unterrichtsteams ansehen, filtern und verwalten.',
+        'Unterrichtsbelegung in den Stammdaten – filtern, mit Microsoft 365 verknüpfen und Anzeigenamen pflegen.',
     'webuntis-sync-monitor':
         'Stundenplan-Abgleich prüfen: fehlende Besitzer, Lehrer ohne Match, Klassen ohne Team.',
     'klassen-merge':
@@ -76,7 +78,7 @@ export const DASHBOARD_SPEC_TOOL_DESCRIPTIONS = {
     'playbook-daten-import-verknuepfen':
         'Geführte Erste Einrichtung: Profil, SharePoint-Seite, Datenquelle, Import, Gruppenprüfung und Sicherung.',
     'stammdaten-quelle-waehlen': 'Datei, Bildungsportal oder anderes Format als Datenquelle festlegen.',
-    'bildungsportal-stammdaten': 'Anbindung und Roadmap für Ihr Bundesland-Bildungsportal.',
+    'bildungsportal-stammdaten': 'Demo-Import aus dem Bildungsportal; Live nach BMB-Freigabe.',
     'pa-termine-sync':
         'Schultermine zwischen SharePoint-Listen und Outlook-Kalendern synchronisieren – in Entwicklung.',
     'pa-schularbeiten-mail':

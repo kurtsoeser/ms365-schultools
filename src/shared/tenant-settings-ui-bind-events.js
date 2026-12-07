@@ -13,8 +13,9 @@ import { installTenantBindEventsWebuntis } from './tenant-settings-ui-bind-event
 export function installTenantBindEvents(ctx) {
     installTenantBindEventsWriteback(ctx);
     installTenantBindEventsFiles(ctx);
-    installTenantBindEventsCatalog(ctx);
+    // People zuerst: stellt rebuildListEmailsFromPattern für Lehrer-/Schüler-Toolbar bereit
     installTenantBindEventsPeople(ctx);
+    installTenantBindEventsCatalog(ctx);
     installTenantBindEventsGroups(ctx);
     installTenantBindEventsInventory(ctx);
     installTenantBindEventsWebuntis(ctx);

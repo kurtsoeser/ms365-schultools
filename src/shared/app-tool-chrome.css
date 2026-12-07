@@ -186,6 +186,54 @@ body.app-shell-chrome .header.app-tool-chrome .app-tool-chrome__nav > div {
     transform: none;
 }
 
+/* IT-Shell / explizite Aktionsleiste: graue Ribbon statt teal-Pillen */
+body.it-workspace-shell .header.app-tool-chrome .app-tool-chrome__nav,
+body.it-workspace-shell .header.app-tool-chrome .toolbar.app-tool-chrome__nav,
+.header.app-tool-chrome .app-tool-chrome__nav.tm-act-rail,
+.header.app-tool-chrome .toolbar.tm-act-rail {
+    justify-content: flex-start !important;
+    gap: 6px 8px !important;
+    margin-top: 10px !important;
+    padding: 8px 10px !important;
+    border: 1px solid var(--border, #dee2e6) !important;
+    border-top: 1px solid var(--border, #dee2e6) !important;
+    border-radius: 10px !important;
+    background: color-mix(in srgb, var(--soft, #f8f9fa) 88%, var(--card, #fff)) !important;
+    box-shadow: none !important;
+}
+
+body.it-workspace-shell .app-tool-chrome__nav .app-tool-chrome__nav-link,
+body.it-workspace-shell .app-tool-chrome__nav a.btn,
+body.it-workspace-shell .app-tool-chrome__nav button.btn,
+.header.app-tool-chrome .tm-act-rail .app-tool-chrome__nav-link,
+.header.app-tool-chrome .tm-act-rail a.btn,
+.header.app-tool-chrome .tm-act-rail button.btn,
+.header.app-tool-chrome .tm-act-rail a,
+.header.app-tool-chrome .tm-act-rail > .gd-overflow > summary {
+    border-radius: 8px;
+    background: var(--card, #fff);
+    color: var(--heading, #1e2440) !important;
+    border: 1px solid var(--border, #dee2e6);
+    font-weight: 650;
+    padding: 7px 12px;
+}
+
+body.it-workspace-shell .app-tool-chrome__nav .app-tool-chrome__nav-link:hover,
+body.it-workspace-shell .app-tool-chrome__nav a.btn:hover,
+.header.app-tool-chrome .tm-act-rail .app-tool-chrome__nav-link:hover,
+.header.app-tool-chrome .tm-act-rail a:hover {
+    border-color: color-mix(in srgb, var(--brand1) 38%, var(--border, #dee2e6));
+    background: color-mix(in srgb, var(--brand1) 7%, var(--card, #fff));
+    color: var(--heading, #1e2440) !important;
+    transform: none;
+}
+
+body.it-workspace-shell .app-tool-chrome__nav .app-tool-chrome__back,
+body.it-workspace-shell .app-tool-chrome__nav a[data-ms365-open-portal-app],
+body.it-workspace-shell .app-tool-chrome__nav a[data-ms365-open-it-setup] {
+    display: none !important;
+}
+
 .app-tool-chrome__nav .app-tool-chrome__back {
     background: #fff;
     font-weight: 750;

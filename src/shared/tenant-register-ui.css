@@ -827,6 +827,14 @@ label.ts-register-save-link {
     border-radius: 10px;
     background: color-mix(in srgb, var(--soft, #f6f7f9) 70%, var(--card));
 }
+.ts-school-profile-card__roles--page {
+    gap: 14px;
+    padding: 14px 16px;
+    max-width: 52rem;
+}
+.ts-school-profile-card__roles--page .ts-school-profile-card__role-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 1fr);
+}
 .ts-school-profile-card__roles .ts-school-profile-card__section-label {
     margin: 0;
 }
@@ -1544,6 +1552,47 @@ html[data-theme='dark'] .ts-planer-apps-promise__node--ops {
     overflow: auto;
     font-size: 0.8em;
 }
+.ts-mail-pattern-roles {
+    display: grid;
+    gap: 16px;
+}
+.ts-mail-pattern-role {
+    padding: 14px 14px 12px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--card) 92%, var(--surface-muted, #f8f9fa));
+}
+.ts-mail-pattern-role__head {
+    margin-bottom: 10px;
+}
+.ts-mail-pattern-role__title {
+    margin: 0 0 4px;
+    font-size: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.ts-mail-pattern-role__lead {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.4;
+}
+.ts-mail-pattern-role__preview {
+    margin: 10px 0 0;
+    font-size: 0.86rem;
+    color: var(--muted);
+}
+.ts-mail-pattern-role__preview code {
+    font-size: 0.9em;
+}
+.ts-email-pattern-quick .ts-email-pattern-quick__label {
+    font-weight: 700;
+    margin-left: 2px;
+}
+.ts-email-pattern-quick .ts-register-save-link.is-active {
+    font-weight: 700;
+    background: color-mix(in srgb, var(--brand1) 10%, transparent);
+}
 .ts-mail-pattern-card__row {
     display: flex;
     flex-wrap: wrap;
@@ -1738,6 +1787,145 @@ html[data-theme='dark'] .ts-planer-apps-promise__node--ops {
     line-height: 1.35;
     min-height: 1.2em;
 }
+.ts-sga-scope-select,
+.ts-sga-person-select {
+    max-width: 100%;
+    min-width: 10rem;
+    font: inherit;
+    font-size: 0.92em;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--border, #ced4da) 80%, transparent);
+    background: var(--surface, #fff);
+    color: inherit;
+}
+.ts-sga-scope-select.ts-sga-origin-badge--teacher {
+    border-color: color-mix(in srgb, #4f46e5 35%, transparent);
+    background: color-mix(in srgb, #4f46e5 10%, transparent);
+}
+.ts-sga-scope-select.ts-sga-origin-badge--student {
+    border-color: color-mix(in srgb, #0d8050 35%, transparent);
+    background: color-mix(in srgb, #0d8050 10%, transparent);
+}
+.ts-sga-scope-select.ts-sga-origin-badge--external {
+    border-color: color-mix(in srgb, #d97706 35%, transparent);
+    background: color-mix(in srgb, #d97706 12%, transparent);
+}
+.ts-sga-person-select {
+    min-width: 14rem;
+}
+.ts-sga-person-label {
+    margin-right: 6px;
+}
+.ts-sga-repick {
+    vertical-align: middle;
+}
+.ts-eltern-class-block {
+    margin: 0 0 22px;
+}
+.ts-eltern-class-block__title {
+    margin: 0 0 8px;
+    font-size: 1.02rem;
+    font-weight: 650;
+}
+.ts-eltern-class-block__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px 12px;
+    margin: 8px 0 0;
+    padding: 8px 2px 0;
+    border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.ts-eltern-class-block__foot-label {
+    margin-right: auto;
+    font-size: 0.88rem;
+}
+.ts-eltern-class-block__export {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ts-eltern-class-block__export .mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+body.ts-admin-page .ts-eltern-filter-rail > .ts-eltern-filters,
+body.ts-admin-page .ts-eltern-filters {
+    width: 100%;
+    margin: 0;
+    justify-content: flex-start;
+    align-items: flex-end;
+}
+body.ts-admin-page .ts-eltern-filters .students-list-filters__class {
+    min-width: 8.5rem;
+}
+body.ts-admin-page .ts-eltern-filters .students-list-filters__search {
+    flex: 0 1 22rem;
+    min-width: 14rem;
+    max-width: 28rem;
+}
+body.ts-admin-page .ts-eltern-search__wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+}
+body.ts-admin-page .ts-eltern-search__wrap > .bi-search {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.95rem;
+    color: var(--muted);
+    pointer-events: none;
+}
+body.ts-admin-page .ts-eltern-search__wrap input[type='search'] {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    padding: 9px 12px 9px 2.2rem;
+    border: 1px solid var(--input-border, var(--border));
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.95em;
+    background: var(--card);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--border) 35%, transparent);
+}
+body.ts-admin-page .ts-eltern-search__wrap input[type='search']:focus {
+    outline: 2px solid color-mix(in srgb, var(--accent, #0f6cbd) 45%, transparent);
+    outline-offset: 1px;
+}
+body.ts-admin-page .ts-eltern-filters .students-list-filters__view {
+    margin: 0 0 0 auto;
+    flex: 0 0 auto;
+}
+body.ts-admin-page .ts-eltern-export-class-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 14rem;
+    overflow: auto;
+    padding: 2px 0 4px;
+}
+body.ts-admin-page .ts-eltern-export-class-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 2px 0;
+}
+body.ts-admin-page .ts-eltern-export-class-row__label {
+    flex: 1 1 5.5rem;
+    min-width: 4.5rem;
+    font-size: 0.86rem;
+    font-weight: 650;
+}
+body.ts-admin-page .ts-eltern-export-class-row .ts-register-save-link {
+    padding: 4px 8px;
+}
+
 .ts-sga-origin-badge {
     display: inline-block;
     padding: 3px 10px;
@@ -2156,33 +2344,19 @@ html[data-theme='dark'] .ts-planer-apps-promise__node--ops {
     min-height: min(62vh, 640px);
 }
 
-.ts-dl-embed .dl-embed-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border);
+.ts-dl-embed .dl-embed-head {
+    margin-bottom: 8px;
 }
 
-.ts-dl-embed .dl-embed-toolbar__lead {
-    margin: 0;
-    flex: 1 1 220px;
-    max-width: 52rem;
-    font-size: 0.92rem;
-    line-height: 1.45;
+.ts-dl-embed .dl-embed-toolbar {
+    margin: 0 0 12px;
 }
 
 .ts-dl-embed .dl-embed-toolbar__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
+    width: 100%;
 }
 
-/* Verwaltung: einheitlicher Editor (Struktur wie Landkarte) */
+/* Verwaltung: Dual-View Tabelle | Struktur-Slice */
 .ts-vw-tree {
     margin: 0 0 1.25rem;
     padding: 14px 16px 16px;
@@ -2190,6 +2364,199 @@ html[data-theme='dark'] .ts-planer-apps-promise__node--ops {
     border-radius: 14px;
     background: var(--card, #fff);
     box-shadow: none;
+}
+.ts-vw-dual__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin-bottom: 10px;
+}
+.ts-list-dual {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+.ts-list-dual__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+}
+.ts-list-dual__lead {
+    margin: 0 0 4px;
+    line-height: 1.45;
+    font-size: 0.9rem;
+}
+.ts-list-dual__org .ts-vw-tree__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.ts-list-dual__org .ts-vw-tree__row:hover,
+.ts-list-dual__org .ts-vw-tree__row:focus-visible {
+    background: color-mix(in srgb, var(--heading, #1f2937) 6%, transparent);
+    outline: none;
+}
+.ts-list-dual__org .ts-vw-tree__meta {
+    font-size: 0.82em;
+}
+.ts-list-dual__org .ts-vw-tree__node[data-kind='group'] > .ts-vw-tree__row,
+.ts-list-dual__org .ts-vw-tree__node[data-kind='year'] > .ts-vw-tree__row {
+    margin-top: 10px;
+    padding: 8px 10px;
+    font-weight: 800;
+    color: var(--heading, #0f172a);
+    background: color-mix(in srgb, var(--ms365-accent, #0d9488) 8%, var(--soft, #f8fafc));
+    border: 1px solid color-mix(in srgb, var(--ms365-accent, #0d9488) 22%, var(--border, #e8ecf2));
+    border-left: 3px solid var(--ms365-accent, #0d9488);
+    cursor: default;
+}
+.ts-list-dual__org .ts-vw-tree__node[data-kind='group'] > .ts-vw-tree__list,
+.ts-list-dual__org .ts-vw-tree__node[data-kind='year'] > .ts-vw-tree__list {
+    margin: 4px 0 8px 10px;
+    padding: 2px 0 2px 10px;
+    border-left: 1px solid var(--border, #e2e8f0);
+    list-style: none;
+}
+.ts-list-dual__org .ts-vw-tree__node[data-kind='person'] .ts-vw-tree__meta {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--heading, #1f2937) 6%, transparent);
+    color: var(--muted, #64748b);
+}
+.ts-sga-table-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+.ts-sga-primary-table__lead,
+.ts-sv-primary-table .ts-sga-primary-table__lead {
+    margin: 0 0 12px;
+    line-height: 1.45;
+}
+.ts-sga-slots-fold {
+    margin-top: 2px;
+}
+.ts-sga-slots-fold > summary {
+    font-weight: 650;
+}
+.ts-list-dual.is-view-org .ts-list-dual__table,
+.ts-list-dual.is-view-canvas .ts-list-dual__table {
+    display: none;
+}
+.ts-dual-view-toggle {
+    display: inline-flex;
+    align-items: stretch;
+    height: 34px;
+    border: 1px solid var(--border, #d8dce3);
+    border-radius: 8px;
+    overflow: hidden;
+    flex: 0 0 auto;
+}
+.ts-dual-view-toggle__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--muted, #64748b);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+.ts-dual-view-toggle__btn + .ts-dual-view-toggle__btn {
+    border-left: 1px solid var(--border, #d8dce3);
+}
+.ts-dual-view-toggle__btn.is-active {
+    background: color-mix(in srgb, var(--heading, #1f2937) 6%, transparent);
+    color: var(--heading, #111);
+}
+.ts-vw-tables {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+.ts-vw-tables__section {
+    border: 1px solid var(--border, #e8ecf2);
+    border-radius: 12px;
+    padding: 10px 12px 12px;
+    background: var(--soft, #f8fafc);
+}
+.ts-vw-tables__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+}
+.ts-vw-tables__section-title {
+    margin: 0 0 2px;
+    font-size: 1.02rem;
+    font-weight: 800;
+}
+.ts-vw-tables__section-meta {
+    margin: 0;
+    font-size: 0.85em;
+}
+.ts-vw-tables__section-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.ts-vw-tables__wrap {
+    background: var(--card, #fff);
+    border-radius: 10px;
+}
+.ts-vw-tables__person-btn,
+button.linkish.ts-vw-tables__person-btn {
+    border: 0;
+    background: none;
+    padding: 0;
+    margin: 0;
+    color: var(--brand1, #0d9f8a);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.ts-vw-tree__master--full {
+    max-height: min(75vh, 720px);
+}
+.ts-vw-canvas {
+    margin-top: 4px;
+}
+.ts-vw-canvas__map,
+.ts-vw-canvas .schul-org__map-host {
+    min-height: min(70vh, 640px);
+    height: min(70vh, 640px);
+    border: 1px solid var(--border, #e8ecf2);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card, #fff);
+}
+.ts-vw-structure-drawer .sd-m365-drawer__body {
+    padding: 12px 16px 20px;
+}
+.ts-vw-structure-drawer .ts-vw-tree__detail {
+    border: 0;
+    padding: 0;
+    min-height: 0;
+    background: transparent;
 }
 .ts-vw-tree__title { margin: 0 0 6px; font-size: 1.05em; }
 .ts-vw-tree__lead { margin: 0 0 8px; line-height: 1.45; }
@@ -2720,26 +3087,69 @@ body.ts-admin-page #tenantMainTabs.tabs--register .tab-btn[aria-selected='true']
     margin: 0 !important;
 }
 body.ts-admin-page .ts-admin-main.ts-register-shell__content {
-    padding: 20px 16px 72px;
+    padding: 10px 16px 72px;
     min-width: 0;
     background: var(--card);
 }
 body.ts-admin-page .ts-stammdaten-setup {
     border: 0;
     border-radius: 0;
-    overflow: visible;
+    overflow: clip;
     background: transparent;
 }
 body.ts-admin-page .ts-stammdaten-setup__nav {
     background: transparent;
     border-right: 1px solid var(--border);
+    position: relative;
+    z-index: 5;
+}
+body.ts-admin-page .ts-stammdaten-setup__panes {
+    position: relative;
+    z-index: 0;
+    min-width: 0;
+}
+body.ts-admin-page .ts-stammdaten-setup__nav-btn {
+    position: relative;
+    z-index: 1;
+    pointer-events: auto;
 }
 body.ts-admin-page .ts-work-panel__head {
-    margin: 0 0 16px;
+    margin: 0 0 10px;
 }
 body.ts-admin-page .ts-work-panel__title {
-    margin: 0 0 4px;
-    font-size: 1.55rem;
+    margin: 0;
+    font-size: 1.35rem;
+}
+body.ts-admin-page .ts-work-panel__head--compact {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    margin-bottom: 8px;
+}
+body.ts-admin-page .ts-work-panel__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    width: 100%;
+    min-width: 0;
+}
+body.ts-admin-page .ts-work-panel__head--compact .fb-greet.ts-work-panel__title {
+    font-size: 1.28rem;
+    line-height: 1.2;
+    margin: 0;
+}
+body.ts-admin-page .ts-work-panel__head--compact > .fb-sub {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.35;
+    max-width: 40rem;
+}
+body.ts-admin-page .ts-work-panel__head--compact .ts-work-meta {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--muted);
 }
 body.ts-admin-page .ts-work-split {
     display: grid;
@@ -2930,13 +3340,13 @@ body.ts-admin-page #tenantLocalFirstBanner {
     display: none !important;
 }
 body.ts-admin-page .ts-admin-header {
-    padding-bottom: 8px;
+    padding: 8px 20px 4px;
 }
 body.ts-admin-page.app-shell-chrome .app-tool-chrome .header-tool-indicator {
     flex-direction: row;
     align-items: center;
     gap: 8px;
-    margin: 0 0 2px;
+    margin: 0;
     padding: 0;
 }
 body.ts-admin-page.app-shell-chrome .app-tool-chrome .header-tool-indicator__label {
@@ -2950,8 +3360,20 @@ body.ts-admin-page.app-shell-chrome .app-tool-chrome .header-tool-indicator__nam
     color: var(--muted);
 }
 body.ts-admin-page.app-shell-chrome .container > .header.app-tool-chrome {
-    padding-top: 10px !important;
-    padding-bottom: 4px;
+    padding-top: 6px !important;
+    padding-bottom: 2px !important;
+}
+body.ts-admin-page.app-shell-chrome .app-tool-chrome__intro {
+    padding: 0 0 2px;
+}
+body.ts-admin-page.app-shell-chrome .app-tool-chrome__breadcrumb {
+    margin: 0 0 2px;
+}
+/* Zwischen-Nav (Dashboard / Import / Hilfe / Zur Anwendung) entfällt in Stammdaten */
+body.ts-admin-page.app-shell-chrome .header.app-tool-chrome .app-tool-chrome__nav,
+body.ts-admin-page.app-shell-chrome .header.app-tool-chrome .toolbar.app-tool-chrome__nav,
+body.ts-admin-page .ts-register-header-toolbar {
+    display: none !important;
 }
 body.ts-admin-page #tenantSchoolProfileCard .ts-setup-with-help {
     display: flex;
@@ -3030,23 +3452,39 @@ body.ts-admin-page .ts-tertiary-link:focus-visible {
 }
 body.ts-admin-page .ts-admin-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 34rem);
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    column-gap: 24px;
+    column-gap: 16px;
+    row-gap: 6px;
 }
 body.ts-admin-page .ts-admin-header > :not(.ts-storage-note) {
     grid-column: 1;
 }
+/* Nav-Buttons nutzen die volle Breite – Speicherstatus darf sie nicht einengen */
+body.ts-admin-page .ts-admin-header > .toolbar,
+body.ts-admin-page .ts-admin-header > .app-tool-chrome__nav,
+body.ts-admin-page .ts-admin-header > .ts-register-header-toolbar {
+    grid-column: 1 / -1;
+}
 body.ts-admin-page .ts-storage-note {
+    position: relative;
     grid-column: 2;
-    grid-row: 1 / span 6;
+    grid-row: 1;
     justify-self: end;
     align-self: start;
-    margin: 8px 0 0;
-    font-size: 0.88rem;
-    width: min(34rem, 100%);
+    margin: 0;
+    font-size: 0.84rem;
+    width: auto;
+    max-width: none;
+}
+body.ts-admin-page .ts-storage-note[open] {
+    grid-column: 2;
+    justify-self: end;
 }
 body.ts-admin-page .ts-storage-note > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     cursor: pointer;
     color: var(--muted);
     font-weight: 600;
@@ -3054,27 +3492,49 @@ body.ts-admin-page .ts-storage-note > summary {
     margin-left: auto;
     list-style: none;
     text-align: right;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+}
+body.ts-admin-page .ts-storage-note > summary .bi {
+    font-size: 0.95em;
+    opacity: 0.85;
 }
 body.ts-admin-page .ts-storage-note > summary::-webkit-details-marker {
     display: none;
 }
-body.ts-admin-page .ts-storage-note > summary::before {
-    content: '▸ ';
+body.ts-admin-page .ts-storage-note > summary::after {
+    content: '▾';
+    font-size: 0.72em;
+    opacity: 0.7;
 }
-body.ts-admin-page .ts-storage-note[open] > summary::before {
-    content: '▾ ';
+body.ts-admin-page .ts-storage-note[open] > summary {
+    color: var(--heading);
+    border-color: var(--border);
+    background: var(--soft);
 }
 body.ts-admin-page .ts-storage-note > summary:focus-visible {
     outline: 2px solid var(--brand1);
     outline-offset: 2px;
 }
+/* Details als Flyout – kein Aufziehen der Seitenbreite */
 body.ts-admin-page .ts-storage-note__list {
-    margin: 8px 0 0 auto;
-    padding: 0 0 0 1.1rem;
-    max-width: 36rem;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 45;
+    margin: 0;
+    padding: 10px 12px 10px 1.35rem;
+    width: min(22rem, calc(100vw - 24px));
+    max-width: min(22rem, calc(100vw - 24px));
     color: var(--heading);
     line-height: 1.45;
     text-align: left;
+    list-style: disc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: 0 12px 28px color-mix(in srgb, var(--text) 14%, transparent);
 }
 body.ts-admin-page .ts-storage-note__list li + li {
     margin-top: 6px;
@@ -3091,6 +3551,22 @@ body.ts-admin-page .ts-work-toolbar {
     gap: 8px;
     margin: 0 0 12px;
 }
+/* Eine gemeinsame Aktionsleiste: Import/Export/+ links, Werkzeuge daneben */
+body.ts-admin-page .ts-work-toolbar--rail {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--soft) 88%, var(--card));
+}
+body.ts-admin-page .ts-work-toolbar--rail > .ts-work-acts {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    width: 100%;
+    margin: 0;
+}
 body.ts-admin-page .ts-work-toolbar .btn,
 body.ts-admin-page .ts-work-toolbar summary.btn,
 body.ts-admin-page .ts-work-acts .btn,
@@ -3102,11 +3578,12 @@ body.ts-admin-page .ts-work-acts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-left: auto;
+    justify-content: flex-start;
+    gap: 6px 8px;
+    margin-left: 0;
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    width: 100%;
 }
 body.ts-admin-page .ts-work-acts .fb-btn,
 body.ts-admin-page .ts-work-acts a.fb-btn {
@@ -3115,11 +3592,98 @@ body.ts-admin-page .ts-work-acts a.fb-btn {
 }
 body.ts-admin-page .ts-act-group {
     display: inline-flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 8px;
 }
-body.ts-admin-page .ts-act-group:not(:has(button:not([hidden]), a:not([hidden]))) {
+body.ts-admin-page .ts-act-group--io {
+    flex: 0 1 auto;
+}
+body.ts-admin-page .ts-act-group--io .ts-act-primary {
+    margin-left: 2px;
+}
+body.ts-admin-page .ts-act-menu__panel {
+    min-width: min(22rem, calc(100vw - 32px));
+    max-width: min(28rem, calc(100vw - 24px));
+    max-height: min(85vh, 40rem);
+    overflow: auto;
+    /* In den Inhaltsbereich nach rechts öffnen – nicht hinter die Stammdaten-Rail */
+    left: 0;
+    right: auto;
+    z-index: 80;
+}
+/* Leeres „Mehr“ (nur hidden-Einträge) ausblenden */
+body.ts-admin-page .ts-work-acts > .ts-act-menu:not(:has(.ts-act-menu__panel > :not([hidden]))) {
+    display: none;
+}
+body.ts-admin-page .ts-act-menu__sec {
+    margin: 8px 0 4px;
+    padding: 0 2px;
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+body.ts-admin-page .ts-act-menu__sec:first-child {
+    margin-top: 0;
+}
+body.ts-admin-page .ts-act-menu__search,
+body.ts-admin-page .ts-group-pop__form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 8px 0 6px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--soft) 70%, transparent);
+}
+body.ts-admin-page .ts-act-menu__search .ts-work-acts-more__field,
+body.ts-admin-page .ts-group-pop__form .ts-work-acts-more__field {
+    flex: none;
+    min-width: 0;
+    width: 100%;
+    gap: 6px;
+    font-size: 0.84rem;
+}
+body.ts-admin-page .ts-act-menu__search input,
+body.ts-admin-page .ts-act-menu__search select,
+body.ts-admin-page .ts-group-pop__form input,
+body.ts-admin-page .ts-group-pop__form select {
+    width: 100%;
+    max-width: none;
+    min-height: 2.45rem;
+    padding: 8px 10px;
+    box-sizing: border-box;
+}
+body.ts-admin-page .ts-group-pop__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+body.ts-admin-page .ts-group-pop__actions .btn {
+    margin: 0;
+}
+body.ts-admin-page .ts-email-pattern-quick--embed {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+body.ts-admin-page .ts-email-pattern-quick__current {
+    margin: 0 0 4px;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+body.ts-admin-page .ts-email-pattern-quick__current strong {
+    color: var(--heading);
+    font-weight: 700;
+}
+body.ts-admin-page .ts-register-save-link.ts-act-danger-quiet {
+    color: #9f1239;
+}
+body.ts-admin-page .ts-act-group:not(:has(button:not([hidden]), a:not([hidden]), summary:not([hidden]))) {
     display: none;
 }
 body.ts-admin-page .ts-act-sep {
@@ -3129,11 +3693,11 @@ body.ts-admin-page .ts-act-sep {
     margin: 0 2px;
     background: color-mix(in srgb, var(--heading) 28%, var(--border));
 }
-body.ts-admin-page .ts-act-sep:has(+ .ts-act-group:not(:has(button:not([hidden]), a:not([hidden])))) {
+body.ts-admin-page .ts-act-sep:has(+ .ts-act-group:not(:has(button:not([hidden]), a:not([hidden]), summary:not([hidden])))) {
     display: none;
 }
 body.ts-admin-page .ts-work-acts > .ts-act-primary {
-    margin-left: 4px;
+    margin-left: 0;
 }
 body.ts-admin-page .ts-work-acts .btn,
 body.ts-admin-page .ts-work-acts a.btn {
@@ -3209,13 +3773,25 @@ body.ts-admin-page .ts-group-pop .ts-work-acts-more {
     align-items: stretch;
 }
 body.ts-admin-page .ts-group-pop__panel {
-    right: 0;
-    left: auto;
-    width: min(32rem, calc(100vw - 24px));
-    max-height: min(70vh, 28rem);
+    left: 0;
+    right: auto;
+    width: min(38rem, calc(100vw - 28px));
+    max-width: min(38rem, calc(100vw - 28px));
+    max-height: min(88vh, 46rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 14px 16px;
+    gap: 8px;
+    z-index: 80;
+    box-sizing: border-box;
+}
+body.ts-admin-page .ts-group-pop__panel .ts-work-acts-more__hint {
+    margin: 0;
+    line-height: 1.45;
+}
+body.ts-admin-page .ts-group-pop__panel [id$='GroupSearchResults'] {
+    max-height: 12rem;
     overflow: auto;
-    padding: 12px 14px;
-    gap: 10px;
 }
 body.ts-admin-page .ts-group-pop__title {
     margin: 0;
@@ -3276,10 +3852,41 @@ body.ts-admin-page .btn-danger:focus-visible {
 body.ts-admin-page .teachers-table-wrap {
     border-color: var(--border);
     background: var(--card);
+    max-width: 100%;
+}
+body.ts-admin-page .teachers-table {
+    table-layout: auto;
 }
 body.ts-admin-page .teachers-table tbody td {
     background: transparent;
     border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    vertical-align: middle;
+}
+body.ts-admin-page .teachers-table td[data-class-field='headEmail'],
+body.ts-admin-page .teachers-table td[data-arge-field='headEmail'],
+body.ts-admin-page .teachers-table td[data-teacher-field='email'],
+body.ts-admin-page .teachers-table td[data-student-field='email'] {
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+body.ts-admin-page .teachers-table td.ts-status-cell,
+body.ts-admin-page .teachers-table th.ts-status-col {
+    width: 9.5rem;
+    min-width: 9.5rem;
+    white-space: nowrap;
+    padding-right: 10px;
+}
+body.ts-admin-page .teachers-table .ts-row-menu-cell,
+body.ts-admin-page .teachers-table th.action-cell,
+body.ts-admin-page .teachers-table td.action-cell,
+body.ts-admin-page .teachers-table td.ts-row-menu-cell {
+    width: 4.75rem;
+    min-width: 4.75rem;
+    white-space: nowrap;
+    padding-left: 12px;
+    border-left: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
     vertical-align: middle;
 }
 body.ts-admin-page .teachers-table tbody tr:hover td {
@@ -3303,6 +3910,55 @@ body.ts-admin-page .ts-status {
     font-weight: 600;
     color: var(--heading);
     white-space: nowrap;
+}
+/* Einheitliche Status-Pille (Klassen, ARGE, Lehrer, Schüler, …) */
+body.ts-admin-page .ts-status--btn {
+    margin: 0;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--heading) 3%, var(--card));
+    color: var(--heading);
+    cursor: default;
+    box-shadow: none;
+}
+body.ts-admin-page .ts-status--linked.ts-status--btn {
+    border-color: color-mix(in srgb, #0f7a45 40%, var(--border));
+    background: color-mix(in srgb, #0f7a45 10%, var(--card));
+}
+body.ts-admin-page .ts-status--unlinked.ts-status--btn,
+body.ts-admin-page .ts-status--pending.ts-status--btn {
+    border-style: dashed;
+    font-weight: 500;
+}
+body.ts-admin-page .ts-status--mismatch.ts-status--btn {
+    border-color: color-mix(in srgb, #8a5a00 45%, var(--border));
+    background: color-mix(in srgb, #8a5a00 10%, var(--card));
+}
+body.ts-admin-page .ts-status--error.ts-status--btn {
+    border-color: color-mix(in srgb, #b42318 45%, var(--border));
+    background: color-mix(in srgb, #b42318 8%, var(--card));
+}
+/* Klickbar (Drawer): Cursor + Hover */
+body.ts-admin-page .ts-status-cell.is-action .ts-status--btn {
+    cursor: pointer;
+}
+body.ts-admin-page .ts-status-cell.is-action .ts-status--btn:hover {
+    background: color-mix(in srgb, var(--brand1) 12%, var(--card));
+    border-color: color-mix(in srgb, var(--brand1) 40%, var(--border));
+}
+body.ts-admin-page .ts-status-cell.is-action .ts-status--linked.ts-status--btn:hover {
+    background: color-mix(in srgb, #0f7a45 16%, var(--card));
+    border-color: color-mix(in srgb, #0f7a45 55%, var(--border));
+}
+body.ts-admin-page .ts-status-cell.is-action .ts-status--btn:focus-visible {
+    outline: 2px solid var(--brand1);
+    outline-offset: 2px;
 }
 body.ts-admin-page .ts-status--unlinked,
 body.ts-admin-page .ts-status--pending {
@@ -3373,14 +4029,18 @@ body.ts-admin-page .ts-row-menu__trigger {
     align-items: center;
     justify-content: center;
     border-radius: 8px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--heading) 3%, var(--card));
     color: var(--heading);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.12em;
+    font-weight: 700;
 }
 body.ts-admin-page .ts-row-menu__trigger::-webkit-details-marker {
     display: none;
 }
 body.ts-admin-page .ts-row-menu__trigger:hover {
-    background: color-mix(in srgb, var(--heading) 6%, transparent);
+    background: color-mix(in srgb, var(--brand1) 12%, var(--card));
+    border-color: color-mix(in srgb, var(--brand1) 35%, var(--border));
 }
 body.ts-admin-page .ts-row-menu__panel {
     position: absolute;
@@ -3388,17 +4048,25 @@ body.ts-admin-page .ts-row-menu__panel {
     top: calc(100% + 4px);
     z-index: 40;
     min-width: 15rem;
-    max-width: min(22rem, 70vw);
+    width: min(18.5rem, 88vw);
+    max-width: min(18.5rem, 88vw);
     padding: 4px;
     background: var(--card);
     color: var(--heading);
     border: 1px solid var(--border);
     border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    box-sizing: border-box;
+}
+body.ts-admin-page .ts-row-menu__panel.is-fixed-open {
+    position: fixed;
+    right: auto;
+    z-index: 1200;
 }
 body.ts-admin-page .ts-row-menu__item {
     display: flex;
     width: 100%;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     text-align: left;
     border: 0;
@@ -3410,6 +4078,20 @@ body.ts-admin-page .ts-row-menu__item {
     padding: 8px 10px;
     border-radius: 6px;
     cursor: pointer;
+    white-space: normal;
+    line-height: 1.35;
+    box-sizing: border-box;
+}
+body.ts-admin-page .ts-row-menu__item > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+body.ts-admin-page .ts-row-menu__item > i {
+    flex: 0 0 auto;
+    margin-top: 0.15em;
 }
 body.ts-admin-page .ts-row-menu__item:hover,
 body.ts-admin-page .ts-row-menu__item:focus-visible {
@@ -3424,33 +4106,121 @@ body.ts-admin-page .ts-row-menu__item:disabled {
     opacity: 0.45;
     cursor: default;
 }
+body.ts-admin-page .teachers-table .is-editable-cell {
+    cursor: text;
+}
+
+/* Spaltenbreite (zentral: table-column-resize.js)
+   Nach manuellem Resize: Breite = Summe der Spalten (Scroll im Wrap), kein 100%-Umverteilen. */
+.teachers-table-wrap,
+.utk-table-wrap {
+    overflow-x: auto;
+}
+.teachers-table.is-col-resized,
+.utk-table.is-col-resized,
+table[data-ms365-col-resize].is-col-resized {
+    table-layout: fixed;
+    width: max-content;
+    max-width: none;
+}
+.teachers-table th,
+.utk-table th,
+table[data-ms365-col-resize] th {
+    position: relative;
+}
+.ms365-col-resize {
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 3;
+    touch-action: none;
+}
+.ms365-col-resize::after {
+    content: '';
+    position: absolute;
+    top: 20%;
+    bottom: 20%;
+    left: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    transition: background 0.12s ease;
+}
+.teachers-table th:hover .ms365-col-resize::after,
+.utk-table th:hover .ms365-col-resize::after,
+table[data-ms365-col-resize] th:hover .ms365-col-resize::after,
+.ms365-col-resize:hover::after,
+body.ms365-col-resizing .ms365-col-resize::after {
+    background: color-mix(in srgb, var(--brand1) 55%, var(--border));
+}
+body.ms365-col-resizing,
+body.ms365-col-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+.teachers-table.is-col-resizing,
+.utk-table.is-col-resizing {
+    user-select: none;
+}
+body.ts-admin-page .teachers-table .ts-person-name-cell {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--heading);
+}
+body.ts-admin-page .teachers-table .ts-person-name-cell:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
 body.ts-admin-page .ts-read-cell {
     cursor: pointer;
 }
 body.ts-admin-page .ts-read-cell.is-empty {
     color: var(--muted);
 }
-body.ts-admin-page .ts-klassenlehrer-tools {
+body.ts-admin-page .ts-klassen-hub__head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 12px;
+}
+body.ts-admin-page .ts-klassen-hub__head .ts-klassen-hub__title {
+    margin: 0;
+    margin-right: auto;
+}
+body.ts-admin-page .ts-klassenlehrer-chats-link {
+    margin: 0;
+}
+body.ts-admin-page .ts-klassenlehrer-tools {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     margin: 0 0 12px;
 }
 body.ts-admin-page .ts-klassenlehrer-tools .ts-seg {
     margin: 0;
     flex: 0 0 auto;
+    align-self: flex-start;
+}
+body.ts-admin-page .ts-klassenlehrer-tools .ts-klassenlehrer-filter-rail {
+    margin-bottom: 0;
 }
 body.ts-admin-page .ts-klassenlehrer-tools .ts-list-toolbar {
     flex: 1 1 18rem;
     width: auto;
     min-width: 0;
-    margin: 0 0 0 auto;
-    justify-content: flex-end;
+    margin: 0;
+    justify-content: flex-start;
 }
-body.ts-admin-page .ts-klassenlehrer-tools .ts-list-toolbar__start {
-    flex-wrap: nowrap;
-    justify-content: flex-end;
+body.ts-admin-page .ts-klassenlehrer-tools .ts-list-toolbar__start,
+body.ts-admin-page .ts-klassenlehrer-tools .ts-klassenlehrer-filter-rail .ts-work-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
     width: 100%;
     min-width: 0;
 }
@@ -3470,10 +4240,6 @@ body.ts-admin-page .ts-klassenlehrer-tools input[type="search"] {
     max-width: 22rem;
 }
 @media (max-width: 720px) {
-    body.ts-admin-page .ts-klassenlehrer-tools .ts-list-toolbar__start {
-        flex-wrap: wrap;
-        justify-content: stretch;
-    }
     body.ts-admin-page .ts-klassenlehrer-tools select,
     body.ts-admin-page .ts-klassenlehrer-tools input[type="search"] {
         flex: 1 1 12rem;
@@ -3485,7 +4251,7 @@ body.ts-admin-page .ts-seg {
     align-items: center;
     gap: 0;
     padding: 3px;
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--soft);
@@ -3757,6 +4523,19 @@ body.ts-admin-page .ts-students-toolbar .students-list-filters {
 body.ts-admin-page .ts-students-toolbar .students-list-filters__search input[type='search'] {
     max-width: none;
 }
+body.ts-admin-page .students-list-filters {
+    align-items: flex-end;
+}
+body.ts-admin-page .students-list-filters__view {
+    margin: 0 0 0 auto;
+    align-self: flex-end;
+}
+body.ts-admin-page .ts-klassenlehrer-tools .ts-klassenlehrer-view {
+    margin: 0 0 0 auto;
+}
+body.ts-admin-page .ts-klassenlehrer-filter-rail .ts-work-acts {
+    align-items: center;
+}
 body.ts-admin-page .ts-vw-tree__toolbar .ts-vw-map {
     margin-left: auto;
 }
@@ -3826,6 +4605,21 @@ body.ts-admin-page .btn:disabled {
 body.ts-admin-page .ts-register-save-drop__panel [data-local-first-hide='spo'][hidden] {
     display: none !important;
 }
+@media (max-width: 900px) {
+    body.ts-admin-page .ts-work-toolbar--rail {
+        padding: 8px;
+    }
+    body.ts-admin-page .ts-act-sep {
+        display: none;
+    }
+    body.ts-admin-page .ts-work-acts .btn,
+    body.ts-admin-page .ts-work-acts a.btn,
+    body.ts-admin-page .ts-work-acts summary.btn {
+        font-size: 0.84rem;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
 @media (max-width: 720px) {
     body.ts-admin-page .ts-work-toolbar {
         flex-wrap: wrap;
@@ -3834,18 +4628,23 @@ body.ts-admin-page .ts-register-save-drop__panel [data-local-first-hide='spo'][h
     body.ts-admin-page .ts-work-toolbar summary.btn,
     body.ts-admin-page .ts-work-acts .btn,
     body.ts-admin-page .ts-work-acts a.btn {
-        min-height: 44px;
+        min-height: 40px;
     }
     body.ts-admin-page .ts-work-toolbar .ts-act-primary,
     body.ts-admin-page .ts-vw-tree__toolbar .ts-vw-map {
         margin-left: 0;
     }
     body.ts-admin-page .ts-admin-header {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
     }
     body.ts-admin-page .ts-storage-note {
         width: auto;
-        margin-top: 8px;
+        max-width: none;
+        margin: 0;
+        align-self: flex-end;
     }
     body.ts-admin-page .ts-school-profile-card__layout,
     body.ts-admin-page .ts-school-profile-card__logo {
@@ -3870,4 +4669,43 @@ body.ts-admin-page .ts-register-save-drop__panel [data-local-first-hide='spo'][h
         max-height: none;
         overflow: visible;
     }
+}
+
+/* Schule vs. Intranet/SharePoint: Setup-Nav-Cluster */
+.ts-stammdaten-setup[data-setup-cluster='school'] [data-setup-cluster-nav='intranet'] {
+    display: none !important;
+}
+.ts-stammdaten-setup[data-setup-cluster='intranet'] [data-setup-cluster-nav='school'] {
+    display: none !important;
+}
+.ts-stammdaten-setup__nav-btn--switch {
+    margin: 10px 0 4px;
+    font-size: 0.82rem;
+    font-weight: 650;
+    color: var(--muted);
+    border-style: dashed;
+}
+.ts-stammdaten-setup[data-setup-cluster='intranet'] .ts-stammdaten-setup__nav-group[data-setup-cluster-nav='intranet'] {
+    margin-top: 0;
+}
+
+a.ts-stammdaten-setup__nav-btn {
+    text-decoration: none;
+    color: inherit;
+    box-sizing: border-box;
+}
+body.ts-admin-page .ts-stammdaten-setup__nav {
+    z-index: 30;
+    isolation: isolate;
+}
+body.ts-admin-page .ts-stammdaten-setup__panes {
+    z-index: 0;
+    position: relative;
+}
+body.ts-admin-page .ts-stammdaten-setup__nav-btn,
+body.ts-admin-page a.ts-stammdaten-setup__nav-btn {
+    position: relative;
+    z-index: 2;
+    pointer-events: auto !important;
+    cursor: pointer;
 }

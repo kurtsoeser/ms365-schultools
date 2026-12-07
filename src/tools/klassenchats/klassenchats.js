@@ -2012,6 +2012,17 @@ function boot() {
             updateManualKvHint();
             updateNamePreview();
         });
+        try {
+            const fromQuery = String(new URLSearchParams(location.search).get('klasse') || '').trim();
+            if (fromQuery) {
+                klasseInp.value = fromQuery;
+                if (typeof setMode === 'function') setMode('manual');
+                updateManualKvHint();
+                updateNamePreview();
+            }
+        } catch {
+            /* ignore */
+        }
     }
 
     const filter = $('kcTeacherFilter');

@@ -112,20 +112,37 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
     return { added, updated };
 }
 
-async function ensureList(token, siteId, title, columnDefs, write) {
+async function ensureList(token, siteId, title, columnDefs, write, siteWebUrl) {
     let list = await findListByTitle(token, siteId, title);
     if (!list || !list.id) {
         write('Erstelle Liste „' + title + '" …');
-        const created = await G().graphJson(
-            'POST',
-            G().graphPathSite(siteId) + '/lists',
-            token,
-            { displayName: title, list: { template: 'genericList' } },
-            'v1.0'
-        );
-        const listId = created && created.id ? String(created.id) : '';
+        const g = G();
+        let listId = '';
+        let webUrl = '';
+        if (typeof g.createGenericListPreferGraph === 'function') {
+            const created = await g.createGenericListPreferGraph(
+                siteId,
+                siteWebUrl || '',
+                token,
+                title,
+                '',
+                write
+            );
+            listId = created && created.id ? String(created.id) : '';
+            webUrl = created && created.webUrl ? String(created.webUrl) : '';
+        } else {
+            const created = await g.graphJson(
+                'POST',
+                g.graphPathSite(siteId) + '/lists',
+                token,
+                { displayName: title, list: { template: 'genericList' } },
+                'v1.0'
+            );
+            listId = created && created.id ? String(created.id) : '';
+            webUrl = created && created.webUrl ? String(created.webUrl) : '';
+        }
         if (!listId) throw new Error('Listen-ID fehlt für „' + title + '“.');
-        list = { id: listId, displayName: title, webUrl: created.webUrl || '' };
+        list = { id: listId, displayName: title, webUrl: webUrl };
         write('Liste angelegt: ' + (list.webUrl || listId));
     } else {
         write('Liste „' + title + '" bereits vorhanden.');
@@ -162,9 +179,10 @@ export async function createAusgabenLists(webUrl, logFn) {
         siteId,
         titles.gegenstaende,
         GEGENSTAENDE_COLUMNS,
-        write
+        write,
+        url
     );
-    const vorgaenge = await ensureList(token, siteId, titles.vorgaenge, VORGAENGE_COLUMNS, write);
+    const vorgaenge = await ensureList(token, siteId, titles.vorgaenge, VORGAENGE_COLUMNS, write, url);
 
     saveSettings({ siteUrl: url });
 

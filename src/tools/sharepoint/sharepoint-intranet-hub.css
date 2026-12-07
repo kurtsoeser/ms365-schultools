@@ -3,6 +3,55 @@
  * Familie: it-setup · klare Schritte, ruhige Dichte, sticky Vorschau
  */
 
+/* Header: ein klarer Titel im Content – Chrome nicht als zweiten Hero */
+.ih-page.page-card > .header.app-tool-chrome {
+    padding-top: 10px;
+    padding-bottom: 4px;
+    overflow: visible;
+}
+.ih-page .header.app-tool-chrome .header-tool-indicator {
+    margin: 0 0 4px;
+    padding: 0 28px;
+    gap: 2px;
+}
+.ih-page .header.app-tool-chrome .header-tool-indicator__label {
+    display: none;
+}
+.ih-page .header.app-tool-chrome .header-tool-indicator__name {
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    gap: 6px;
+}
+.ih-page .header.app-tool-chrome .header-tool-indicator__name > i.bi {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+.ih-page .header.app-tool-chrome .app-tool-chrome__intro > p:not(.header-help-row):not(#ihAudienceStatus) {
+    display: none !important;
+}
+.ih-page .header.app-tool-chrome .header-help-row {
+    margin: 0;
+    padding-left: 28px;
+}
+/* IT-Shell: Breadcrumb + Seitentitel reichen – Kicker und Dashboard-Leiste weg */
+body.it-workspace-shell .ih-page .header.app-tool-chrome .header-tool-indicator {
+    display: none !important;
+}
+body.it-workspace-shell .ih-page .header.app-tool-chrome .app-tool-chrome__nav,
+body.it-workspace-shell .ih-page .header.app-tool-chrome .toolbar {
+    display: none !important;
+}
+body.it-workspace-shell .ih-page .header.app-tool-chrome {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+body.it-workspace-shell .ih-page .header.app-tool-chrome .app-tool-chrome__intro {
+    padding-bottom: 4px;
+}
+
 .ih-page .content {
     display: flex;
     flex-direction: column;
@@ -12,7 +61,7 @@
 
 .ih-hero {
     margin: 0;
-    padding: 0 2px;
+    padding: 4px 2px 0;
 }
 
 .ih-hero .fb-greet {

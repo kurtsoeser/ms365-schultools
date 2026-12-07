@@ -10,7 +10,7 @@
  *   urlLabel: string,
  *   caption: string,
  *   captureUrl: string,
- *   prepare?: 'basic'|'demo-click'|'stammdaten'|'organigramm'|'fr-antrag'|'fr-liste'|'fr-schueler'|'sa-list'|'akt-list'|'eb'|'srdp'|'krank'|'ausgaben'
+ *   prepare?: 'basic'|'demo-click'|'stammdaten'|'stammdaten-lehrer'|'stammdaten-schueler'|'stammdaten-klassen'|'stammdaten-verwaltung'|'organigramm'|'fr-antrag'|'fr-liste'|'fr-schueler'|'sa-list'|'akt-list'|'eb'|'srdp'|'krank'|'ausgaben'
  * }} ScreenShot
  *
  * @typedef {{
@@ -28,25 +28,61 @@ export const SCREEN_PERSONAS = [
     id: 'it',
     label: 'IT-Admin',
     short: 'IT',
-    lead: 'Tenant, Stammdaten, Gruppen und Hygiene – die Werkstatt hinter dem Lehrer-Portal.',
+    lead: 'Neue Stammdaten-Tabellen, Dual-Ansicht und klareres Setup – die Werkstatt hinter dem Lehrer-Portal.',
     screens: [
       {
         id: 'dash-it',
         file: 'dash-it.png',
-        label: 'IT-Werkzeuge',
+        label: 'IT-Werkstatt',
         urlLabel: 'Dashboard · IT',
-        caption: 'IT-Werkstatt: Mitgliedschaften, Klassen, Schuljahr und Aufräumen in einer Leiste.',
+        caption: 'IT-Navigation: Stammdaten, Mitgliedschaften und Schul-Tools Setup in einer ruhigen Leiste.',
         captureUrl: '/index.html?landingShot=1&persona=it',
         prepare: 'dash-it'
       },
       {
         id: 'stammdaten',
         file: 'einrichtung.png',
-        label: 'Stammdaten',
-        urlLabel: 'Stammdaten',
-        caption: 'Schulprofil, Domain, Import und lokale Stammdaten – Grundlage für alle Tools.',
-        captureUrl: '/tenant.html?landingShot=1&persona=it',
+        label: 'Schulprofil',
+        urlLabel: 'Stammdaten · Schulprofil',
+        caption: 'Schulprofil und Domain als Start – Grundlage für Import, Gruppen und alle Planer.',
+        captureUrl: '/tenant.html?landingShot=1&persona=it#stammdaten',
         prepare: 'stammdaten'
+      },
+      {
+        id: 'lehrer',
+        file: 'lehrer-tabelle.png',
+        label: 'Lehrer-Tabelle',
+        urlLabel: 'Stammdaten · Lehrer',
+        caption: 'Lehrerliste mit sortierbaren Spalten, Resize und Detail-Drawer – endlich echte Tabellenarbeit.',
+        captureUrl: '/tenant.html?landingShot=1&persona=it#lehrer',
+        prepare: 'stammdaten-lehrer'
+      },
+      {
+        id: 'schueler',
+        file: 'schueler-tabelle.png',
+        label: 'Schüler-Tabelle',
+        urlLabel: 'Stammdaten · Schüler',
+        caption: 'Schüler nach Klasse filtern, sortieren und per Doppelklick öffnen.',
+        captureUrl: '/tenant.html?landingShot=1&persona=it#schueler',
+        prepare: 'stammdaten-schueler'
+      },
+      {
+        id: 'klassen',
+        file: 'klassen.png',
+        label: 'Klassen',
+        urlLabel: 'Stammdaten · Klassen',
+        caption: 'Klassen mit Klassenvorstand und Dual-Ansicht: Tabelle oder Struktur.',
+        captureUrl: '/tenant.html?landingShot=1&persona=it#klassen',
+        prepare: 'stammdaten-klassen'
+      },
+      {
+        id: 'verwaltung',
+        file: 'verwaltung-stammdaten.png',
+        label: 'Verwaltung',
+        urlLabel: 'Stammdaten · Verwaltung',
+        caption: 'Verwaltung und Schulleitung in Tabelle plus Struktur – ohne hin und her zu springen.',
+        captureUrl: '/tenant.html?landingShot=1&persona=it#verwaltung',
+        prepare: 'stammdaten-verwaltung'
       },
       {
         id: 'organigramm',
@@ -56,33 +92,6 @@ export const SCREEN_PERSONAS = [
         caption: 'Schulstruktur sichtbar: Klassen, Teams und Zuständigkeiten als Landkarte.',
         captureUrl: '/tenant.html?landingShot=1&persona=it#organigramm',
         prepare: 'organigramm'
-      },
-      {
-        id: 'gruppen',
-        file: 'gruppen.png',
-        label: 'Gruppen & Teams',
-        urlLabel: 'MS 365 Gruppenverwaltung',
-        caption: 'Alle Gruppen und Teams einlesen, filtern und live pflegen.',
-        captureUrl: '/tools/schulstruktur-sync.html',
-        prepare: 'gruppen'
-      },
-      {
-        id: 'kursteams',
-        file: 'kursteams.png',
-        label: 'Kursteams',
-        urlLabel: 'Unterrichtsteams',
-        caption: 'Unterrichtsteams aus Exporten vorbereiten und in Microsoft 365 anlegen.',
-        captureUrl: '/tools/kursteams.html',
-        prepare: 'kursteams'
-      },
-      {
-        id: 'aufraeumen',
-        file: 'aufraeumen.png',
-        label: 'Aufräumen',
-        urlLabel: 'Cleanup-Playbook',
-        caption: 'Hygiene und SharePoint-Sicherung in sinnvoller Reihenfolge zum Schuljahr.',
-        captureUrl: '/tools/cleanup-playbook.html',
-        prepare: 'basic'
       }
     ]
   },

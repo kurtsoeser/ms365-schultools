@@ -14,8 +14,9 @@
     <link rel="stylesheet" href="../src/shared/shell-fluent.css?v=11">
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=10">
     <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=2">
-    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=3">
+    <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=6">
     <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css">
+    <link rel="stylesheet" href="../src/shared/tool-modern.css">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 /* ===== Welle 3 UI chrome ===== */
@@ -47,53 +48,37 @@ button.btn-success {
                 <span class="header-tool-indicator__label">Werkzeug:</span>
                 <span class="header-tool-indicator__name"><i class="bi bi-person-vcard"></i>Klassenvorstände</span>
             </div>
-            <p>Sammelgruppe für Klassenvorstände mit Microsoft&nbsp;365 verknüpfen und Mitglieder abgleichen.</p>
-            <p class="header-help-row"><a href="../hilfe.html#tool-klassenvorstaende" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
+            <p>Eine Gruppe für alle KV-Adressen · Klassenliste links · Live-Details aus Microsoft&nbsp;365 rechts. Primärpfad: <a href="../tenant.html?m365=kv#klassen">Stammdaten › Klassen</a> (Drawer).</p>
             <div id="ms365AuthWidget" class="header-auth-slot"></div>
-            <div class="toolbar">
-                <a class="btn" href="../index.html"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                <a class="btn" href="../tenant.html"><i class="bi bi-database"></i>Stammdaten</a>
-                <a class="btn" href="jahrgangsgruppen.html"><i class="bi bi-diagram-3"></i>Klassengruppen</a>
-            </div>
         </div>
 
         <div class="content">
-            <section class="mg-hero" aria-label="Stand">
-                <h1 class="fb-greet">Klassenvorstände</h1>
-                <p class="fb-sub">Eine Gruppe für alle KV-Adressen · darunter die Klassenliste · rechts Live-Details aus Microsoft&nbsp;365.</p>
-            </section>
             <div data-ms365-empty-state data-ms365-empty-message="Noch keine Klassen mit Klassenvorstand. Pflegen Sie die Klassenliste in den Stammdaten – danach können Sie hier die KV‑Gruppe mit Microsoft 365 verknüpfen oder anlegen."></div>
             <div class="gd-layout">
                 <section class="panel" aria-label="Klassenvorstände auswählen">
                     <div class="panel-body">
-                        <div class="gd-master-head">
-                            <div class="gd-master-head__titles">
-                                <h2>Klassenvorstände</h2>
-                                <p class="gd-master-head__count">Stammdaten · Microsoft 365</p>
-                            </div>
-                            <div class="gd-master-head__actions">
-                                <button type="button" class="btn btn-ghost" id="kvBtnReloadLists" title="Klassen und KV-E-Mails aus den Stammdaten neu laden"><i class="bi bi-arrow-clockwise"></i>Aktualisieren</button>
-                            </div>
-                        </div>
                         <ul class="tree" id="kvListItems" aria-label="Klassenvorstände-Gruppe">
                             <li>
-                                <button type="button" class="slg-side-btn" data-kv-kind="group" aria-current="true">
-                                    <span class="slg-side-main">
-                                        <span class="slg-side-title"><i class="bi bi-person-vcard" aria-hidden="true"></i> Klassenvorstände</span>
-                                        <span class="muted slg-side-meta" id="kvGroupLine">–</span>
-                                    </span>
-                                    <span class="slg-side-count slg-side-count--dual" id="kvGroupCounts">
-                                        <span class="slg-side-kpi">
-                                            <span class="n" id="kvListCount">0</span>
-                                            <span class="l">erwartet</span>
+                                <div class="mg-status-card">
+                                    <button type="button" class="slg-side-btn" data-kv-kind="group" aria-current="true">
+                                        <span class="slg-side-main">
+                                            <span class="slg-side-title"><i class="bi bi-person-vcard" aria-hidden="true"></i> Sammelgruppe</span>
+                                            <span class="muted slg-side-meta" id="kvGroupLine">–</span>
                                         </span>
-                                        <span class="slg-side-kpi-sep" aria-hidden="true">·</span>
-                                        <span class="slg-side-kpi">
-                                            <span class="n" id="kvGroupCount">–</span>
-                                            <span class="l">in M365</span>
+                                        <span class="slg-side-count slg-side-count--dual" id="kvGroupCounts">
+                                            <span class="slg-side-kpi">
+                                                <span class="n" id="kvListCount">0</span>
+                                                <span class="l">erwartet</span>
+                                            </span>
+                                            <span class="slg-side-kpi-sep" aria-hidden="true">·</span>
+                                            <span class="slg-side-kpi">
+                                                <span class="n" id="kvGroupCount">–</span>
+                                                <span class="l">in M365</span>
+                                            </span>
                                         </span>
-                                    </span>
-                                </button>
+                                    </button>
+                                    <button type="button" class="mg-status-card__reload" id="kvBtnReloadLists" title="Klassen und KV-E-Mails aus den Stammdaten neu laden" aria-label="Aktualisieren"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                                </div>
                             </li>
                         </ul>
                         <div id="kvMismatchBar" class="slg-mismatch-bar" hidden>

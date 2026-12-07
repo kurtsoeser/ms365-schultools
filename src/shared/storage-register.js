@@ -21,7 +21,12 @@
         'ms365-org-consent-chain-v1': true,
         'ms365-org-consent-return-v1': true,
         'ms365-spo-compare-session-v1': true,
-        'ms365-it-skip-silent': true
+        'ms365-it-skip-silent': true,
+        // Live-Sitzung: wird von Auth/Dashboard laufend überschrieben – darf Backup-Verify nicht killen
+        'ms365-dashboard-persona-cache-v2': true,
+        'ms365-live-school-stammdaten-v1': true,
+        'ms365-live-stammdaten-ensure-v1': true,
+        'ms365-gaeste-verwalten-active-tab-v1': true
     };
 
     const INDEXED_DB_CATALOG = [
@@ -67,6 +72,8 @@
                 'ms365-org-consent-it-v1',
                 'ms365-org-consent-last-tenant-v1',
                 'ms365-org-consent-last-app-v1',
+                'ms365-org-consent-pending-v1',
+                'ms365-org-consent-last-flash-v1',
                 'ms365-onboarding-sharepoint-verified-v1',
                 'ms365-onboarding-import-verified-v1',
                 'ms365-onboarding-check-verified-v1',
@@ -232,6 +239,7 @@
                 'ms365-intranet-list-links-v1',
                 'ms365-intranet-hub-wizard-step-v1',
                 'ms365-sps-wizard-step-v1',
+                'ms365-sps-wizard-step-v2',
                 'ms365-spakt-wizard-step-v1',
                 'ms365-stammdaten-it-library-v1',
                 'ms365-stammdaten-it-library-by-tenant-v2',
@@ -240,6 +248,8 @@
                 'ms365-stammdaten-spo-sync-by-tenant-v2',
                 'ms365-stammdaten-listen-perms-v1',
                 'ms365-stammdaten-setup-pane-v1',
+                'ms365-stammdaten-eltern-view-v1',
+                'ms365-table-col-widths-v4',
                 'ms365-school-site-bootstrap-done-v1',
                 'ms365-it-library-prompt-done-v1',
                 'ms365-su-form-draft-v1',
@@ -377,6 +387,7 @@
                 'ms365-tenant-main-tab-order-v2',
                 'ms365-tenant-students-view-v1',
                 'ms365-tenant-klassenlehrer-view-v1',
+                'ms365-tenant-unterrichtsteams-view-v1',
                 'ms365-tenant-school-email-pattern-v1',
                 'ms365-tenant-teachers-email-pattern-v1',
                 'ms365-tenant-v1-mirror-disable',

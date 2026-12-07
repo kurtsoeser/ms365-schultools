@@ -541,4 +541,21 @@ describe('app-data-v2 setup', () => {
         expect(restored).toBeTruthy();
         expect(restored.items[0].chatId).toBe('chat-mirror');
     });
+
+    it('Schüler-IDs: runaway _2_2_2… werden kollabiert, Kollisionen nur einmal _n', () => {
+        const ctx = loadAppDataV2(store);
+        const api = ctx.ms365AppDataV2;
+        const bloated = 's_1myyf2c' + '_2'.repeat(80);
+        expect(api.collapseStudentIdCollisionSuffixes(bloated)).toBe('s_1myyf2c');
+        const used = new Set();
+        expect(api.allocateUniqueStudentId(bloated, '1A', 'a@x.at', 'A', used)).toBe('s_1myyf2c');
+        expect(api.allocateUniqueStudentId('s_1myyf2c', '1A', 'b@x.at', 'B', used)).toBe('s_1myyf2c_2');
+        expect(api.allocateUniqueStudentId(bloated, '1A', 'c@x.at', 'C', used)).toBe('s_1myyf2c_3');
+        const n1 = api.normalizeStudentRow(
+            { id: bloated, klasse: '1A', name: 'Max', email: 'max@x.at' },
+            new Set()
+        );
+        expect(n1.id).toBe('s_1myyf2c');
+        expect(n1.id.length).toBeLessThan(40);
+    });
 });

@@ -83,7 +83,7 @@ Schulen brauchen oft nur 2–3 Schmerzpunkte. Module verkaufen Features, ohne Al
 
 | Modul | Inhalt (Stichworte) | Nachfrage |
 |-------|---------------------|-----------|
-| **Basis** (immer) | Stammdaten, Dashboard, Import, Personen suchen, Basis-Match | Pflicht |
+| **Basis** (immer) | Stammdaten, Dashboard, Import, Personen verwalten, Basis-Match | Pflicht |
 | **Unterricht & Teams** | Klassengruppen, Kursteams, Vorlagen, ARGEs | hoch |
 | **Schuljahr** | Assistent, Umbenennen, Matura-Jahrgang, Archiv | sehr hoch (1×/Jahr) |
 | **Personen & Gäste** | Lizenzen, Gäste, Namenskonvention, Sammelgruppen | mittel–hoch |

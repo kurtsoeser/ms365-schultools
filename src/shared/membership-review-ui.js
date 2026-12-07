@@ -64,8 +64,10 @@ export function createMembershipReview(cfg) {
 
         const diff = state.diff;
         const labels = c.labels || {};
-        summaryEl.textContent =
-            'Wer steht in der Schul-Liste, wer in der M365-Gruppe? Markieren und darunter die Sync-Richtung wählen.';
+        const importOnly = typeof c.isImportOnly === 'function' ? !!c.isImportOnly() : !!c.importOnly;
+        summaryEl.textContent = importOnly
+            ? 'Vergleich Schul-Liste und Entra-Gruppe. Aus der Gruppe können Personen in die Stammdaten übernommen werden (kein Write-back).'
+            : 'Wer steht in der Schul-Liste, wer in der M365-Gruppe? Markieren und darunter die Sync-Richtung wählen.';
         if (actions) collectMembershipReviewActionButtons(actions);
 
         body.replaceChildren();
@@ -78,10 +80,27 @@ export function createMembershipReview(cfg) {
                 labels: labels
             })
         );
-        attachMembershipReviewSectionActions(body, {
-            onlyLocal: diff.onlyLocal.length,
-            onlyGraph: diff.onlyGraph.length
-        });
+        if (importOnly) {
+            attachMembershipReviewSectionActions(body, {
+                onlyLocal: 0,
+                onlyGraph: diff.onlyGraph.length
+            });
+            const addBtn = document.querySelector('[data-mr-action="add-to-group"]');
+            const remBtn = document.querySelector('[data-mr-action="remove-from-group"]');
+            if (addBtn) addBtn.hidden = true;
+            if (remBtn) remBtn.hidden = true;
+            const importBtn = document.querySelector('[data-mr-action="import-local"]');
+            if (importBtn) importBtn.hidden = false;
+        } else {
+            const addBtn = document.querySelector('[data-mr-action="add-to-group"]');
+            const remBtn = document.querySelector('[data-mr-action="remove-from-group"]');
+            if (addBtn) addBtn.hidden = false;
+            if (remBtn) remBtn.hidden = false;
+            attachMembershipReviewSectionActions(body, {
+                onlyLocal: diff.onlyLocal.length,
+                onlyGraph: diff.onlyGraph.length
+            });
+        }
     }
 
     function hidePanel() {

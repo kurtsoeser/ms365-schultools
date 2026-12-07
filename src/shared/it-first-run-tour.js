@@ -275,7 +275,7 @@ function welcomePanels() {
             bodyHtml:
                 '<p>Als Schul-IT starten Sie im <strong>Portal</strong> – derselben Startseite, die Lehrkräfte und Schüler:innen sehen. Oben rechts schalten Sie auf <strong>IT</strong>, das Einrichtungs-Backend.</p>' +
                 '<ul><li><strong>Portal:</strong> Begrüßung, Kacheln „Für dich“, Schnellzugriff und Meine Apps</li>' +
-                '<li><strong>IT:</strong> linke Leiste mit Stammdaten, MS365 Mitgliedschaft, Klassen, Schul-Tools Setup und den übrigen Bereichen</li>' +
+                '<li><strong>IT:</strong> linke Leiste mit Stammdaten, Personen, Schuljahresstart, Schul-Tools Setup und den übrigen Bereichen</li>' +
                 '<li>Die Schüler-Vorschau liegt im Kontomenü</li></ul>'
         },
         {
@@ -357,7 +357,7 @@ function dashboardSpotlightSteps() {
             selector: '#itWorkspaceNav, #dashTasksSplit .dash-tasks-split__nav',
             title: 'IT-Bereiche in der Leiste',
             bodyHtml:
-                '<p>Links liegen die Bereiche, jeder klappt seine Werkzeuge auf: <strong>Stammdaten</strong>, MS365 Mitgliedschaft, Klassen &amp; Unterricht, Personen, Schuljahresstart, Intranet, <strong>Schul-Tools Setup</strong>, Aufräumen.</p>' +
+                '<p>Links liegen die Bereiche, jeder klappt seine Werkzeuge auf: <strong>Stammdaten</strong>, Personen, <strong>Schuljahresstart</strong>, Intranet, <strong>Schul-Tools Setup</strong>, Aufräumen.</p>' +
                 '<p>Playbooks und Katalog sind keine eigenen Reiter mehr – die Checklisten hängen im passenden Bereich. Die Suche darüber findet Werkzeuge über alle Bereiche.</p>',
             placement: 'right',
             padding: 6,
@@ -439,11 +439,11 @@ function stammdatenSpotlightSteps() {
             selector: '#tenantStammdatenSetup [data-stammdaten-pane="email"]',
             title: '2 · E-Mail-Muster',
             bodyHtml:
-                '<p>Nach der Schuldomain folgt das Muster für fehlende Adressen. Einmal setzen, später viel Nacharbeit vermeiden.</p>',
+                '<p>Nach der Schuldomain folgen die Muster für fehlende Adressen – getrennt für Lehrkräfte und Schüler:innen. Einmal setzen, später viel Nacharbeit beim Abgleich vermeiden.</p>',
             placement: 'right',
             before: async () => {
                 activateStammdatenPane('email');
-                await waitForSelector('#tenantSchoolEmailPatternCard', 1500);
+                await waitForSelector('#tenantSchoolEmailPatternCard, #tenantTeachersEmailPatternCard', 1500);
             }
         },
         {
@@ -475,7 +475,7 @@ function stammdatenSpotlightSteps() {
             selector: '#tenantStammdatenSetup [data-stammdaten-pane="spo-planer"]',
             title: '5 · SharePoint-Seite',
             bodyHtml:
-                '<p>Unter <strong>SharePoint &amp; Dienste → Planer &amp; Apps</strong> eine leere <strong>MS365-Schultools-Site direkt anlegen</strong> oder eine bestehende Schul-Site auswählen.</p>' +
+                '<p>Unter <strong>Intranet und SharePoint → Planer &amp; Apps</strong> eine leere <strong>MS365-Schultools-Site direkt anlegen</strong> oder eine bestehende Schul-Site auswählen.</p>' +
                 '<p>Dort liegen die Listen der Schul-Apps. Gemeldet wird nur die Webadresse – keine Schüler-, Lehrer- oder Listendaten.</p>',
             placement: 'right',
             before: async () => {
@@ -663,7 +663,7 @@ function firstSaveTipSteps() {
             title: 'Schul-SharePoint für die Tools',
             bodyHtml:
                 '<p>Damit Lehrkräfte Schulaktivitäten, Freistellungen und die Kacheln auf der Startseite nutzen können, brauchen die Apps eine <strong>SharePoint-Website in Ihrem Schul-Tenant</strong> – dort liegen die Listen.</p>' +
-                '<p>Unter <strong>SharePoint &amp; Dienste → Planer &amp; Apps</strong> eine leere MS365-Schultools-Site anlegen oder eine bestehende Seite auswählen und prüfen. Nur die Webadresse wird gemeldet, keine Schuldaten.</p>',
+                '<p>Unter <strong>Intranet und SharePoint → Planer &amp; Apps</strong> eine leere MS365-Schultools-Site anlegen oder eine bestehende Seite auswählen und prüfen. Nur die Webadresse wird gemeldet, keine Schuldaten.</p>',
             placement: 'right',
             before: async () => {
                 activateTenantMainTab('tabMainStammdaten');

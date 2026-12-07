@@ -13,15 +13,53 @@
         return document.getElementById(id);
     }
 
+    function openProtocol() {
+        const details = $('spsProtocol');
+        if (details) details.open = true;
+        const el = $('spsLog');
+        if (el && el.scrollIntoView) {
+            try {
+                el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            } catch {
+                /* ignore */
+            }
+        }
+    }
+
     function log(msg) {
         const el = $('spsLog');
         if (!el) return;
-        el.textContent += (el.textContent ? '\n' : '') + msg;
+        const prev = String(el.textContent || '').trim();
+        const next = prev && prev !== 'Noch keine Aktion.' ? prev + '\n' + msg : String(msg);
+        el.textContent = next;
         el.scrollTop = el.scrollHeight;
+        openProtocol();
     }
 
-    function toast(m) {
-        if (typeof window.ms365ToastOrAlert === 'function') window.ms365ToastOrAlert(m);
+    function setSiteStatus(kind, title, msg) {
+        const box = $('spsSiteStatus');
+        if (!box) return;
+        const titleEl = $('spsSiteStatusTitle');
+        const msgEl = $('spsSiteStatusMsg');
+        const icon = box.querySelector('.sps-site-status__icon i');
+        box.hidden = false;
+        box.classList.remove('sps-site-status--ok', 'sps-site-status--error', 'sps-site-status--busy');
+        const k = kind === 'ok' || kind === 'error' || kind === 'busy' ? kind : 'busy';
+        box.classList.add('sps-site-status--' + k);
+        if (titleEl) titleEl.textContent = title || '';
+        if (msgEl) msgEl.textContent = msg || '';
+        if (icon) {
+            icon.className =
+                k === 'ok'
+                    ? 'bi bi-check-circle'
+                    : k === 'error'
+                      ? 'bi bi-exclamation-triangle'
+                      : 'bi bi-hourglass-split';
+        }
+    }
+
+    function toast(m, opts) {
+        if (typeof window.ms365ToastOrAlert === 'function') window.ms365ToastOrAlert(m, opts);
         else window.alert(m);
     }
 
@@ -37,9 +75,27 @@
         return {
             syncMode: syncMode,
             removeOrphans: !$('spsRemoveOrphans') || $('spsRemoveOrphans').checked,
+            clearListFirst: !!( $('spsClearFirst') && $('spsClearFirst').checked ),
             klassenPersonen: !$('spsKlassenPersonen') || $('spsKlassenPersonen').checked,
             lehrerPersonen: !$('spsLehrerPersonen') || $('spsLehrerPersonen').checked
         };
+    }
+
+    function lehrerRunOptsFrom(ro, overrides) {
+        const base = ro && typeof ro === 'object' ? ro : readRunOpts();
+        const out = {
+            syncMode: base.syncMode !== false,
+            removeOrphans: base.removeOrphans !== false,
+            personField: base.lehrerPersonen !== false,
+            clearListFirst: base.clearListFirst === true
+        };
+        if (overrides && typeof overrides === 'object') {
+            Object.keys(overrides).forEach(function (k) {
+                out[k] = overrides[k];
+            });
+        }
+        if (out.clearListFirst) out.syncMode = true;
+        return out;
     }
 
     async function ensureToken() {
@@ -200,6 +256,164 @@
     }
 
     /**
+     * Textfelder vs. Lookup/Personen – Graph POST mit Personen/Lookups scheitert oft
+     * mit „Invalid request“; dann erst Basis anlegen, danach PATCH.
+     * @param {Record<string, unknown>} fields
+     * @returns {{ base: Record<string, unknown>, lookups: Record<string, unknown> }}
+     */
+    function partitionListItemFields(fields) {
+        const src = fields && typeof fields === 'object' ? fields : {};
+        const base = {};
+        const lookups = {};
+        Object.keys(src).forEach(function (key) {
+            if (/LookupId(@odata\.type)?$/i.test(key) || /@odata\.type$/i.test(key)) {
+                lookups[key] = src[key];
+            } else {
+                base[key] = src[key];
+            }
+        });
+        return { base: base, lookups: lookups };
+    }
+
+    function hasLookupPayload(lookups) {
+        return !!(lookups && Object.keys(lookups).some(function (k) {
+            return !/@odata\.type$/i.test(k);
+        }));
+    }
+
+    /**
+     * Entfernt Mehrfach-Personenfelder aus dem Lookup-Payload (Fallback bei Invalid request).
+     * @param {Record<string, unknown>} lookups
+     */
+    function stripMultiPersonLookups(lookups) {
+        const out = {};
+        const drop = new Set();
+        Object.keys(lookups || {}).forEach(function (key) {
+            if (/LookupId$/i.test(key) && Array.isArray(lookups[key])) {
+                drop.add(key);
+                drop.add(key + '@odata.type');
+            }
+        });
+        Object.keys(lookups || {}).forEach(function (key) {
+            if (!drop.has(key)) out[key] = lookups[key];
+        });
+        return out;
+    }
+
+    /**
+     * @param {string} itemsPath
+     * @param {string} token
+     * @param {Record<string, unknown>} fields
+     * @param {{ write?: function, rowLabel?: string }} [opts]
+     */
+    async function createListItemTwoPhase(itemsPath, token, fields, opts) {
+        const write = opts && typeof opts.write === 'function' ? opts.write : function () {};
+        const rowLabel =
+            opts && opts.rowLabel ? String(opts.rowLabel).slice(0, 96) : '';
+        const parts = partitionListItemFields(fields);
+        let created;
+        try {
+            created = await G.graphJson(
+                'POST',
+                itemsPath,
+                token,
+                { fields: parts.base },
+                'v1.0'
+            );
+        } catch (e) {
+            const msg = e && e.message ? e.message : String(e);
+            throw new Error(
+                (rowLabel ? 'Zeile „' + rowLabel + '“: ' : '') + 'Anlegen fehlgeschlagen – ' + msg
+            );
+        }
+        const itemId = created && created.id ? String(created.id) : '';
+        if (!itemId || !hasLookupPayload(parts.lookups)) return created;
+        const patchPath = itemsPath + '/' + encodeURIComponent(itemId) + '/fields';
+        try {
+            await G.graphJson('PATCH', patchPath, token, parts.lookups, 'v1.0');
+        } catch (e) {
+            const slim = stripMultiPersonLookups(parts.lookups);
+            if (hasLookupPayload(slim) && Object.keys(slim).length < Object.keys(parts.lookups).length) {
+                try {
+                    await G.graphJson('PATCH', patchPath, token, slim, 'v1.0');
+                    write(
+                        'Hinweis' +
+                            (rowLabel ? ' „' + rowLabel + '“' : '') +
+                            ': Mehrfach-Personenfelder übersprungen (Graph Invalid request) – Text/Lookups ok.'
+                    );
+                    return created;
+                } catch {
+                    /* unten melden */
+                }
+            }
+            write(
+                'Hinweis' +
+                    (rowLabel ? ' „' + rowLabel + '“' : '') +
+                    ': Zeile angelegt, Personen/Lookups nicht gesetzt – ' +
+                    (e && e.message ? e.message : e)
+            );
+        }
+        return created;
+    }
+
+    /**
+     * @param {string} itemsPath
+     * @param {string} itemId
+     * @param {string} token
+     * @param {Record<string, unknown>} fields
+     * @param {{ write?: function, rowLabel?: string }} [opts]
+     */
+    async function patchListItemFieldsSafe(itemsPath, itemId, token, fields, opts) {
+        const write = opts && typeof opts.write === 'function' ? opts.write : function () {};
+        const rowLabel =
+            opts && opts.rowLabel ? String(opts.rowLabel).slice(0, 96) : '';
+        const patchPath = itemsPath + '/' + encodeURIComponent(itemId) + '/fields';
+        const parts = partitionListItemFields(fields);
+        const payload = Object.assign({}, parts.base, parts.lookups);
+        try {
+            await G.graphJson('PATCH', patchPath, token, payload, 'v1.0');
+            return;
+        } catch (e) {
+            if (!hasLookupPayload(parts.lookups)) {
+                throw new Error(
+                    (rowLabel ? 'Zeile „' + rowLabel + '“: ' : '') +
+                        'Aktualisieren fehlgeschlagen – ' +
+                        (e && e.message ? e.message : e)
+                );
+            }
+            try {
+                if (Object.keys(parts.base).length) {
+                    await G.graphJson('PATCH', patchPath, token, parts.base, 'v1.0');
+                }
+                await G.graphJson('PATCH', patchPath, token, parts.lookups, 'v1.0');
+                return;
+            } catch (e2) {
+                const slim = stripMultiPersonLookups(parts.lookups);
+                if (hasLookupPayload(slim)) {
+                    try {
+                        await G.graphJson('PATCH', patchPath, token, slim, 'v1.0');
+                        write(
+                            'Hinweis' +
+                                (rowLabel ? ' „' + rowLabel + '“' : '') +
+                                ': Mehrfach-Personenfelder nicht aktualisiert – ' +
+                                (e2 && e2.message ? e2.message : e2)
+                        );
+                        return;
+                    } catch {
+                        /* fall through */
+                    }
+                }
+                write(
+                    'Hinweis' +
+                        (rowLabel ? ' „' + rowLabel + '“' : '') +
+                        ': Textfelder ok, Personen/Lookups fehlgeschlagen – ' +
+                        (e2 && e2.message ? e2.message : e2)
+                );
+            }
+        }
+    }
+
+    /**
      * @param {object} params
      * @param {string} params.siteId
      * @param {string} params.listId
@@ -239,7 +453,10 @@
             const nextFields = await Promise.resolve(params.fieldsFromRow(row));
             const existing = byKey.get(key);
             if (!existing) {
-                await G.graphJson('POST', itemsPath, params.token, { fields: nextFields }, 'v1.0');
+                await createListItemTwoPhase(itemsPath, params.token, nextFields, {
+                    write: write,
+                    rowLabel: key
+                });
                 added++;
                 if (added % 25 === 0) write('… ' + added + ' neu');
                 await G.sleep(80);
@@ -256,8 +473,10 @@
             }
             const itemId = existing.id ? String(existing.id) : '';
             if (!itemId) continue;
-            const patchPath = itemsPath + '/' + encodeURIComponent(itemId) + '/fields';
-            await G.graphJson('PATCH', patchPath, params.token, nextFields, 'v1.0');
+            await patchListItemFieldsSafe(itemsPath, itemId, params.token, nextFields, {
+                write: write,
+                rowLabel: key
+            });
             updated++;
             if (updated % 25 === 0) write('… ' + updated + ' aktualisiert');
             await G.sleep(80);
@@ -302,7 +521,11 @@
         const itemsPath = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/items';
         let ok = 0;
         for (let i = 0; i < rows.length; i++) {
-            await G.graphJson('POST', itemsPath, token, { fields: fieldsFn(rows[i]) }, 'v1.0');
+            const fields = await Promise.resolve(fieldsFn(rows[i]));
+            await createListItemTwoPhase(itemsPath, token, fields, {
+                write: write,
+                rowLabel: label + ' #' + (i + 1)
+            });
             ok++;
             if (ok % 25 === 0) write('… ' + ok + ' ' + label);
             await G.sleep(80);
@@ -334,14 +557,50 @@
         return { vorname: parts[0], nachname: parts.slice(1).join(' ') };
     }
 
-    function studentKeyFromParts(klasse, name, email, externalId) {
-        const ext = String(externalId || '').trim();
-        if (ext) return 'id:' + ext.toLowerCase();
-        const em = String(email || '').trim().toLowerCase();
+    function clipSpText(value, maxLen) {
+        const s = String(value == null ? '' : value);
+        const max = typeof maxLen === 'number' && maxLen > 0 ? maxLen : 255;
+        return s.length > max ? s.slice(0, max) : s;
+    }
+
+    /**
+     * Lokale Hash-IDs / runaway _2_2_2… nicht als SharePoint-ExternalId schreiben.
+     * @param {unknown} externalId
+     * @param {unknown} [localId]
+     */
+    function resolveStudentExternalIdForSpo(externalId, localId) {
+        let ext = String(externalId || '').trim();
+        if (!ext) {
+            const lid = String(localId || '').trim();
+            // Nur kurze, nicht-aufgeblähte lokale IDs als Fallback
+            if (lid && lid.length <= 80 && !/(_\d+){2,}/.test(lid)) ext = lid;
+        }
+        if (!ext) return '';
+        if (/(_\d+){2,}/.test(ext) || /^s_[a-z0-9]+(?:_\d+)+$/i.test(ext)) {
+            const m = ext.match(/^(s_[a-z0-9]+)/i);
+            ext = m ? m[1] : ext.slice(0, 80);
+        }
+        return clipSpText(ext, 80);
+    }
+
+    function studentKeyFromParts(klasse, name, email, externalId, localId) {
+        const ext = resolveStudentExternalIdForSpo(externalId, '');
+        // Echte externe ID (Sokrates o.ä.) – nicht die lokale s_*-Hash-ID
+        if (ext && !/^s_[a-z0-9]+$/i.test(ext)) return 'id:' + ext.toLowerCase();
+        const em = String(email || '')
+            .trim()
+            .toLowerCase();
         if (em) return 'mail:' + em;
-        const k = String(klasse || '').trim().toLowerCase();
-        const n = String(name || '').trim().toLowerCase();
+        const k = String(klasse || '')
+            .trim()
+            .toLowerCase();
+        const n = String(name || '')
+            .trim()
+            .toLowerCase();
         if (k || n) return 'kn:' + k + '\u0001' + n;
+        const lid = resolveStudentExternalIdForSpo('', localId);
+        if (lid) return 'lid:' + lid.toLowerCase();
+        if (ext) return 'id:' + ext.toLowerCase();
         return '';
     }
 
@@ -350,14 +609,14 @@
         const parts = splitFirstLastName(st.name || name);
         const email = String(st.email || '').trim();
         const fields = {
-            Title: name,
-            Vorname: parts.vorname,
-            Nachname: parts.nachname,
-            Klasse: String(st.klasse || '').trim(),
-            EMail: email,
-            UPN: email
+            Title: clipSpText(name, 255),
+            Vorname: clipSpText(parts.vorname, 120),
+            Nachname: clipSpText(parts.nachname, 120),
+            Klasse: clipSpText(String(st.klasse || '').trim(), 40),
+            EMail: clipSpText(email, 255),
+            UPN: clipSpText(email, 255)
         };
-        const ext = String(st.externalId || st.id || '').trim();
+        const ext = resolveStudentExternalIdForSpo(st.externalId, st.id);
         if (ext) fields.ExternalId = ext;
         return fields;
     }
@@ -685,10 +944,10 @@
 
         const syncConfig = {
             keyFromRow: function (st) {
-                return studentKeyFromParts(st.klasse, st.name, st.email, st.externalId || st.id);
+                return studentKeyFromParts(st.klasse, st.name, st.email, st.externalId, st.id);
             },
             keyFromItem: function (f) {
-                return studentKeyFromParts(f.Klasse, f.Title, f.EMail, f.ExternalId);
+                return studentKeyFromParts(f.Klasse, f.Title, f.EMail, f.ExternalId, '');
             },
             fieldsFromRow: studentFieldsWithPerson,
             fieldsEqual: studentFieldsEqual,
@@ -715,7 +974,17 @@
             let ok = 0;
             for (let i = 0; i < students.length; i++) {
                 const fields = await studentFieldsWithPerson(students[i]);
-                await G.graphJson('POST', itemsPath, token, { fields: fields }, 'v1.0');
+                const rowKey = studentKeyFromParts(
+                    students[i].klasse,
+                    students[i].name,
+                    students[i].email,
+                    students[i].externalId,
+                    students[i].id
+                );
+                await createListItemTwoPhase(itemsPath, token, fields, {
+                    write: write,
+                    rowLabel: clipSpText(rowKey || 'Schüler #' + (i + 1), 80)
+                });
                 ok++;
                 if (ok % 25 === 0) write('… ' + ok + ' Zeilen geschrieben');
                 await G.sleep(80);
@@ -1015,6 +1284,21 @@
                         ' Schüler mit E-Mail konnten auf der Site nicht verknüpft werden (ensureUser/Rechte?).'
                 );
             }
+            const softMax =
+                typeof G.MULTI_PERSON_LOOKUP_SOFT_MAX === 'number'
+                    ? G.MULTI_PERSON_LOOKUP_SOFT_MAX
+                    : 40;
+            if (lookupIds.length > softMax) {
+                write(
+                    'Klasse ' +
+                        (code || name) +
+                        ': ' +
+                        lookupIds.length +
+                        ' Schülerinnen – Graph schreibt max. ' +
+                        softMax +
+                        ' Personen (Rest nur in der Schülerinnenliste).'
+                );
+            }
             G.applyMultiPersonLookupFields(fields, 'Schuelerinnen', lookupIds);
 
             if (teachingEmailsByKlasse) {
@@ -1113,7 +1397,14 @@
             let ok = 0;
             for (let i = 0; i < classes.length; i++) {
                 const fields = await fieldsForClass(classes[i]);
-                await G.graphJson('POST', itemsPath, token, { fields: fields }, 'v1.0');
+                const rowKey =
+                    String(classes[i].code || '').trim() ||
+                    String(classes[i].name || '').trim() ||
+                    'Klasse #' + (i + 1);
+                await createListItemTwoPhase(itemsPath, token, fields, {
+                    write: write,
+                    rowLabel: rowKey
+                });
                 ok++;
                 await G.sleep(80);
             }
@@ -1614,17 +1905,11 @@
             if (!lehrerApi || typeof lehrerApi.createList !== 'function') {
                 throw new Error('Lehrerlisten-Sync nicht geladen (sharepoint-liste-lehrer.js).');
             }
-            const lehrerRun = {
-                syncMode: ro.syncMode,
-                removeOrphans: ro.removeOrphans,
-                personField: ro.lehrerPersonen !== false,
-                clearListFirst: false
-            };
             results.lehrer = await lehrerApi.createList(
                 webUrl,
                 o.lehrerTitle || 'Lehrerinnen',
                 write,
-                lehrerRun
+                lehrerRunOptsFrom(ro)
             );
         } else if (o.lehrerJeKlasse) {
             const tokenProbe = await ensureToken();
@@ -1640,12 +1925,12 @@
                 if (!lehrerApi || typeof lehrerApi.createList !== 'function') {
                     throw new Error('Lehrerlisten-Sync nicht geladen (sharepoint-liste-lehrer.js).');
                 }
-                results.lehrer = await lehrerApi.createList(webUrl, lTitle, write, {
-                    syncMode: ro.syncMode,
-                    removeOrphans: ro.removeOrphans,
-                    personField: ro.lehrerPersonen !== false,
-                    clearListFirst: false
-                });
+                results.lehrer = await lehrerApi.createList(
+                    webUrl,
+                    lTitle,
+                    write,
+                    lehrerRunOptsFrom(ro)
+                );
             }
         }
         if (o.lehrerJeKlasse) {
@@ -1704,6 +1989,7 @@
     async function runSync() {
         const logEl = $('spsLog');
         if (logEl) logEl.textContent = '';
+        openProtocol();
         const webUrl = String($('spsSiteUrl') && $('spsSiteUrl').value || '').trim();
         const runOpts = readRunOpts();
         const listOpts = collectOptsFromForm();
@@ -1718,7 +2004,9 @@
         } else if (skipPerms) {
             log('Berechtigungen übersprungen (Haken gesetzt).');
         }
-        toast(runOpts.syncMode ? 'Listen abgeglichen.' : 'Neue Listen erstellt und befüllt.');
+        toast(runOpts.syncMode ? 'Listen abgeglichen.' : 'Neue Listen erstellt und befüllt.', {
+            kind: 'success'
+        });
     }
 
     window.ms365SpoStammdatenListen = {
@@ -1743,7 +2031,10 @@
                 ? 'Ausgewählte Listen auf der Website abgleichen?\n\nVorhandene Listen (gleicher Name) werden aktualisiert; fehlende Zeilen werden ergänzt.' +
                   (runOpts.removeOrphans
                       ? '\nZeilen, die nicht mehr in den Stammdaten sind, werden aus der Liste entfernt.'
-                      : '\nAlte Zeilen in SharePoint bleiben erhalten (kein Entfernen).')
+                      : '\nAlte Zeilen in SharePoint bleiben erhalten (kein Entfernen).') +
+                  (runOpts.clearListFirst
+                      ? '\n\nLehrerinnenliste: zuerst leeren und neu einspielen.'
+                      : '')
                 : 'Für jede Auswahl eine NEUE Liste anlegen und befüllen (auch wenn der Name schon existiert)?';
             if (!window.confirm(msg)) return;
             runSync().catch(function (e) {
@@ -1753,27 +2044,88 @@
         });
     }
 
+    const replaceLehrerBtn = $('spsBtnReplaceLehrer');
+    if (replaceLehrerBtn) {
+        replaceLehrerBtn.addEventListener('click', function () {
+            const webUrl = String($('spsSiteUrl') && $('spsSiteUrl').value || '').trim();
+            if (!webUrl) {
+                toast('Website-URL fehlt.', { kind: 'error' });
+                return;
+            }
+            if (
+                !window.confirm(
+                    'Lehrerinnenliste komplett leeren und aus den Stammdaten neu einspielen?\n\nAndere ausgewählte Listen bleiben unverändert.'
+                )
+            ) {
+                return;
+            }
+            const logEl = $('spsLog');
+            if (logEl) logEl.textContent = '';
+            openProtocol();
+            const listOpts = collectOptsFromForm();
+            const title = listOpts.lehrerTitle || 'Lehrerinnen';
+            const lehrerApi = window.ms365SpoLehrerListe;
+            if (!lehrerApi || typeof lehrerApi.createList !== 'function') {
+                toast('Lehrerlisten-Sync nicht geladen.', { kind: 'error' });
+                return;
+            }
+            const base = readRunOpts();
+            lehrerApi
+                .createList(
+                    webUrl,
+                    title,
+                    log,
+                    lehrerRunOptsFrom(base, { clearListFirst: true, syncMode: true })
+                )
+                .then(function () {
+                    toast('Lehrerinnenliste geleert und neu eingespielt.', { kind: 'success' });
+                })
+                .catch(function (e) {
+                    log('FEHLER: ' + (e && e.message ? e.message : String(e)));
+                    toast('Fehler: ' + (e && e.message ? e.message : e));
+                });
+        });
+    }
+
     const probeBtn = $('spsBtnProbe');
     if (probeBtn) {
         probeBtn.addEventListener('click', function () {
             if ($('spsLog')) $('spsLog').textContent = '';
             const webUrl = String($('spsSiteUrl') && $('spsSiteUrl').value || '').trim();
             if (!webUrl) {
-                toast('Website-URL fehlt.');
+                setSiteStatus('error', 'Website-URL fehlt', 'Bitte zuerst eine SharePoint-Website eintragen.');
+                log('FEHLER: Website-URL fehlt.');
+                toast('Website-URL fehlt.', { kind: 'error' });
                 return;
             }
+            setSiteStatus('busy', 'Website wird geprüft …', webUrl);
+            log('Prüfe Website: ' + webUrl);
             ensureToken()
                 .then(function (token) {
                     return G.resolveSiteFromWebUrl(token, webUrl);
                 })
                 .then(function (site) {
-                    log('Site gefunden: ' + (site.displayName || '') + '\nid: ' + (site.id || ''));
-                    if (site.webUrl) log('webUrl: ' + site.webUrl);
-                    toast('Website erkannt.');
+                    const name = String(site.displayName || '').trim() || 'SharePoint-Site';
+                    const lines = [
+                        'Site gefunden: ' + name,
+                        'id: ' + (site.id || '')
+                    ];
+                    if (site.webUrl) lines.push('webUrl: ' + site.webUrl);
+                    lines.forEach(function (line) {
+                        log(line);
+                    });
+                    setSiteStatus(
+                        'ok',
+                        'Website erkannt: ' + name,
+                        (site.webUrl || webUrl) +
+                            (site.id ? '\nSite-ID: ' + site.id : '')
+                    );
                 })
                 .catch(function (e) {
-                    log('FEHLER: ' + (e && e.message ? e.message : String(e)));
-                    toast('Fehler: ' + (e && e.message ? e.message : e));
+                    const err = e && e.message ? e.message : String(e);
+                    log('FEHLER: ' + err);
+                    setSiteStatus('error', 'Website nicht erreichbar', err);
+                    toast('Fehler: ' + err, { kind: 'error' });
                 });
         });
     }

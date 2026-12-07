@@ -3,6 +3,108 @@
  * @param {Record<string, any>} ctx
  */
 export function installTenantBindEventsPeople(ctx) {
+    /**
+     * E-Mails in Lehrer-/Schülerliste nach aktuellem Muster neu konstruieren.
+     * @param {'teachers'|'students'} role
+     * @param {{ confirm?: boolean, patternLabel?: string }} [opts]
+     */
+    ctx.rebuildListEmailsFromPattern = async function rebuildListEmailsFromPattern(role, opts) {
+        const o = opts && typeof opts === 'object' ? opts : {};
+        const isStudents = role === 'students';
+        const label = isStudents ? 'Schüler:innen' : 'Lehrkräfte';
+        const api = window.ms365PersonEmailFromName;
+        if (!api || typeof api.rebuildEmails !== 'function') {
+            ctx.setSummary('E-Mail-Muster: Hilfsmodul nicht geladen – Seite neu laden.', 'warn');
+            return null;
+        }
+        const domain =
+            typeof ctx.schoolDomainForEmail === 'function' ? ctx.schoolDomainForEmail() : '';
+        if (!domain) {
+            ctx.setSummary(
+                'Bitte zuerst die Schuldomain im Schulprofil setzen, damit E-Mails gebaut werden können.',
+                'warn'
+            );
+            return null;
+        }
+        const rows = isStudents
+            ? typeof ctx.getStudentsFromTextarea === 'function'
+                ? ctx.getStudentsFromTextarea()
+                : []
+            : typeof ctx.getTeachersFromTextarea === 'function'
+              ? ctx.getTeachersFromTextarea()
+              : [];
+        if (!rows.length) {
+            ctx.setSummary(label + '-Liste ist leer – nichts neu zu erzeugen.', 'warn');
+            return null;
+        }
+        const pattern = isStudents
+            ? ctx.tenantStudentsEmailPatternId()
+            : ctx.tenantTeachersEmailPatternId();
+        const firstNameMode = isStudents
+            ? ctx.tenantStudentsEmailFirstNameMode()
+            : ctx.tenantTeachersEmailFirstNameMode();
+        const patternHint = o.patternLabel || pattern || 'aktuelles Muster';
+        if (o.confirm !== false) {
+            const ok = await ctx.dlgConfirm(
+                'E-Mails für ' +
+                    rows.length +
+                    ' ' +
+                    label +
+                    ' nach Muster „' +
+                    patternHint +
+                    '“ neu erzeugen?\n\nBestehende Adressen in der Liste werden überschrieben. Danach kannst du mit „E-Mails prüfen“ gegen Microsoft 365 abgleichen.',
+                {
+                    title: 'E-Mails nach Muster neu',
+                    confirmLabel: 'Neu erzeugen',
+                    cancelLabel: 'Abbrechen'
+                }
+            );
+            if (!ok) return null;
+        }
+        const result = api.rebuildEmails(rows, {
+            domain: domain,
+            pattern: pattern,
+            firstNameMode: firstNameMode
+        });
+        const next = (result.people || []).map(function (p) {
+            const copy = Object.assign({}, p);
+            delete copy.emailMeta;
+            return copy;
+        });
+        if (isStudents) {
+            ctx.setStudentsTextareaFromRows(next);
+            ctx.renderStudentsTableFromTextarea();
+        } else {
+            ctx.setTeachersTextareaFromRows(next);
+            ctx.renderTeachersTableFromTextarea();
+        }
+        ctx.scheduleAutoSave();
+        const parts = [];
+        parts.push(result.changed + ' geändert');
+        if (result.unchanged) parts.push(result.unchanged + ' unverändert');
+        if (result.empty) parts.push(result.empty + ' ohne Adresse');
+        ctx.setSummary(
+            label + ': E-Mails nach „' + patternHint + '“ neu erzeugt (' + parts.join(', ') + ').',
+            result.changed ? 'ok' : 'warn'
+        );
+        return result;
+    };
+
+    if (!ctx._emailPatternRebuildBound) {
+        ctx._emailPatternRebuildBound = '1';
+        window.addEventListener('ms365-email-pattern-changed', function (ev) {
+            const detail = (ev && ev.detail) || {};
+            if (detail.source !== 'quick-select') return;
+            const role = detail.role === 'students' ? 'students' : 'teachers';
+            const prev = String(detail.previousPatternId || '');
+            const next = String(detail.patternId || '');
+            if (prev && next && prev === next) return;
+            void ctx.rebuildListEmailsFromPattern(role, {
+                confirm: true,
+                patternLabel: next || undefined
+            });
+        });
+    }
     if (ctx.taAdminBundle) {
         ctx.taAdminBundle.addEventListener('input', () => {
             if (typeof window.ms365TenantSettingsParseAdminGroupsLines === 'function') {
@@ -97,8 +199,10 @@ export function installTenantBindEventsPeople(ctx) {
         ctx.btnAddSgaRow.addEventListener('click', () => {
             const all = ctx.getSgaFromTextarea();
             all.push({ scope: 'teacher', name: '', email: '' });
+            ctx.sgaTableFocusNewIdx = all.length - 1;
             ctx.setSgaTextareaFromRows(all);
             ctx.renderSgaTableFromTextarea();
+            if (typeof ctx.renderSgaBoard === 'function') ctx.renderSgaBoard();
             ctx.scheduleAutoSave();
         });
     }
@@ -189,6 +293,14 @@ export function installTenantBindEventsPeople(ctx) {
                 return;
             }
             ctx.setSummary('Schülerliste als XLSX exportiert (' + rows.length + ').', 'ok');
+        });
+    }
+    if (ctx.btnRebuildStudentsEmails && !ctx.btnRebuildStudentsEmails.dataset.tenantRebuildStudentsBound) {
+        ctx.btnRebuildStudentsEmails.dataset.tenantRebuildStudentsBound = '1';
+        ctx.btnRebuildStudentsEmails.addEventListener('click', () => {
+            const menu = document.getElementById('tenantStudentsEmailMenu');
+            if (menu) menu.open = false;
+            void ctx.rebuildListEmailsFromPattern('students', { confirm: true });
         });
     }
     if (ctx.btnVerifyStudentsGraph && !ctx.btnVerifyStudentsGraph.dataset.tenantVerifyStudentsBound) {
@@ -401,6 +513,10 @@ export function installTenantBindEventsPeople(ctx) {
     if (ctx.btnOpenStudentCouncilGroup && !ctx.btnOpenStudentCouncilGroup.dataset.tenantOpenSvBound) {
         ctx.btnOpenStudentCouncilGroup.dataset.tenantOpenSvBound = '1';
         ctx.btnOpenStudentCouncilGroup.addEventListener('click', () => {
+            if (typeof ctx.openStudentCouncilM365Drawer === 'function') {
+                void ctx.openStudentCouncilM365Drawer();
+                return;
+            }
             ctx.openSchoolWideGroupInEntra('studentCouncil');
         });
     }
@@ -437,6 +553,10 @@ export function installTenantBindEventsPeople(ctx) {
     if (ctx.btnOpenSgaGroup && !ctx.btnOpenSgaGroup.dataset.tenantOpenSgaBound) {
         ctx.btnOpenSgaGroup.dataset.tenantOpenSgaBound = '1';
         ctx.btnOpenSgaGroup.addEventListener('click', () => {
+            if (typeof ctx.openSgaM365Drawer === 'function') {
+                void ctx.openSgaM365Drawer();
+                return;
+            }
             ctx.openSchoolWideGroupInEntra('sga');
         });
     }

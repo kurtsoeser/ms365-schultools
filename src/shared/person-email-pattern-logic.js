@@ -7,6 +7,7 @@ export const EMAIL_PATTERN_PRESETS = [
     { id: 'nachname.vorname', label: 'nachname.vorname' },
     { id: 'v.nachname', label: 'v.nachname' },
     { id: 'vorname.n', label: 'vorname.n' },
+    { id: 'nachname.v3', label: 'nachname.v3 (3 Buchstaben Vorname)' },
     { id: 'vorname_nachname', label: 'vorname_nachname' },
     { id: 'nachname_vorname', label: 'nachname_vorname' },
     { id: 'kuerzel', label: 'kuerzel (nur Kürzel)' },
@@ -14,7 +15,8 @@ export const EMAIL_PATTERN_PRESETS = [
     { id: 'vorname.kuerzel', label: 'vorname.kuerzel' }
 ];
 
-const FIELD_TYPES = new Set(['vorname', 'nachname', 'kuerzel', 'v0', 'n0']);
+/** Feld-Bausteine inkl. Präfixe (v3/n3 = erste 3 Buchstaben). */
+const FIELD_TYPES = new Set(['vorname', 'nachname', 'kuerzel', 'v0', 'n0', 'v3', 'n3']);
 
 export function defaultEmailBuilderPattern() {
     return [
@@ -74,6 +76,8 @@ export function emailPatternTokenLabel(token) {
     if (token.type === 'kuerzel') return 'Kürzel';
     if (token.type === 'v0') return 'V-Anfangsbuchstabe';
     if (token.type === 'n0') return 'N-Anfangsbuchstabe';
+    if (token.type === 'v3') return 'V-3-Buchstaben';
+    if (token.type === 'n3') return 'N-3-Buchstaben';
     return token.type;
 }
 
@@ -143,6 +147,10 @@ function presetLocalPart(id, vorname, nachname, firstNameMode) {
     if (patternId === 'nachname.vorname') return nDot && vDot ? nDot + '.' + vDot : nAll + vAll;
     if (patternId === 'v.nachname') return v0 && nDot ? v0.charAt(0) + '.' + nDot : (v0.charAt(0) || '') + nAll;
     if (patternId === 'vorname.n') return vDot && n0 ? vDot + '.' + n0.charAt(0) : vAll + (n0.charAt(0) || '');
+    if (patternId === 'nachname.v3') {
+        const v3 = v0 ? v0.slice(0, 3) : '';
+        return nDot && v3 ? nDot + '.' + v3 : nAll + v3;
+    }
     if (patternId === 'vorname_nachname') return vAll && nAll ? vAll + '_' + nAll : vAll || nAll;
     if (patternId === 'nachname_vorname') return nAll && vAll ? nAll + '_' + vAll : nAll || vAll;
     return vDot && nDot ? vDot + '.' + nDot : vAll || nAll;
@@ -162,6 +170,8 @@ function tokenValue(type, ctx) {
     if (type === 'kuerzel') return kuerzel;
     if (type === 'v0') return v0 ? v0.charAt(0) : '';
     if (type === 'n0') return n0 ? n0.charAt(0) : '';
+    if (type === 'v3') return v0 ? v0.slice(0, 3) : '';
+    if (type === 'n3') return n0 ? n0.slice(0, 3) : '';
     return '';
 }
 

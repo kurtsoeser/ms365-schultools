@@ -54,6 +54,20 @@ export function installTenantClassesPanel(ctx) {
                 });
 
                 const tdMs = ctx.buildClassGroupMatchCell(tr, row);
+                if (typeof ctx.openClassM365Drawer === 'function') {
+                    tdMs.classList.add('is-action');
+                    const tip =
+                        (tdMs.title ? tdMs.title + ' · ' : '') +
+                        'Klick: Microsoft-365-Klassengruppe verwalten oder anlegen';
+                    tdMs.title = tip;
+                    const statusBtn = tdMs.querySelector('.ts-status--btn');
+                    if (statusBtn) statusBtn.title = tip;
+                    tdMs.addEventListener('click', function (ev) {
+                        if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+                        const all = ctx.getClassesFromTextarea();
+                        void ctx.openClassM365Drawer(all[idx] || row);
+                    });
+                }
 
                 const tdAction = document.createElement('td');
                 tdAction.className = 'action-cell';
@@ -61,11 +75,23 @@ export function installTenantClassesPanel(ctx) {
                 tdAction.style.display = 'flex';
                 tdAction.style.gap = '6px';
                 tdAction.style.alignItems = 'center';
+                if (typeof ctx.createM365ManageButton === 'function' && typeof ctx.openClassM365Drawer === 'function') {
+                    const btnManage = ctx.createM365ManageButton({
+                        title: 'Microsoft-365-Klassengruppe verwalten'
+                    });
+                    btnManage.setAttribute('data-menu-label', 'In Microsoft 365');
+                    btnManage.addEventListener('click', function () {
+                        const all = ctx.getClassesFromTextarea();
+                        void ctx.openClassM365Drawer(all[idx] || row);
+                    });
+                    tdAction.appendChild(btnManage);
+                }
                 const btnCheck = document.createElement('button');
                 btnCheck.type = 'button';
                 btnCheck.className = 'mini-btn';
                 btnCheck.style.background = 'var(--brand1)';
                 btnCheck.title = 'Klassengruppe in Microsoft 365 prüfen';
+                btnCheck.setAttribute('data-menu-label', 'Gruppe prüfen');
                 btnCheck.innerHTML = '<i class="bi bi-microsoft" aria-hidden="true"></i>';
                 btnCheck.addEventListener('click', async () => {
                     btnCheck.disabled = true;
@@ -84,6 +110,47 @@ export function installTenantClassesPanel(ctx) {
                 tdAction.appendChild(btnCheck);
                 const matchKey = ctx.classMatchKey(row);
                 const linked = matchKey ? ctx.getClassGroupMatchByKey(matchKey) : null;
+                const btnLinkGroup = document.createElement('button');
+                btnLinkGroup.type = 'button';
+                btnLinkGroup.className = 'mini-btn';
+                btnLinkGroup.title =
+                    'Bestehende Entra-Gruppe verknüpfen (auch E-Mail-Sicherheitsgruppe – nur Einlesen)';
+                btnLinkGroup.setAttribute('data-menu-label', 'Gruppe verknüpfen');
+                btnLinkGroup.innerHTML = '<i class="bi bi-link-45deg" aria-hidden="true"></i>';
+                btnLinkGroup.addEventListener('click', async () => {
+                    const all = ctx.getClassesFromTextarea();
+                    const liveRow = all[idx] || row;
+                    if (typeof ctx.pickEntraGroup !== 'function') {
+                        ctx.setSummary('Gruppenauswahl ist nicht verfügbar.', 'warn');
+                        return;
+                    }
+                    try {
+                        const picked = await ctx.pickEntraGroup({
+                            title: 'Klassengruppe verknüpfen',
+                            hint:
+                                'Microsoft 365-Gruppe oder E-Mail-Sicherheitsgruppe wählen. Bei Sicherheitsgruppen werden Mitglieder nur eingelesen (kein Write-back).',
+                            initialQuery: ctx.normStr(liveRow.code) || ctx.normStr(liveRow.name)
+                        });
+                        if (!picked || !picked.id) return;
+                        ctx.linkClassGroupMatch(liveRow, picked, { mode: 'matched' });
+                        ctx.setSummary(
+                            (liveRow.code || liveRow.name || 'Klasse') +
+                                ' verknüpft mit „' +
+                                (picked.displayName || picked.id) +
+                                '”.',
+                            'ok'
+                        );
+                        ctx.renderStatusOverview();
+                    } catch (e) {
+                        ctx.setSummary(
+                            'Verknüpfen: ' + (e && e.message ? e.message : String(e)),
+                            'warn'
+                        );
+                    } finally {
+                        ctx.renderClassesTableFromTextarea();
+                    }
+                });
+                tdAction.appendChild(btnLinkGroup);
                 const btnCreateClassGroup = document.createElement('button');
                 btnCreateClassGroup.type = 'button';
                 btnCreateClassGroup.className = 'mini-btn';
@@ -91,6 +158,10 @@ export function installTenantClassesPanel(ctx) {
                 btnCreateClassGroup.title = linked && linked.groupId
                     ? 'Bereits mit einer Microsoft-365-Gruppe verknüpft'
                     : 'Klassengruppe in Microsoft 365 anlegen (Alias nach Stammdaten-Schema)';
+                btnCreateClassGroup.setAttribute(
+                    'data-menu-label',
+                    linked && linked.groupId ? 'Bereits verknüpft' : 'Gruppe anlegen'
+                );
                 btnCreateClassGroup.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i>';
                 if (linked && linked.groupId) {
                     btnCreateClassGroup.disabled = true;
@@ -195,19 +266,25 @@ export function installTenantClassesPanel(ctx) {
 
         ctx.importClassesFromM365Groups = async function importClassesFromM365Groups() {
             try {
-                const searchUnified =
-                    ctx.graphApi() && typeof ctx.graphApi().searchUnifiedGroups === 'function'
+                const searchLinkable =
+                    ctx.graphApi() && typeof ctx.graphApi().searchLinkableGroups === 'function'
                         ? async function (q, token) {
                               const tok = token || (await ctx.graphApi().getGraphToken());
-                              return ctx.graphApi().searchUnifiedGroups(tok, q);
+                              return ctx.graphApi().searchLinkableGroups(tok, q);
                           }
-                        : undefined;
+                        : ctx.graphApi() && typeof ctx.graphApi().searchUnifiedGroups === 'function'
+                          ? async function (q, token) {
+                                const tok = token || (await ctx.graphApi().getGraphToken());
+                                return ctx.graphApi().searchUnifiedGroups(tok, q);
+                            }
+                          : undefined;
                 const picked = await ctx.pickEntraGroupsMulti({
-                    title: 'Klassengruppen aus Microsoft 365',
+                    title: 'Klassengruppen aus Entra',
                     hint:
-                        'Vorschläge mit jg, klasse und class. Ausgewählte Gruppen werden als Klassen übernommen und für den M365-Abgleich verknüpft (typisches Alias: jg2030-1ak).',
+                        'Microsoft 365- oder E-Mail-Sicherheitsgruppen. Ausgewählte Gruppen werden als Klassen übernommen und verknüpft (MESG: nur Mitglieder einlesen).',
                     initialQueries: ['jg', 'klasse', 'class'],
-                    searchFn: searchUnified
+                    prefixFilter: false,
+                    searchFn: searchLinkable
                 });
                 if (!picked.length) return;
                 const all = ctx.getClassesFromTextarea();

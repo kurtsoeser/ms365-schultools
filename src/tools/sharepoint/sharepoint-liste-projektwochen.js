@@ -88,23 +88,37 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
     return added;
 }
 
-async function ensureList(token, siteId, title, columnDefs, write) {
+async function ensureList(token, siteId, title, columnDefs, write, siteWebUrl) {
     let list = await findListByTitle(token, siteId, title);
     if (!list || !list.id) {
         write('Erstelle Liste „' + title + '" …');
-        const created = await G().graphJson(
-            'POST',
-            G().graphPathSite(siteId) + '/lists',
-            token,
-            {
-                displayName: title,
-                list: { template: 'genericList' }
-            },
-            'v1.0'
-        );
-        const listId = created && created.id ? String(created.id) : '';
+        const g = G();
+        let listId = '';
+        let webUrl = '';
+        if (typeof g.createGenericListPreferGraph === 'function') {
+            const created = await g.createGenericListPreferGraph(
+                siteId,
+                siteWebUrl || '',
+                token,
+                title,
+                '',
+                write
+            );
+            listId = created && created.id ? String(created.id) : '';
+            webUrl = created && created.webUrl ? String(created.webUrl) : '';
+        } else {
+            const created = await g.graphJson(
+                'POST',
+                g.graphPathSite(siteId) + '/lists',
+                token,
+                { displayName: title, list: { template: 'genericList' } },
+                'v1.0'
+            );
+            listId = created && created.id ? String(created.id) : '';
+            webUrl = created && created.webUrl ? String(created.webUrl) : '';
+        }
         if (!listId) throw new Error('Listen-ID fehlt für „' + title + '“.');
-        list = { id: listId, displayName: title, webUrl: created.webUrl || '' };
+        list = { id: listId, displayName: title, webUrl: webUrl };
         write('Liste angelegt: ' + (list.webUrl || listId));
     } else {
         write('Liste „' + title + '" bereits vorhanden.');
@@ -163,10 +177,10 @@ export async function createProjektwochenLists(webUrl, logFn) {
     if (!siteId) throw new Error('Site-ID fehlt in der Graph-Antwort.');
     write('Site: ' + (site.displayName || siteId));
 
-    const aktionen = await ensureList(token, siteId, LIST_TITLES.aktionen, AKTIONEN_COLUMNS, write);
+    const aktionen = await ensureList(token, siteId, LIST_TITLES.aktionen, AKTIONEN_COLUMNS, write, url);
     await seedAktionIfEmpty(token, siteId, aktionen.id, write);
 
-    const angebote = await ensureList(token, siteId, LIST_TITLES.angebote, ANGEBOTE_COLUMNS, write);
+    const angebote = await ensureList(token, siteId, LIST_TITLES.angebote, ANGEBOTE_COLUMNS, write, url);
 
     if (window.ms365ActionLog && typeof window.ms365ActionLog.append === 'function') {
         window.ms365ActionLog.append({

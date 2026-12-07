@@ -1,0 +1,3467 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-07T19:58:05.881Z",
+    "totalCatalogEntries": 71,
+    "uniqueFiles": 51,
+    "withToolbarMarkup": 37,
+    "withTmActRail": 12,
+    "withDashboardPill": 37,
+    "withPairPill": 9,
+    "withCrosslink": 25,
+    "missingFiles": []
+  },
+  "byArea": {
+    "Stammdaten": [
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Schulprofil",
+        "href": "tenant.html#stammdaten",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Schulleitung",
+        "href": "tenant.html#schulleitung",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Verwaltung",
+        "href": "tenant.html#verwaltung",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Fächer",
+        "href": "tenant.html#faecher",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "ARGE",
+        "href": "tenant.html#arge",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Klassen",
+        "href": "tenant.html#klassen",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Lehrer je Klasse",
+        "href": "tenant.html#klassenlehrer",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Unterrichtsteams",
+        "href": "tenant.html#unterrichtsteams",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Lehrer",
+        "href": "tenant.html#lehrer",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Schüler",
+        "href": "tenant.html#schueler",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Eltern",
+        "href": "tenant.html#eltern",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Schülervertretung",
+        "href": "tenant.html#schuelervertretung",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "SGA",
+        "href": "tenant.html#sga",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Datenlandkarte",
+        "href": "tenant.html#datenlandkarte",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Blaupause",
+        "href": "tools/playbook-daten-import-verknuepfen.html",
+        "file": "tools/playbook-daten-import-verknuepfen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Datenquelle wählen",
+        "href": "tools/stammdaten-quelle-waehlen.html",
+        "file": "tools/stammdaten-quelle-waehlen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Stammdaten aus WebUntis",
+        "href": "tools/webuntis-stammdaten-import.html?from=tenant",
+        "file": "tools/webuntis-stammdaten-import.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Bildungsportal",
+        "href": "tools/bildungsportal-stammdaten.html",
+        "file": "tools/bildungsportal-stammdaten.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Fächer und ARGEs (Werkzeug)",
+        "href": "tools/arge-fachgruppen.html",
+        "file": "tools/arge-fachgruppen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Klassengruppen (Werkzeug)",
+        "href": "tools/jahrgangsgruppen.html",
+        "file": "tools/jahrgangsgruppen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Klassenvorstände (Werkzeug)",
+        "href": "tools/klassenvorstaende.html",
+        "file": "tools/klassenvorstaende.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Verwaltung (Werkzeug)",
+        "href": "tools/verwaltung.html",
+        "file": "tools/verwaltung.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Sammelgruppen (Werkzeug)",
+        "href": "tools/schueler-lehrer-gruppen.html",
+        "file": "tools/schueler-lehrer-gruppen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Schüler-Lifecycle",
+        "href": "tools/schueler-lifecycle.html",
+        "file": "tools/schueler-lifecycle.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskImportVerknuepfen",
+        "area": "Stammdaten",
+        "label": "Unterrichtsteams-Katalog (Werkzeug)",
+        "href": "tools/unterrichtsteams-katalog.html",
+        "file": "tools/unterrichtsteams-katalog.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Kursteams anlegen",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Bestehende Teams importieren",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Sync-Monitor",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      }
+    ],
+    "Personen": [
+      {
+        "areaId": "dashTaskPersonen",
+        "area": "Personen",
+        "label": "Personen verwalten",
+        "href": "tools/personen-verwaltung.html",
+        "file": "tools/personen-verwaltung.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskPersonen",
+        "area": "Personen",
+        "label": "Gäste",
+        "href": "tools/gaeste-verwalten.html",
+        "file": "tools/gaeste-verwalten.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskPersonen",
+        "area": "Personen",
+        "label": "Lizenzverwaltung",
+        "href": "tools/lizenzverwaltung.html",
+        "file": "tools/lizenzverwaltung.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Sammelgruppen",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Personen",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Alle Gruppen",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      }
+    ],
+    "Schuljahresstart": [
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Playbook Schuljahresstart",
+        "href": "tools/playbook-schuljahresstart.html",
+        "file": "tools/playbook-schuljahresstart.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Assistent (unterstützend)",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Schuljahr-Assistent",
+        "href": "tools/organisations-assistent.html",
+        "file": "tools/organisations-assistent.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Klassen &amp; Anzeigenamen",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Klassengruppen",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Unterrichtsteams",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "WebUntis-Stammdaten importieren",
+        "href": "tools/webuntis-stammdaten-import.html",
+        "file": "tools/webuntis-stammdaten-import.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "KlassenChats",
+        "href": "tools/klassenchats.html",
+        "file": "tools/klassenchats.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Unterrichtsteams",
+        "href": "tools/kursteams.html",
+        "file": "tools/kursteams.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Einzelne Unterrichtsteams",
+        "href": "tools/kursteams.html?mode=single",
+        "file": "tools/kursteams.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Playbook Unterrichtsteams",
+        "href": "tools/playbook-kursteams.html",
+        "file": "tools/playbook-kursteams.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Kursteams",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Schuljahresstart",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "OneNote-Inhalte verteilen",
+        "href": "tools/onenote-verteilung.html",
+        "file": "tools/onenote-verteilung.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Kursteam-Vorlagen",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Unterrichtsteams",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Klassen zusammenlegen",
+        "href": "tools/klassen-merge.html",
+        "file": "tools/klassen-merge.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Klassengruppen",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Klassen umbenennen",
+        "href": "tools/klassen-umbenennen.html",
+        "file": "tools/klassen-umbenennen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Klassen in Stammdaten",
+            "kind": "nav-stammdaten"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Weitere Teams & Gruppen",
+        "href": "tools/weitere-teams-gruppen.html",
+        "file": "tools/weitere-teams-gruppen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchuljahr",
+        "area": "Schuljahresstart",
+        "label": "Cleanup zum Schuljahr",
+        "href": "tools/cleanup-playbook.html",
+        "file": "tools/cleanup-playbook.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Schuljahresstart",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Datenhygiene",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      }
+    ],
+    "Intranet und SharePoint": [
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Listen-Website",
+        "href": "tenant.html#spo-lists",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Planer & Apps",
+        "href": "tenant.html#spo-planer",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Hub-Website",
+        "href": "tenant.html#spo-hub",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Sicherungsbibliothek",
+        "href": "tenant.html#spo-it",
+        "file": "tenant.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": false,
+        "tsAdminPage": true,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Playbook Intranet",
+        "href": "tools/playbook-intranet.html",
+        "file": "tools/playbook-intranet.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Intranet-Hub",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Hub-URL",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Schul-Intranet",
+        "href": "tools/sharepoint-intranet-hub.html",
+        "file": "tools/sharepoint-intranet-hub.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Stammdaten-Listen",
+        "href": "tools/sharepoint-liste-stammdaten.html",
+        "file": "tools/sharepoint-liste-stammdaten.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskIntranet",
+        "area": "Intranet und SharePoint",
+        "label": "Schultermine-Liste",
+        "href": "tools/sharepoint-liste-schultermine.html",
+        "file": "tools/sharepoint-liste-schultermine.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      }
+    ],
+    "Schul-Tools Setup": [
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Portal vorbereiten",
+        "href": "dashboard-werkzeug-zugriff.html",
+        "file": "dashboard-werkzeug-zugriff.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Stammdaten",
+            "kind": "nav-stammdaten"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Maturaanmeldung Setup",
+        "href": "tools/sharepoint-liste-srdp.html",
+        "file": "tools/sharepoint-liste-srdp.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Maturaanmeldung Mail Setup",
+        "href": "tools/srdp-mail-setup.html",
+        "file": "tools/srdp-mail-setup.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Erst-Setup",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Power Automate",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Schularbeiten Listen Setup",
+        "href": "tools/sharepoint-liste-schularbeiten.html",
+        "file": "tools/sharepoint-liste-schularbeiten.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Schulaktivitäten Setup",
+        "href": "tools/schulaktivitaeten-setup.html",
+        "file": "tools/schulaktivitaeten-setup.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Erst-Setup",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Power Automate",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Schulaktivitäten Listen Setup",
+        "href": "tools/sharepoint-liste-schulaktivitaeten.html",
+        "file": "tools/sharepoint-liste-schulaktivitaeten.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zum Planer",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Freistellungen Setup",
+        "href": "tools/freistellung-setup.html",
+        "file": "tools/freistellung-setup.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Ablauf &amp; Idee",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Erst-Setup",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Übersicht",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Power Automate",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 6,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Lehrer-Freistellungen Setup",
+        "href": "tools/lehrer-freistellung-setup.html",
+        "file": "tools/lehrer-freistellung-setup.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Erst-Setup",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Power Automate",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Förderkurse Setup",
+        "href": "tools/foerderkurse-setup.html",
+        "file": "tools/foerderkurse-setup.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Erst-Setup",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Power Automate",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Elternsprechtag Setup",
+        "href": "tools/elternsprechtag-bookings.html",
+        "file": "tools/elternsprechtag-bookings.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Stammdaten",
+            "kind": "nav-stammdaten"
+          },
+          {
+            "label": "Bookings",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Maturaanmeldung Playbook",
+        "href": "tools/playbook-srdp.html",
+        "file": "tools/playbook-srdp.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Zur Anwendung",
+            "kind": "nav-pair"
+          },
+          {
+            "label": "Listen",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": true,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Playbook Schulaktivitäten",
+        "href": "tools/playbook-schulaktivitaeten.html",
+        "file": "tools/playbook-schulaktivitaeten.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Planer",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Setup",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Playbook Freistellungen",
+        "href": "tools/playbook-freistellungen.html",
+        "file": "tools/playbook-freistellungen.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Setup",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Planer",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Playbook Schularbeiten",
+        "href": "tools/playbook-schularbeiten-planer.html",
+        "file": "tools/playbook-schularbeiten-planer.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Planer",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Intranet-Playbook",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Playbook Elternkommunikation",
+        "href": "tools/playbook-eltern.html",
+        "file": "tools/playbook-eltern.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Eltern-Verteiler",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Sprechtag-Playbook",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Elternbrief",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 4,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskSchulApps",
+        "area": "Schul-Tools Setup",
+        "label": "Playbook Elternsprechtag",
+        "href": "tools/playbook-elternsprechtag.html",
+        "file": "tools/playbook-elternsprechtag.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Bookings",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Elternkommunikation",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      }
+    ],
+    "Aufräumen": [
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Datenhygiene",
+        "href": "tools/datenhygiene.html",
+        "file": "tools/datenhygiene.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": false,
+        "tmActRail": true,
+        "tsAdminPage": false,
+        "pills": [],
+        "pillCount": 0,
+        "hasDashboardPill": false,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Cleanup-Playbook",
+        "href": "tools/cleanup-playbook.html",
+        "file": "tools/cleanup-playbook.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Schuljahresstart",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Datenhygiene",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Leere Gruppen prüfen",
+        "href": "tools/leere-gruppen-report.html?problem=no-owners",
+        "file": "tools/leere-gruppen-report.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Cleanup-Playbook",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Datenhygiene",
+            "kind": "tool-crosslink"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Teams archivieren (Bulk)",
+        "href": "tools/teams-archiv.html",
+        "file": "tools/teams-archiv.html",
+        "exists": true,
+        "expert": false,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Alle Gruppen",
+        "href": "tools/schulstruktur-sync.html",
+        "file": "tools/schulstruktur-sync.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          }
+        ],
+        "pillCount": 1,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Datenlandkarte",
+        "href": "tools/datenlandkarte.html",
+        "file": "tools/datenlandkarte.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Schuldaten-Karte (Graph)",
+            "kind": "tool-crosslink"
+          },
+          {
+            "label": "Stammdaten",
+            "kind": "nav-stammdaten"
+          }
+        ],
+        "pillCount": 3,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": true,
+        "hasChromeComment": false
+      },
+      {
+        "areaId": "dashTaskOrdnung",
+        "area": "Aufräumen",
+        "label": "Backup-Abgleich",
+        "href": "tools/stammdaten-backup-abgleich.html",
+        "file": "tools/stammdaten-backup-abgleich.html",
+        "exists": true,
+        "expert": true,
+        "hasToolbar": true,
+        "tmActRail": false,
+        "tsAdminPage": false,
+        "pills": [
+          {
+            "label": "Dashboard",
+            "kind": "nav-dashboard"
+          },
+          {
+            "label": "Stammdaten-Übergabe",
+            "kind": "nav-stammdaten"
+          }
+        ],
+        "pillCount": 2,
+        "hasDashboardPill": true,
+        "hasPairPill": false,
+        "hasCrosslink": false,
+        "hasChromeComment": false
+      }
+    ]
+  },
+  "rows": [
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Schulprofil",
+      "href": "tenant.html#stammdaten",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Schulleitung",
+      "href": "tenant.html#schulleitung",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Verwaltung",
+      "href": "tenant.html#verwaltung",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Fächer",
+      "href": "tenant.html#faecher",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "ARGE",
+      "href": "tenant.html#arge",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Klassen",
+      "href": "tenant.html#klassen",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Lehrer je Klasse",
+      "href": "tenant.html#klassenlehrer",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Unterrichtsteams",
+      "href": "tenant.html#unterrichtsteams",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Lehrer",
+      "href": "tenant.html#lehrer",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Schüler",
+      "href": "tenant.html#schueler",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Eltern",
+      "href": "tenant.html#eltern",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Schülervertretung",
+      "href": "tenant.html#schuelervertretung",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "SGA",
+      "href": "tenant.html#sga",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Datenlandkarte",
+      "href": "tenant.html#datenlandkarte",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Blaupause",
+      "href": "tools/playbook-daten-import-verknuepfen.html",
+      "file": "tools/playbook-daten-import-verknuepfen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Datenquelle wählen",
+      "href": "tools/stammdaten-quelle-waehlen.html",
+      "file": "tools/stammdaten-quelle-waehlen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Stammdaten aus WebUntis",
+      "href": "tools/webuntis-stammdaten-import.html?from=tenant",
+      "file": "tools/webuntis-stammdaten-import.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Bildungsportal",
+      "href": "tools/bildungsportal-stammdaten.html",
+      "file": "tools/bildungsportal-stammdaten.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Fächer und ARGEs (Werkzeug)",
+      "href": "tools/arge-fachgruppen.html",
+      "file": "tools/arge-fachgruppen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Klassengruppen (Werkzeug)",
+      "href": "tools/jahrgangsgruppen.html",
+      "file": "tools/jahrgangsgruppen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Klassenvorstände (Werkzeug)",
+      "href": "tools/klassenvorstaende.html",
+      "file": "tools/klassenvorstaende.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Verwaltung (Werkzeug)",
+      "href": "tools/verwaltung.html",
+      "file": "tools/verwaltung.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Sammelgruppen (Werkzeug)",
+      "href": "tools/schueler-lehrer-gruppen.html",
+      "file": "tools/schueler-lehrer-gruppen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Schüler-Lifecycle",
+      "href": "tools/schueler-lifecycle.html",
+      "file": "tools/schueler-lifecycle.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskImportVerknuepfen",
+      "area": "Stammdaten",
+      "label": "Unterrichtsteams-Katalog (Werkzeug)",
+      "href": "tools/unterrichtsteams-katalog.html",
+      "file": "tools/unterrichtsteams-katalog.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Kursteams anlegen",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Bestehende Teams importieren",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Sync-Monitor",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskPersonen",
+      "area": "Personen",
+      "label": "Personen verwalten",
+      "href": "tools/personen-verwaltung.html",
+      "file": "tools/personen-verwaltung.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskPersonen",
+      "area": "Personen",
+      "label": "Gäste",
+      "href": "tools/gaeste-verwalten.html",
+      "file": "tools/gaeste-verwalten.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskPersonen",
+      "area": "Personen",
+      "label": "Lizenzverwaltung",
+      "href": "tools/lizenzverwaltung.html",
+      "file": "tools/lizenzverwaltung.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Sammelgruppen",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Personen",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Alle Gruppen",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Playbook Schuljahresstart",
+      "href": "tools/playbook-schuljahresstart.html",
+      "file": "tools/playbook-schuljahresstart.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Assistent (unterstützend)",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Schuljahr-Assistent",
+      "href": "tools/organisations-assistent.html",
+      "file": "tools/organisations-assistent.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Klassen &amp; Anzeigenamen",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Klassengruppen",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Unterrichtsteams",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "WebUntis-Stammdaten importieren",
+      "href": "tools/webuntis-stammdaten-import.html",
+      "file": "tools/webuntis-stammdaten-import.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "KlassenChats",
+      "href": "tools/klassenchats.html",
+      "file": "tools/klassenchats.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Unterrichtsteams",
+      "href": "tools/kursteams.html",
+      "file": "tools/kursteams.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Einzelne Unterrichtsteams",
+      "href": "tools/kursteams.html?mode=single",
+      "file": "tools/kursteams.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Playbook Unterrichtsteams",
+      "href": "tools/playbook-kursteams.html",
+      "file": "tools/playbook-kursteams.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Kursteams",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Schuljahresstart",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "OneNote-Inhalte verteilen",
+      "href": "tools/onenote-verteilung.html",
+      "file": "tools/onenote-verteilung.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Kursteam-Vorlagen",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Unterrichtsteams",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Klassen zusammenlegen",
+      "href": "tools/klassen-merge.html",
+      "file": "tools/klassen-merge.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Klassengruppen",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Klassen umbenennen",
+      "href": "tools/klassen-umbenennen.html",
+      "file": "tools/klassen-umbenennen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Klassen in Stammdaten",
+          "kind": "nav-stammdaten"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Weitere Teams & Gruppen",
+      "href": "tools/weitere-teams-gruppen.html",
+      "file": "tools/weitere-teams-gruppen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchuljahr",
+      "area": "Schuljahresstart",
+      "label": "Cleanup zum Schuljahr",
+      "href": "tools/cleanup-playbook.html",
+      "file": "tools/cleanup-playbook.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Schuljahresstart",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Datenhygiene",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Listen-Website",
+      "href": "tenant.html#spo-lists",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Planer & Apps",
+      "href": "tenant.html#spo-planer",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Hub-Website",
+      "href": "tenant.html#spo-hub",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Sicherungsbibliothek",
+      "href": "tenant.html#spo-it",
+      "file": "tenant.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": false,
+      "tsAdminPage": true,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Playbook Intranet",
+      "href": "tools/playbook-intranet.html",
+      "file": "tools/playbook-intranet.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Intranet-Hub",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Hub-URL",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Schul-Intranet",
+      "href": "tools/sharepoint-intranet-hub.html",
+      "file": "tools/sharepoint-intranet-hub.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Stammdaten-Listen",
+      "href": "tools/sharepoint-liste-stammdaten.html",
+      "file": "tools/sharepoint-liste-stammdaten.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskIntranet",
+      "area": "Intranet und SharePoint",
+      "label": "Schultermine-Liste",
+      "href": "tools/sharepoint-liste-schultermine.html",
+      "file": "tools/sharepoint-liste-schultermine.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Portal vorbereiten",
+      "href": "dashboard-werkzeug-zugriff.html",
+      "file": "dashboard-werkzeug-zugriff.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Stammdaten",
+          "kind": "nav-stammdaten"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Maturaanmeldung Setup",
+      "href": "tools/sharepoint-liste-srdp.html",
+      "file": "tools/sharepoint-liste-srdp.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Maturaanmeldung Mail Setup",
+      "href": "tools/srdp-mail-setup.html",
+      "file": "tools/srdp-mail-setup.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Erst-Setup",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Power Automate",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Schularbeiten Listen Setup",
+      "href": "tools/sharepoint-liste-schularbeiten.html",
+      "file": "tools/sharepoint-liste-schularbeiten.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Schulaktivitäten Setup",
+      "href": "tools/schulaktivitaeten-setup.html",
+      "file": "tools/schulaktivitaeten-setup.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Erst-Setup",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Power Automate",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Schulaktivitäten Listen Setup",
+      "href": "tools/sharepoint-liste-schulaktivitaeten.html",
+      "file": "tools/sharepoint-liste-schulaktivitaeten.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zum Planer",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Freistellungen Setup",
+      "href": "tools/freistellung-setup.html",
+      "file": "tools/freistellung-setup.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Ablauf &amp; Idee",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Erst-Setup",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Übersicht",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Power Automate",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 6,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Lehrer-Freistellungen Setup",
+      "href": "tools/lehrer-freistellung-setup.html",
+      "file": "tools/lehrer-freistellung-setup.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Erst-Setup",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Power Automate",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Förderkurse Setup",
+      "href": "tools/foerderkurse-setup.html",
+      "file": "tools/foerderkurse-setup.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Erst-Setup",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Power Automate",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Elternsprechtag Setup",
+      "href": "tools/elternsprechtag-bookings.html",
+      "file": "tools/elternsprechtag-bookings.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Stammdaten",
+          "kind": "nav-stammdaten"
+        },
+        {
+          "label": "Bookings",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Maturaanmeldung Playbook",
+      "href": "tools/playbook-srdp.html",
+      "file": "tools/playbook-srdp.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Zur Anwendung",
+          "kind": "nav-pair"
+        },
+        {
+          "label": "Listen",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": true,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Playbook Schulaktivitäten",
+      "href": "tools/playbook-schulaktivitaeten.html",
+      "file": "tools/playbook-schulaktivitaeten.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Planer",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Setup",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Playbook Freistellungen",
+      "href": "tools/playbook-freistellungen.html",
+      "file": "tools/playbook-freistellungen.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Setup",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Planer",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Playbook Schularbeiten",
+      "href": "tools/playbook-schularbeiten-planer.html",
+      "file": "tools/playbook-schularbeiten-planer.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Planer",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Intranet-Playbook",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Playbook Elternkommunikation",
+      "href": "tools/playbook-eltern.html",
+      "file": "tools/playbook-eltern.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Eltern-Verteiler",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Sprechtag-Playbook",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Elternbrief",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 4,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskSchulApps",
+      "area": "Schul-Tools Setup",
+      "label": "Playbook Elternsprechtag",
+      "href": "tools/playbook-elternsprechtag.html",
+      "file": "tools/playbook-elternsprechtag.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Bookings",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Elternkommunikation",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Datenhygiene",
+      "href": "tools/datenhygiene.html",
+      "file": "tools/datenhygiene.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": false,
+      "tmActRail": true,
+      "tsAdminPage": false,
+      "pills": [],
+      "pillCount": 0,
+      "hasDashboardPill": false,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Cleanup-Playbook",
+      "href": "tools/cleanup-playbook.html",
+      "file": "tools/cleanup-playbook.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Schuljahresstart",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Datenhygiene",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Leere Gruppen prüfen",
+      "href": "tools/leere-gruppen-report.html?problem=no-owners",
+      "file": "tools/leere-gruppen-report.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Cleanup-Playbook",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Datenhygiene",
+          "kind": "tool-crosslink"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Teams archivieren (Bulk)",
+      "href": "tools/teams-archiv.html",
+      "file": "tools/teams-archiv.html",
+      "exists": true,
+      "expert": false,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Alle Gruppen",
+      "href": "tools/schulstruktur-sync.html",
+      "file": "tools/schulstruktur-sync.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        }
+      ],
+      "pillCount": 1,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Datenlandkarte",
+      "href": "tools/datenlandkarte.html",
+      "file": "tools/datenlandkarte.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Schuldaten-Karte (Graph)",
+          "kind": "tool-crosslink"
+        },
+        {
+          "label": "Stammdaten",
+          "kind": "nav-stammdaten"
+        }
+      ],
+      "pillCount": 3,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": true,
+      "hasChromeComment": false
+    },
+    {
+      "areaId": "dashTaskOrdnung",
+      "area": "Aufräumen",
+      "label": "Backup-Abgleich",
+      "href": "tools/stammdaten-backup-abgleich.html",
+      "file": "tools/stammdaten-backup-abgleich.html",
+      "exists": true,
+      "expert": true,
+      "hasToolbar": true,
+      "tmActRail": false,
+      "tsAdminPage": false,
+      "pills": [
+        {
+          "label": "Dashboard",
+          "kind": "nav-dashboard"
+        },
+        {
+          "label": "Stammdaten-Übergabe",
+          "kind": "nav-stammdaten"
+        }
+      ],
+      "pillCount": 2,
+      "hasDashboardPill": true,
+      "hasPairPill": false,
+      "hasCrosslink": false,
+      "hasChromeComment": false
+    }
+  ]
+}

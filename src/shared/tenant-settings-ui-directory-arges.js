@@ -3,6 +3,16 @@
  * @param {Record<string, any>} ctx
  */
 export function installTenantDirectoryArges(ctx) {
+    function searchArgeLinkableGroups(token, q) {
+        if (typeof ctx.graphApi().searchLinkableGroups === 'function') {
+            return ctx.graphApi().searchLinkableGroups(token, q);
+        }
+        if (typeof ctx.graphApi().searchUnifiedGroups === 'function') {
+            return ctx.graphApi().searchUnifiedGroups(token, q);
+        }
+        return Promise.resolve([]);
+    }
+
     ctx.argeGroupMailPrefixForDerive = function argeGroupMailPrefixForDerive() {
         const api = window.ms365AppDataV2;
         const su = api && typeof api.getSetup === 'function' ? api.getSetup() : null;
@@ -69,15 +79,22 @@ export function installTenantDirectoryArges(ctx) {
         for (let i = 0; i < queries.length; i++) {
             const q = queries[i];
             let hits = [];
-            if (typeof ctx.graphApi().searchUnifiedGroups === 'function') {
-                hits = await ctx.graphApi().searchUnifiedGroups(token, q);
-            } else {
+            try {
+                hits = await searchArgeLinkableGroups(token, q);
+            } catch {
+                hits = [];
+            }
+            if (!hits.length) {
                 const data = await ctx.graphApi().graphJson(
                     'GET',
                     '/groups?$filter=' +
-                        encodeURIComponent("groupTypes/any(c:c eq 'Unified') and startswith(displayName,'" + String(q).replace(/'/g, "''") + "')") +
+                        encodeURIComponent(
+                            "startswith(displayName,'" + String(q).replace(/'/g, "''") + "')"
+                        ) +
                         '&$select=' +
-                        encodeURIComponent('id,displayName,mail,mailNickname,groupTypes') +
+                        encodeURIComponent(
+                            'id,displayName,mail,mailNickname,groupTypes,securityEnabled,mailEnabled'
+                        ) +
                         '&$top=25',
                     token,
                     undefined
@@ -155,6 +172,12 @@ export function installTenantDirectoryArges(ctx) {
                 ctx.patchDirectoryMatchKeys([em], ctx.directoryMatchUserPayload(existing));
                 ctx.refreshAdminAudienceBoardUi();
                 ctx.setSummary('Unter dieser E-Mail existiert bereits ein Entra-Benutzer.', 'ok');
+                if (typeof ctx.openStammdatenPersonDrawer === 'function') {
+                    void ctx.openStammdatenPersonDrawer(
+                        { email: em, name: existing.displayName || nameHint },
+                        { role: 'Person', sourceLabel: 'Stammdaten › neu verknüpft' }
+                    );
+                }
                 return;
             }
         } catch {
@@ -191,6 +214,16 @@ export function installTenantDirectoryArges(ctx) {
                 { title: 'Kennwort notieren', okText: 'Verstanden' }
             );
             ctx.setSummary('Entra-Benutzer angelegt: ' + created.displayName, 'ok');
+            if (typeof ctx.openStammdatenPersonDrawer === 'function') {
+                void ctx.openStammdatenPersonDrawer(
+                    { email: em, name: created.displayName || displayName },
+                    {
+                        role: 'Person',
+                        sourceLabel: 'Stammdaten › neu angelegt',
+                        initialTab: 'lizenzen'
+                    }
+                );
+            }
         } catch (e) {
             ctx.setSummary('Benutzer anlegen: ' + (e && e.message ? e.message : String(e)), 'warn');
         }

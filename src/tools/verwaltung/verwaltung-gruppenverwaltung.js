@@ -45,6 +45,9 @@
 
     /** @type {string} schulleitung | verwaltung | audience:va-* | role */
     let activeView = 'verwaltung';
+    /** Fokus der Seite aus ?kind= – eine Sammelgruppe wie bei Klassenvorständen */
+    /** @type {''|'schulleitung'|'verwaltung'} */
+    let focusKind = '';
     /** @type {string} */
     let activeRoleCode = '';
     /** @type {'list'|'org'} */
@@ -1515,7 +1518,62 @@
         });
     }
 
+    /**
+     * Chrome und Seitenleiste auf eine Sammelgruppe (Schulleitung oder Verwaltung) festlegen.
+     * @param {string} kind
+     */
+    function applyFocusKindChrome(kind) {
+        focusKind = kind === 'schulleitung' || kind === 'verwaltung' ? kind : '';
+        const isSl = focusKind === 'schulleitung';
+        const isVw = focusKind === 'verwaltung';
+        const focused = isSl || isVw;
+
+        const slLi = document.getElementById('vwKindSchulleitungLi');
+        const vwLi = document.getElementById('vwKindVerwaltungLi');
+        if (slLi) slLi.hidden = focused ? !isSl : false;
+        if (vwLi) vwLi.hidden = focused ? !isVw : false;
+
+        const roles = document.getElementById('vwRolesBlock');
+        if (roles) roles.hidden = focused;
+        const filterWrap = document.getElementById('vwListFilterWrap');
+        if (filterWrap) filterWrap.hidden = focused;
+        const customList = document.getElementById('vwCustomAudienceList');
+        if (customList) customList.hidden = focused;
+        const audienceHead = document.getElementById('vwAudienceHead');
+        if (audienceHead) audienceHead.hidden = focused;
+
+        const viewToggle = document.getElementById('vwViewToggle');
+        if (viewToggle) viewToggle.hidden = !isVw;
+
+        const toolName = document.getElementById('vwToolName');
+        const toolLead = document.getElementById('vwToolLead');
+        if (isSl) {
+            document.title = 'MS365-Schul-Tools – Schulleitung';
+            if (toolName) toolName.innerHTML = '<i class="bi bi-person-badge"></i>Schulleitung';
+            if (toolLead) {
+                toolLead.textContent =
+                    'Eine Sammelgruppe für die Schulleitung · Stammdaten-Mitglieder links · Live-Details aus Microsoft 365 rechts.';
+            }
+        } else if (isVw) {
+            document.title = 'MS365-Schul-Tools – Verwaltung (Personal)';
+            if (toolName) toolName.innerHTML = '<i class="bi bi-building-gear"></i>Verwaltung (Personal)';
+            if (toolLead) {
+                toolLead.textContent =
+                    'Eine Sammelgruppe für Verwaltungspersonal · Stammdaten-Mitglieder links · Live-Details aus Microsoft 365 rechts.';
+            }
+        }
+
+        if (isSl && layoutMode === 'org') setLayoutMode('list');
+    }
+
     function setActiveView(view, roleCode) {
+        if (view === 'role' && focusKind) {
+            view = focusKind;
+            roleCode = '';
+        }
+        if (String(view).indexOf('audience:') === 0 && focusKind) {
+            view = focusKind;
+        }
         if (view === 'role') {
             activeView = 'role';
             activeRoleCode = String(roleCode || '');
@@ -2441,17 +2499,24 @@
         });
     }
 
+    function reloadStammListen() {
+        readLists();
+        updateLeftListUi();
+        renderOwnerPreview();
+        renderMemberPreview();
+        if (activeView === 'role') {
+            fillRoleForm();
+            renderRolePeopleTable();
+        }
+        toast('Listen neu eingelesen.');
+    }
+
     function wire() {
-        onClick('slgBtnReloadLists', function () {
-            readLists();
-            updateLeftListUi();
-            renderOwnerPreview();
-            renderMemberPreview();
-            if (activeView === 'role') {
-                fillRoleForm();
-                renderRolePeopleTable();
-            }
-            toast('Listen neu eingelesen.');
+        onClick('slgBtnReloadLists', reloadStammListen);
+        document.querySelectorAll('[data-vw-reload]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                reloadStammListen();
+            });
         });
         onClick('vwBtnAddRole', function () {
             addRole();
@@ -2597,9 +2662,20 @@
         let initialView = 'verwaltung';
         if (kindParam && String(kindParam).indexOf('audience:') === 0) initialView = String(kindParam);
         else if (kindParam === 'schulleitung' || kindParam === 'verwaltung') initialView = kindParam;
+        if (initialView === 'schulleitung' || initialView === 'verwaltung') {
+            applyFocusKindChrome(initialView);
+        } else {
+            applyFocusKindChrome('');
+        }
         setActiveView(initialView);
         const viewParam = String(params.get('view') || '').toLowerCase();
-        setLayoutMode(viewParam === 'organigramm' || viewParam === 'org' ? 'org' : 'list');
+        setLayoutMode(
+            focusKind === 'schulleitung'
+                ? 'list'
+                : viewParam === 'organigramm' || viewParam === 'org'
+                  ? 'org'
+                  : 'list'
+        );
         if (!getActiveMatchedId()) {
             live().setMatchedMode(false);
             applyCreateDefaults();
@@ -2638,10 +2714,20 @@
     window.ms365VerwaltungNavigateKind = function (kind) {
         const next = String(kind || '');
         if (next === 'schulleitung' || next === 'verwaltung') {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('kind', next);
+                window.history.replaceState({}, '', url);
+            } catch {
+                /* ignore */
+            }
+            applyFocusKindChrome(next);
             setActiveView(next);
+            void refreshGraphMemberCounts();
             return;
         }
         if (next.indexOf('audience:') === 0) {
+            if (focusKind) return;
             setActiveView(next);
         }
     };

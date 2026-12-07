@@ -10,6 +10,9 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             var s = window.ms365TenantSettingsLoad();
             var st = (s && Array.isArray(s.students) ? s.students : []).length;
+            var le = (s && Array.isArray(s.teachers) ? s.teachers : []).filter(function (x) {
+                return x && String(x.code || '').trim();
+            }).length;
             var fa = (s && Array.isArray(s.subjects) ? s.subjects : []).filter(function (x) {
                 return x && String(x.code || '').trim();
             }).length;
@@ -21,7 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }).length;
             el.innerHTML =
                 '<i class="bi bi-bar-chart"></i>' +
-                st + ' Schülerinnen · ' + fa + ' Fächer/FG · ' + ar + ' ARGEs · ' + kl + ' Klassen';
+                st + ' Schülerinnen · ' + le + ' Lehrkräfte · ' + fa + ' Fächer/FG · ' + ar + ' ARGEs · ' + kl + ' Klassen';
         } catch (e) {
             el.innerHTML = '<i class="bi bi-bar-chart"></i>Stammdaten prüfen';
         }

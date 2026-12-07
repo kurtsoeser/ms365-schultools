@@ -1,7 +1,8 @@
 /**
- * Stammdaten-Tab: linke Unternavigation (Schulprofil, E-Mail, SharePoint-Ziele).
+ * Stammdaten-Tab: linke Unternavigation.
+ * Cluster „school“ = Schulprofil/Rollen/E-Mail; „intranet“ = Intranet und SharePoint.
  */
-const PANE_IDS = ['profile', 'email', 'spo-lists', 'spo-planer', 'spo-it', 'spo-hub'];
+const PANE_IDS = ['profile', 'roles', 'email', 'spo-lists', 'spo-planer', 'spo-it', 'spo-hub'];
 const STORAGE_KEY = 'ms365-stammdaten-setup-pane-v1';
 
 const STATUS_LABEL = {
@@ -67,6 +68,15 @@ function hasUrl(id) {
     return /^https?:\/\//i.test(fieldValue(id));
 }
 
+function isSpoSetupPane(paneId) {
+    return String(paneId || '').startsWith('spo-');
+}
+
+function applySetupCluster(setup, paneId) {
+    if (!setup) return;
+    setup.setAttribute('data-setup-cluster', isSpoSetupPane(paneId) ? 'intranet' : 'school');
+}
+
 /**
  * Einrichtungsstatus je Sub-Tab (für Nav-Badges).
  * @returns {Record<string, 'ok'|'warn'|'empty'>}
@@ -78,8 +88,20 @@ export function computeStammdatenSetupPaneStatus() {
     if (name && domain) profile = 'ok';
     else if (name || domain) profile = 'warn';
 
-    const email = fieldValue('tenantSchoolEmailPattern') || 'vorname.nachname';
-    const emailStatus = email ? 'ok' : 'empty';
+    const direktion = fieldValue('tenantSchoolDirektionEmail') || fieldValue('tenantSchoolDirektion');
+    const schuladmin = fieldValue('tenantSchoolSchuladminEmail') || fieldValue('tenantSchoolSchuladmin');
+    const itAdmin = fieldValue('tenantSchoolItAdminEmail') || fieldValue('tenantSchoolItAdmin');
+    const filledRoles = [direktion, schuladmin, itAdmin].filter(Boolean).length;
+    let roles = 'empty';
+    if (filledRoles >= 2) roles = 'ok';
+    else if (filledRoles === 1) roles = 'warn';
+
+    const emailTeachers =
+        fieldValue('tenantTeachersEmailPattern') ||
+        fieldValue('tenantSchoolEmailPattern') ||
+        'vorname.nachname';
+    const emailStudents = fieldValue('tenantStudentsEmailPattern') || emailTeachers;
+    const emailStatus = emailTeachers && emailStudents ? 'ok' : emailTeachers || emailStudents ? 'warn' : 'empty';
 
     const lists = hasUrl('tenantIntranetSiteUrl') ? 'ok' : 'empty';
     const planer = hasUrl('tenantPlanerDefaultSiteUrl')
@@ -96,6 +118,7 @@ export function computeStammdatenSetupPaneStatus() {
 
     return {
         profile,
+        roles,
         email: emailStatus,
         'spo-lists': lists,
         'spo-planer': planer,
@@ -163,6 +186,7 @@ export function activateStammdatenSetupPane(paneId, opts) {
 
     setup.setAttribute('data-active-pane', next);
     setup.setAttribute('data-setup-ready', '1');
+    applySetupCluster(setup, next);
     if (!opts || opts.persist !== false) storePane(next);
     refreshStammdatenSetupNavStatus();
 
@@ -171,9 +195,16 @@ export function activateStammdatenSetupPane(paneId, opts) {
         if (hash) {
             try {
                 const cur = String(location.hash || '').replace(/^#/, '');
-                if (cur !== hash) history.replaceState(null, '', '#' + hash);
+                if (cur !== hash) {
+                    // location.hash feuert hashchange – zuverlässiger als replaceState allein
+                    location.hash = hash;
+                }
             } catch {
-                /* ignore */
+                try {
+                    history.replaceState(null, '', '#' + hash);
+                } catch {
+                    /* ignore */
+                }
             }
         }
     }
@@ -215,6 +246,14 @@ export function paneIdFromLocationHash(hash) {
     if (PANE_IDS.includes(raw)) return raw;
     if (raw === 'planer-apps' || raw === 'planer' || raw === 'tool-site') return 'spo-planer';
     if (raw === 'schulprofil' || raw === 'profil') return 'profile';
+    if (
+        raw === 'rollen' ||
+        raw === 'kontakte' ||
+        raw === 'rollen-kontakte' ||
+        raw === 'rollen-und-kontakte'
+    ) {
+        return 'roles';
+    }
     // #stammdaten = Register-Tab, nicht zwingend Pane „profile“ zurücksetzen
     return '';
 }
@@ -223,30 +262,97 @@ export function mountTenantStammdatenSetupNav() {
     const setup = root();
     if (!setup) return;
 
+    function goToPane(paneId, opts) {
+        const id = String(paneId || '').trim();
+        if (!id) return;
+        activateStammdatenSetupPane(id, opts || { persist: true, updateHash: true });
+    }
+
+    function onSetupNavClick(ev) {
+        const t = ev.target;
+        if (!t || !t.closest) return;
+        const switchBtn = t.closest('[data-setup-cluster-switch]');
+        if (switchBtn && setup.contains(switchBtn)) {
+            ev.preventDefault();
+            const target = String(switchBtn.getAttribute('data-setup-cluster-switch') || '');
+            goToPane(target === 'intranet' ? 'spo-lists' : 'profile', {
+                persist: true,
+                updateHash: true
+            });
+            return;
+        }
+        const btn = t.closest('[data-stammdaten-pane]');
+        if (!btn || !setup.contains(btn)) return;
+        if (btn.hidden || btn.getAttribute('aria-hidden') === 'true' || btn.disabled) return;
+        ev.preventDefault();
+        goToPane(btn.getAttribute('data-stammdaten-pane'), { persist: true, updateHash: true });
+    }
+
+    // Einmal global (Capture): überlebt Re-Renders und überdeckt Pane-Klicks nicht
+    if (document.documentElement.dataset.ms365SetupNavDocBound !== '1') {
+        document.documentElement.dataset.ms365SetupNavDocBound = '1';
+        document.addEventListener(
+            'click',
+            function (ev) {
+                const t = ev.target;
+                if (!t || !t.closest) return;
+                const setupEl = $('tenantStammdatenSetup');
+                if (!setupEl) return;
+                const hit = t.closest(
+                    '#tenantStammdatenSetup [data-stammdaten-pane], #tenantStammdatenSetup [data-setup-cluster-switch]'
+                );
+                if (!hit || !setupEl.contains(hit)) return;
+                if (hit.hidden || hit.getAttribute('aria-hidden') === 'true' || hit.disabled) return;
+                ev.preventDefault();
+                if (hit.hasAttribute('data-setup-cluster-switch')) {
+                    const target = String(hit.getAttribute('data-setup-cluster-switch') || '');
+                    activateStammdatenSetupPane(target === 'intranet' ? 'spo-lists' : 'profile', {
+                        persist: true,
+                        updateHash: true
+                    });
+                    return;
+                }
+                const id = String(hit.getAttribute('data-stammdaten-pane') || '');
+                if (id) activateStammdatenSetupPane(id, { persist: true, updateHash: true });
+            },
+            true
+        );
+    }
+
     if (setup.dataset.setupNavBound === '1') {
         refreshStammdatenSetupNavAvailability();
         const fromHash = paneIdFromLocationHash();
         if (fromHash) activateStammdatenSetupPane(fromHash, { persist: false, scroll: true });
+        else applySetupCluster(setup, setup.getAttribute('data-active-pane') || 'profile');
         return;
     }
     setup.dataset.setupNavBound = '1';
 
-    // Delegation: überlebt DOM-Änderungen an den Buttons, fängt Klicks auf Badge/Icon
-    setup.addEventListener('click', function (ev) {
-        const t = ev.target;
-        if (!t || !t.closest) return;
-        const btn = t.closest('[data-stammdaten-pane]');
-        if (!btn || !setup.contains(btn)) return;
-        if (btn.hidden || btn.getAttribute('aria-hidden') === 'true') return;
-        ev.preventDefault();
-        ev.stopPropagation();
+    setup.addEventListener('click', onSetupNavClick, true);
+
+    // href an Nav-Links setzen (Fallback ohne JS-Handler)
+    navButtons(setup).forEach(function (btn) {
         const id = String(btn.getAttribute('data-stammdaten-pane') || '');
-        activateStammdatenSetupPane(id, { persist: true, updateHash: true });
+        const hash = hashForPane(id);
+        if (hash && btn.tagName === 'A') btn.setAttribute('href', '#' + hash);
+        if (btn.getAttribute('aria-current') === 'false') btn.removeAttribute('aria-current');
+    });
+    setup.querySelectorAll('[data-setup-cluster-switch]').forEach(function (btn) {
+        if (btn.tagName === 'A') {
+            const target = String(btn.getAttribute('data-setup-cluster-switch') || '');
+            btn.setAttribute('href', '#' + (target === 'intranet' ? 'spo-lists' : 'stammdaten'));
+        }
     });
 
     const statusInputs = [
         'schoolName',
         'schoolEmailDomain',
+        'tenantSchoolDirektion',
+        'tenantSchoolDirektionEmail',
+        'tenantSchoolSchuladmin',
+        'tenantSchoolSchuladminEmail',
+        'tenantSchoolItAdmin',
+        'tenantSchoolItAdminEmail',
         'tenantSchoolEmailPattern',
         'tenantIntranetSiteUrl',
         'tenantPlanerDefaultSiteUrl',
@@ -269,6 +375,8 @@ export function mountTenantStammdatenSetupNav() {
         const fromHash = paneIdFromLocationHash();
         if (fromHash) activateStammdatenSetupPane(fromHash, { persist: false, scroll: true });
     });
+
+    window.ms365ActivateStammdatenSetupPane = activateStammdatenSetupPane;
 
     const fromHash = paneIdFromLocationHash();
     const initial = fromHash || readStoredPane() || 'profile';

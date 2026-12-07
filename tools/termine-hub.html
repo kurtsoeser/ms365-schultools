@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="../src/tools/ausgaben/ausgaben.css">
     <link rel="stylesheet" href="../src/shared/ms365-calendar-shell.css?v=20261122-empty">
     <link rel="stylesheet" href="../src/tools/termine-hub/termine-hub.css?v=20261122-empty">
+    <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css?v=6">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 /* ===== Welle 3 UI chrome (Schulwerkzeuge) ===== */
@@ -73,6 +74,10 @@ button.btn-success {
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
         else boot();
+    </script>
+    <script type="module">
+        import { mountGuidedTours } from '../src/shared/guided-tour-runner.js';
+        mountGuidedTours({ page: 'termine-hub' });
     </script>
 </body>
 </html>

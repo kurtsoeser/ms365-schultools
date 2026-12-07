@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="../src/shared/fluent-blocks.css?v=9">
     <link rel="stylesheet" href="../src/shared/provisioning-wizard.css?v=1">
     <link rel="stylesheet" href="../src/shared/tool-modern.css">
-    <link rel="stylesheet" href="../src/tools/gaeste-verwalten/gaeste-verwalten.css?v=1">
+    <link rel="stylesheet" href="../src/tools/gaeste-verwalten/gaeste-verwalten.css?v=2">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <script src="../ms365-config.js"></script>
     <style>
@@ -627,24 +627,10 @@
             <p>Externe Konten im Mandanten finden, prüfen und steuern – inkl. Einladungsrechten.</p>
             <p class="header-help-row"><a href="../hilfe.html#tool-gaeste-verwalten" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
             <div id="ms365AuthWidget" class="header-auth-slot"></div>
-            <div class="toolbar">
-                <a class="fb-btn fb-btn--ghost" href="../index.html"><i class="bi bi-arrow-left"></i>Dashboard</a>
-            </div>
+            <div class="toolbar tm-act-rail" aria-label="Werkzeug-Aktionen" hidden></div>
         </div>
 
         <div class="content">
-            <section class="gv-page-hero" aria-label="Stand">
-                <h1 class="fb-greet">Gäste verwalten</h1>
-                <p class="fb-sub">Tenant-Gäste, Teams mit Gästen, B2B-Einladungen und Einladungsrechte – ein Werkzeug.</p>
-            </section>
-
-            <nav class="pw-related" aria-label="Verwandte Tools">
-                <span class="pw-related__label">Verwandte Tools</span>
-                <a href="personen-verwaltung.html">Personen ↗</a>
-                <a href="datenhygiene.html">Datenhygiene ↗</a>
-            </nav>
-
-            <div data-ms365-empty-state data-ms365-empty-message="Noch keine Stammdaten in diesem Browser. Gast-Listen aus Microsoft 365 laden Sie nach der Anmeldung – Einrichtung oder Demo hilft beim lokalen Kontext."></div>
 
             <div class="gv-tabs" role="region" aria-label="Bereiche">
                 <div class="gv-tablist pw-steps" role="tablist" aria-label="Unterbereiche von Gäste verwalten">
@@ -657,19 +643,26 @@
 
             <!-- 1) Teams mit Gast-Mitgliedern -->
             <div class="gv-panel" role="tabpanel" id="gv-panel-teams" aria-labelledby="gv-tab-teams" hidden>
-                <section class="panel" aria-label="Teams mit Gästen">
-                    <div class="panel-head">
-                        <h2><i class="bi bi-microsoft-teams" style="margin-right:10px;"></i>Teams mit Gast-Mitgliedern</h2>
-                    </div>
+                <section class="panel gv-main-panel" aria-label="Teams mit Gästen">
                     <div class="panel-body">
-                        <div class="gz-toolbar">
-                            <button type="button" class="fb-btn" id="gzBtnRun"><i class="bi bi-cloud-download"></i>Daten laden (Teams &amp; B2B-Audit)</button>
-                            <button type="button" class="fb-btn fb-btn--ghost" id="gzBtnCsvTeams" disabled><i class="bi bi-download"></i>CSV Teams</button>
-                            <button type="button" class="fb-btn fb-btn--ghost" id="gzBtnCsvInv" disabled><i class="bi bi-download"></i>CSV Einladungen</button>
+                        <div class="gv-act-rail" role="toolbar" aria-label="Aktionen Teams">
+                            <div class="gv-act-rail__acts">
+                                <button type="button" class="btn fb-btn ts-act-primary" id="gzBtnRun" title="Teams und B2B-Audit laden"><i class="bi bi-cloud-download" aria-hidden="true"></i>Einlesen</button>
+                                <span class="gv-act-sep" aria-hidden="true"></span>
+                                <details class="gv-act-more">
+                                    <summary class="btn fb-btn fb-btn--ghost">Exportieren<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                                    <div class="gv-act-more__panel" role="menu">
+                                        <button type="button" class="gv-act-more__link" id="gzBtnCsvTeams" role="menuitem" disabled><i class="bi bi-download" aria-hidden="true"></i>CSV Teams</button>
+                                        <button type="button" class="gv-act-more__link" id="gzBtnCsvInv" role="menuitem" disabled><i class="bi bi-download" aria-hidden="true"></i>CSV Einladungen</button>
+                                    </div>
+                                </details>
+                            </div>
                         </div>
-                        <div id="gzProgress" class="hint" style="display:none; margin-bottom:12px;"></div>
-                        <div class="gz-table-wrap">
-                            <table class="gz-table" aria-label="Teams mit Gästen">
+                        <div class="gv-meta-row">
+                            <p class="gv-meta" id="gzProgress" style="display:none;"></p>
+                        </div>
+                        <div class="gv-table-wrap">
+                            <table class="teachers-table ms365-data-table gz-table" aria-label="Teams mit Gästen">
                                 <thead>
                                     <tr>
                                         <th>Team</th>
@@ -696,14 +689,13 @@
 
             <!-- 2) B2B-/Gast-Einladungen (Verzeichnis-Audit) -->
             <div class="gv-panel" role="tabpanel" id="gv-panel-audit" aria-labelledby="gv-tab-audit" hidden>
-                <section class="panel" aria-label="B2B Einladungen Audit">
-                    <div class="panel-head">
-                        <h2><i class="bi bi-envelope-open" style="margin-right:10px;"></i>B2B-/Gast-Einladungen (Verzeichnis-Audit)</h2>
-                    </div>
+                <section class="panel gv-main-panel" aria-label="B2B Einladungen Audit">
                     <div class="panel-body">
-                        <p id="gzInvNote" class="muted" style="margin:0 0 10px; line-height:1.45;"></p>
-                        <div class="gz-table-wrap">
-                            <table class="gz-table" aria-label="B2B Einladungen Verzeichnis Audit">
+                        <div class="gv-meta-row">
+                            <p class="gv-meta" id="gzInvNote"></p>
+                        </div>
+                        <div class="gv-table-wrap">
+                            <table class="teachers-table ms365-data-table gz-table" aria-label="B2B Einladungen Verzeichnis Audit">
                                 <thead>
                                     <tr>
                                         <th>E-Mail / UPN</th>
@@ -728,16 +720,54 @@
 
             <!-- 3) Alle Gäste im Tenant (schreibend) -->
             <div class="gv-panel is-active" role="tabpanel" id="gv-panel-tenant" aria-labelledby="gv-tab-tenant">
-                <section class="panel panel-write" aria-label="Alle Gäste im Tenant verwalten">
-                    <div class="panel-head">
-                        <h2><i class="bi bi-pencil-square" style="margin-right:10px;"></i>Alle Gäste im Tenant – verwalten (Schreibender Bereich)</h2>
-                    </div>
+                <section class="panel gv-main-panel" aria-label="Alle Gäste im Tenant verwalten">
                     <div class="panel-body">
-                        <div class="gz-toolbar">
-                            <button type="button" class="fb-btn" id="gzMgrBtnLoad"><i class="bi bi-cloud-download"></i>Gäste laden</button>
-                            <button type="button" class="fb-btn fb-btn--ghost" id="gzMgrBtnCsv" disabled><i class="bi bi-download"></i>CSV Export</button>
-                            <button type="button" class="fb-btn fb-btn--ghost" id="gzMgrBtnSelectFiltered3" style="display:none;" title="Alle aktuell gefilterten Gäste in die Auswahl übernehmen"><i class="bi bi-check2-all"></i>Alle gefilterten auswählen</button>
-                            <span id="gzMgrCount" class="muted" style="margin-left:auto;"></span>
+                        <div class="gv-act-rail" role="toolbar" aria-label="Aktionen Gäste">
+                            <div class="gv-act-rail__acts">
+                                <button type="button" class="btn fb-btn ts-act-primary" id="gzMgrBtnLoad" title="Gäste aus Microsoft 365 einlesen"><i class="bi bi-cloud-download" aria-hidden="true"></i>Einlesen</button>
+                                <span class="gv-act-sep" aria-hidden="true"></span>
+                                <details class="gv-act-more">
+                                    <summary class="btn fb-btn fb-btn--ghost">Exportieren<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                                    <div class="gv-act-more__panel" role="menu">
+                                        <button type="button" class="gv-act-more__link" id="gzMgrBtnCsv" role="menuitem" disabled><i class="bi bi-download" aria-hidden="true"></i>CSV exportieren</button>
+                                    </div>
+                                </details>
+                                <button type="button" class="btn fb-btn fb-btn--ghost" id="gzMgrBtnSelectFiltered3" style="display:none;" title="Alle aktuell gefilterten Gäste in die Auswahl übernehmen"><i class="bi bi-check2-all" aria-hidden="true"></i>Gefilterte auswählen</button>
+                            </div>
+                        </div>
+                        <div class="gv-filter-bar" aria-label="Filter">
+                            <div class="field gv-search">
+                                <label class="visually-hidden" for="gzMgrSearch">Gäste filtern</label>
+                                <input type="search" id="gzMgrSearch" placeholder="Name, UPN, Mail, Firma …" autocomplete="off">
+                            </div>
+                            <div class="gv-filter-inline">
+                                <select id="gzMgrFilterStatus" aria-label="Status filtern" title="Status">
+                                    <option value="all">Status</option>
+                                    <option value="accepted">Akzeptiert</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="disabled">Deaktiviert</option>
+                                </select>
+                                <select id="gzMgrFilterStale" aria-label="Aktivität filtern" title="Aktivität">
+                                    <option value="all">Aktivität</option>
+                                    <option value="stale90">Inaktiv &gt; 90 Tage</option>
+                                    <option value="stale180">Inaktiv &gt; 180 Tage</option>
+                                    <option value="stale365">Inaktiv &gt; 365 Tage</option>
+                                    <option value="custom">Inaktiv &gt; X Tage …</option>
+                                    <option value="never">Nie angemeldet</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="gz-filterbar-row2" id="gzMgrCustomDaysRow" style="display:none;">
+                            <label for="gzMgrCustomDays"><i class="bi bi-calendar-x"></i> Inaktiv seit mehr als</label>
+                            <input type="number" id="gzMgrCustomDays" min="1" max="9999" value="180" aria-label="Anzahl Tage">
+                            <label>Tagen</label>
+                            <button type="button" class="btn fb-btn fb-btn--ghost" id="gzMgrBtnSelectFiltered" style="margin-left:auto;" title="Alle aktuell gefilterten Gäste in die Auswahl übernehmen">
+                                <i class="bi bi-check2-all"></i>Gefilterte auswählen
+                            </button>
+                        </div>
+                        <div class="gv-meta-row">
+                            <p class="gv-meta" id="gzMgrCount"></p>
+                            <p class="gv-meta" id="gzMgrProgress" style="display:none;"></p>
                         </div>
                         <div class="gz-bulkbar" id="gzMgrBulkBar" hidden>
                             <div class="gz-bulkbar-info">
@@ -747,38 +777,12 @@
                                 <span class="muted" id="gzMgrBulkHint"></span>
                             </div>
                             <div class="gz-bulkbar-actions">
-                                <button type="button" class="fb-btn fb-btn--ghost" id="gzMgrBulkClear" title="Auswahl aufheben"><i class="bi bi-x-circle"></i>Auswahl aufheben</button>
-                                <button type="button" class="btn btn-danger" id="gzMgrBulkDelete"><i class="bi bi-trash"></i>Markierte Gäste löschen</button>
+                                <button type="button" class="btn fb-btn fb-btn--ghost" id="gzMgrBulkClear" title="Auswahl aufheben"><i class="bi bi-x-circle"></i>Auswahl aufheben</button>
+                                <button type="button" class="btn btn-danger" id="gzMgrBulkDelete"><i class="bi bi-trash"></i>Markierte löschen</button>
                             </div>
                         </div>
-                        <div class="gz-filterbar">
-                            <input type="search" id="gzMgrSearch" placeholder="Suche (Name, UPN, Mail, Firma) …" autocomplete="off">
-                            <select id="gzMgrFilterStatus" aria-label="Status filtern">
-                                <option value="all">Status: alle</option>
-                                <option value="accepted">Nur akzeptierte</option>
-                                <option value="pending">Nur Pending (ausstehend)</option>
-                                <option value="disabled">Nur deaktivierte Konten</option>
-                            </select>
-                            <select id="gzMgrFilterStale" aria-label="Aktivität filtern">
-                                <option value="all">Aktivität: alle</option>
-                                <option value="stale90">Inaktiv seit &gt; 90 Tagen</option>
-                                <option value="stale180">Inaktiv seit &gt; 180 Tagen</option>
-                                <option value="stale365">Inaktiv seit &gt; 365 Tagen</option>
-                                <option value="custom">Inaktiv seit &gt; X Tagen …</option>
-                                <option value="never">Noch nie angemeldet</option>
-                            </select>
-                        </div>
-                        <div class="gz-filterbar-row2" id="gzMgrCustomDaysRow" style="display:none;">
-                            <label for="gzMgrCustomDays"><i class="bi bi-calendar-x"></i> Inaktiv seit mehr als</label>
-                            <input type="number" id="gzMgrCustomDays" min="1" max="9999" value="180" aria-label="Anzahl Tage">
-                            <label>Tagen</label>
-                            <button type="button" class="fb-btn fb-btn--ghost" id="gzMgrBtnSelectFiltered" style="margin-left:auto;" title="Alle aktuell gefilterten Gäste in die Auswahl übernehmen">
-                                <i class="bi bi-check2-all"></i>Alle gefilterten auswählen
-                            </button>
-                        </div>
-                        <div id="gzMgrProgress" class="hint" style="display:none; margin-bottom:12px;"></div>
-                        <div class="gz-table-wrap">
-                            <table class="gz-table" aria-label="Alle Gäste im Tenant">
+                        <div class="gv-table-wrap">
+                            <table class="teachers-table ms365-data-table gz-table" data-col-resize-key="gaeste-verwalten" aria-label="Alle Gäste im Tenant">
                                 <thead>
                                     <tr>
                                         <th class="gz-col-select" style="width:38px;">
@@ -791,14 +795,14 @@
                                         <th class="is-sortable" data-sort-key="status">Status</th>
                                         <th class="is-sortable" data-sort-key="created">Erstellt</th>
                                         <th class="is-sortable" data-sort-key="lastSignIn">Letzte Anmeldung</th>
-                                        <th style="text-align:right;">Aktionen</th>
+                                        <th class="action-cell">Aktion</th>
                                     </tr>
                                 </thead>
                                 <tbody id="gzMgrTbody"></tbody>
                             </table>
                         </div>
                         <details class="gv-info-details">
-                            <summary><i class="bi bi-exclamation-triangle" style="color:#e53e3e;"></i>Wichtige Hinweise – schreibender Bereich</summary>
+                            <summary><i class="bi bi-info-circle" aria-hidden="true"></i>Hinweise – Löschen und Bearbeiten</summary>
                             <div class="gv-info-body">
                                 <p><strong>Schreibende Aktionen:</strong> In diesem Bereich werden Gast-Benutzer des Tenants <strong>geändert oder dauerhaft entfernt</strong>. Jede Löschaktion erfordert eine zusätzliche Bestätigung.</p>
                                 <p><strong>Berechtigungen:</strong> <code>User.Read.All</code> (Liste), <code>User.ReadWrite.All</code> (Bearbeiten/Löschen), optional <code>Group.Read.All</code> (Mitgliedschaftsvorschau) und <code>AuditLog.Read.All</code> (letzte Anmeldung).</p>
@@ -812,10 +816,7 @@
 
             <!-- 4) Gast-Einlader (Berechtigung) -->
             <div class="gv-panel" role="tabpanel" id="gv-panel-einlader" aria-labelledby="gv-tab-einlader" hidden>
-                <section class="panel" aria-label="Gast-Einlader (Berechtigung)">
-                    <div class="panel-head">
-                        <h2><i class="bi bi-person-plus-fill" style="margin-right:10px;"></i>Gast-Einlader (Berechtigung)</h2>
-                    </div>
+                <section class="panel gv-main-panel" aria-label="Gast-Einlader (Berechtigung)">
                     <div class="panel-body">
                         <div id="panelGastEinlader">
                             <div class="steps gi-steps">
@@ -1158,7 +1159,6 @@
     <script type="module" src="../src/shared/msal-auth-ui.js"></script>
     <script type="module" src="../src/shared/graph-unified-groups.js"></script>
     <script src="../src/shared/tenant-settings-core.js" defer></script>
-    <script src="../src/shared/empty-state-ui.js" defer></script>
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
     <script src="../src/shared/app-dialog.js" defer></script>
     <script src="../src/shared/step-progress.js" defer></script>

@@ -53,4 +53,29 @@ describe('person-email-pattern-logic', () => {
             })
         ).toBe('lisa.huber');
     });
+
+    it('Preset nachname.v3 (Nachname + 3 Buchstaben Vorname)', () => {
+        expect(
+            localPartFromEmailPatternId('nachname.v3', {
+                vorname: 'Lisa',
+                nachname: 'Huber',
+                firstNameMode: 'first'
+            })
+        ).toBe('huber.lis');
+    });
+
+    it('Builder: nachname + punkt + v3', () => {
+        const id = serializeEmailBuilderPattern([
+            { type: 'nachname' },
+            { type: 'sep', value: '.' },
+            { type: 'v3' }
+        ]);
+        expect(
+            localPartFromEmailPatternId(id, {
+                vorname: 'Maximilian',
+                nachname: 'Mustermann',
+                firstNameMode: 'first'
+            })
+        ).toBe('mustermann.max');
+    });
 });

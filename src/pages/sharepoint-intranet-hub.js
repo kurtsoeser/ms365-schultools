@@ -30,8 +30,8 @@
     setTimeout(syncPreview, 200);
 
     var IH_KEY = 'ms365-intranet-starter-v1';
-    var ihIds = ['lehrer', 'stammdaten-listen', 'termine', 'formulare', 'medien', 'news', 'stammdaten'];
-    var ihListenIds = ['lehrer', 'stammdaten-listen', 'termine'];
+    var ihIds = ['stammdaten-listen', 'termine', 'formulare', 'medien', 'news', 'stammdaten'];
+    var ihListenIds = ['stammdaten-listen', 'termine'];
     function ihLoad() {
         try { return JSON.parse(localStorage.getItem(IH_KEY) || '{}') || {}; } catch (e) { return {}; }
     }

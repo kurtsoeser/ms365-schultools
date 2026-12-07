@@ -7,7 +7,8 @@ import {
 
 describe('dashboard-catalog-hash', () => {
     it('mappt Spec-Hashes auf Katalog-Panels', () => {
-        expect(catalogPanelFromHash('#mitgliedschaften')).toBe('gruppen');
+        expect(catalogPanelFromHash('#mitgliedschaften')).toBe('schuljahr');
+        expect(catalogPanelFromHash('#klassen')).toBe('schuljahr');
         expect(catalogPanelFromHash('#aufraeumen')).toBe('kommunikation');
         expect(catalogPanelFromHash('#automationen')).toBe('automationen');
     });

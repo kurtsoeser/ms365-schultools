@@ -280,6 +280,16 @@ export function isTenantWorkspaceHref(href) {
     return file === 'tenant.html';
 }
 
+/** Site-Zeiger unter Intranet und SharePoint (nicht Stammdaten-Register). */
+export function isIntranetSharePointSetupHref(href) {
+    if (!isTenantWorkspaceHref(href)) return false;
+    const key = normalizeWorkspaceHref(href);
+    const hash = String(key.split('#')[1] || '')
+        .trim()
+        .toLowerCase();
+    return hash === 'spo-lists' || hash === 'spo-planer' || hash === 'spo-it' || hash === 'spo-hub';
+}
+
 /**
  * Stammdaten-Node: Register-Bereiche als Primär-Untermenü erzwingen.
  * @param {any} node
@@ -298,6 +308,7 @@ export function ensureStammdatenNodeTools(node) {
 
 /**
  * Stammdaten bleibt eigene Gruppe: tenant.html-Links aus anderen Bereichen entfernen
+ * (Ausnahme: Site-Zeiger #spo-* unter Intranet und SharePoint)
  * und Stammdaten-Untermenü auf Register-Bereiche normieren.
  * @param {any[]} tree
  * @returns {any[]}
@@ -311,7 +322,8 @@ export function sanitizeItWorkspaceTree(tree) {
         }
         const tools = Array.isArray(node.tools) ? node.tools : [];
         const nextTools = tools.filter(function (t) {
-            return !isTenantWorkspaceHref(t && t.href);
+            if (!isTenantWorkspaceHref(t && t.href)) return true;
+            return isIntranetSharePointSetupHref(t.href);
         });
         if (nextTools.length === tools.length) return node;
         return Object.assign({}, node, { tools: nextTools });

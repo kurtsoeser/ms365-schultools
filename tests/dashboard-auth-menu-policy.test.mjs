@@ -238,6 +238,21 @@ describe('Kontomenü v11 / Header Portal-IT-Chip', () => {
             href: 'index.html'
         });
         expect(resolvePortalSwitchTarget('https://app.ms365.schule/index.html').action).toBe('stay');
+        // Stammdaten/IT-Backend darf nicht wegen tenant.html#…-Tool-Links „stay“ sein
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tenant.html')).toEqual({
+            action: 'navigate',
+            href: 'index.html'
+        });
+        expect(resolvePortalSwitchTarget('https://app.ms365.schule/tenant.html#lehrer')).toEqual({
+            action: 'navigate',
+            href: 'index.html'
+        });
+        expect(
+            resolvePortalSwitchTarget('https://app.ms365.schule/dashboard-werkzeug-zugriff.html')
+        ).toEqual({
+            action: 'navigate',
+            href: 'index.html'
+        });
     });
 
     it('Bereichswechsel nur bei klarem IT-Zugang, nicht für Schüler oder Lehrkraft', () => {

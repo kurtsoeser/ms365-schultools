@@ -1,5 +1,5 @@
 /**
- * School e-mail pattern helpers for tenant-settings-ui.
+ * School e-mail pattern helpers for tenant-settings-ui (Lehrer / Schüler getrennt).
  */
 import { normStr } from './tenant-settings-ui-utils-dialog.js';
 
@@ -30,78 +30,163 @@ function emailFirstNameModeFromSelect(id, fallback) {
     return fb === 'all' ? 'all' : 'first';
 }
 
-function emailPatternFromLocalStorageFallback() {
+/**
+ * @param {'teachers'|'students'} role
+ * @returns {{ patternId: string, firstNameMode: 'first'|'all' } | null}
+ */
+function emailPatternBundleFromLocalStorage(role) {
     try {
         const raw =
             localStorage.getItem('ms365-tenant-school-email-pattern-v1') ||
             localStorage.getItem('ms365-tenant-teachers-email-pattern-v1') ||
             '';
-        if (!raw) return '';
+        if (!raw) return null;
         try {
             const obj = JSON.parse(raw);
             if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-                return String(obj.patternId || obj.pattern || '').trim();
+                if (obj.teachers || obj.students) {
+                    const slice = role === 'students' ? obj.students : obj.teachers;
+                    if (slice && typeof slice === 'object') {
+                        return {
+                            patternId: String(slice.patternId || slice.pattern || 'vorname.nachname'),
+                            firstNameMode: emailFirstNameModeFromSelect('', String(slice.firstNameMode || 'first'))
+                        };
+                    }
+                }
+                // Legacy schulweit
+                return {
+                    patternId: String(obj.patternId || obj.pattern || '').trim() || 'vorname.nachname',
+                    firstNameMode: emailFirstNameModeFromSelect('', String(obj.firstNameMode || 'first'))
+                };
             }
         } catch {
             /* Legacy-String */
         }
-        return String(raw).trim();
+        return {
+            patternId: String(raw).trim() || 'vorname.nachname',
+            firstNameMode: 'first'
+        };
     } catch {
-        return '';
+        return null;
     }
 }
 
-function emailFirstNameModeFromLocalStorageFallback() {
-    try {
-        const raw = localStorage.getItem('ms365-tenant-school-email-pattern-v1') || '';
-        if (!raw) return '';
-        const obj = JSON.parse(raw);
-        if (obj && typeof obj === 'object' && !Array.isArray(obj) && obj.firstNameMode != null) {
-            return emailFirstNameModeFromSelect('', String(obj.firstNameMode));
-        }
-    } catch {
-        /* ignore */
-    }
-    return '';
+function emailPatternFromLocalStorageFallback(role) {
+    const bundle = emailPatternBundleFromLocalStorage(role || 'teachers');
+    return bundle ? bundle.patternId : '';
 }
 
-/** Schulweites E-Mail-Muster (Stammdaten-Tab), mit Fallback für ältere UI-IDs. */
-function tenantSchoolEmailPatternId() {
-    return emailPatternFromSelect(
-        'tenantSchoolEmailPattern',
-        emailPatternFromSelect(
-            'tenantTeachersEmailPattern',
+function emailFirstNameModeFromLocalStorageFallback(role) {
+    const bundle = emailPatternBundleFromLocalStorage(role || 'teachers');
+    return bundle ? bundle.firstNameMode : '';
+}
+
+/**
+ * @param {'teachers'|'students'} role
+ */
+function tenantRoleEmailPatternId(role) {
+    const r = role === 'students' ? 'students' : 'teachers';
+    if (r === 'students') {
+        return emailPatternFromSelect(
+            'tenantStudentsEmailPattern',
             emailPatternFromSelect(
-                'tenantStudentsEmailPattern',
+                'swStudentsEmailPattern',
                 emailPatternFromSelect(
-                    'swTeachersEmailPattern',
-                    emailPatternFromSelect(
-                        'swStudentsEmailPattern',
-                        emailPatternFromSelect('evImportEmailPattern', emailPatternFromLocalStorageFallback() || 'vorname.nachname')
-                    )
+                    'evImportEmailPattern',
+                    emailPatternFromLocalStorageFallback('students') || 'vorname.nachname'
                 )
+            )
+        );
+    }
+    return emailPatternFromSelect(
+        'tenantTeachersEmailPattern',
+        emailPatternFromSelect(
+            'tenantSchoolEmailPattern',
+            emailPatternFromSelect(
+                'swTeachersEmailPattern',
+                emailPatternFromLocalStorageFallback('teachers') || 'vorname.nachname'
             )
         )
     );
 }
 
-function tenantSchoolEmailFirstNameMode() {
-    return emailFirstNameModeFromSelect(
-        'tenantSchoolEmailGivenNames',
-        emailFirstNameModeFromSelect(
-            'tenantTeachersEmailGivenNames',
+/**
+ * @param {'teachers'|'students'} role
+ */
+function tenantRoleEmailFirstNameMode(role) {
+    const r = role === 'students' ? 'students' : 'teachers';
+    if (r === 'students') {
+        return emailFirstNameModeFromSelect(
+            'tenantStudentsEmailGivenNames',
             emailFirstNameModeFromSelect(
-                'tenantStudentsEmailGivenNames',
+                'swStudentsEmailGivenNames',
                 emailFirstNameModeFromSelect(
-                    'swTeachersEmailGivenNames',
-                    emailFirstNameModeFromSelect(
-                        'swStudentsEmailGivenNames',
-                        emailFirstNameModeFromLocalStorageFallback() || 'first'
-                    )
+                    'evImportEmailGivenNames',
+                    emailFirstNameModeFromLocalStorageFallback('students') || 'first'
                 )
+            )
+        );
+    }
+    return emailFirstNameModeFromSelect(
+        'tenantTeachersEmailGivenNames',
+        emailFirstNameModeFromSelect(
+            'tenantSchoolEmailGivenNames',
+            emailFirstNameModeFromSelect(
+                'swTeachersEmailGivenNames',
+                emailFirstNameModeFromLocalStorageFallback('teachers') || 'first'
             )
         )
     );
+}
+
+/** @deprecated Alias – Lehrkräfte-Muster (früher schulweit). */
+function tenantSchoolEmailPatternId() {
+    return tenantRoleEmailPatternId('teachers');
+}
+
+/** @deprecated Alias – Lehrkräfte firstNameMode. */
+function tenantSchoolEmailFirstNameMode() {
+    return tenantRoleEmailFirstNameMode('teachers');
+}
+
+function tenantTeachersEmailPatternId() {
+    return tenantRoleEmailPatternId('teachers');
+}
+
+function tenantTeachersEmailFirstNameMode() {
+    return tenantRoleEmailFirstNameMode('teachers');
+}
+
+function tenantStudentsEmailPatternId() {
+    return tenantRoleEmailPatternId('students');
+}
+
+function tenantStudentsEmailFirstNameMode() {
+    return tenantRoleEmailFirstNameMode('students');
+}
+
+/**
+ * Für Wizard/Import: Domain + getrennte Muster.
+ * @returns {{ domain: string, teachers: { pattern: string, firstNameMode: string }, students: { pattern: string, firstNameMode: string }, pattern: string, firstNameMode: string }}
+ */
+function tenantEmailOptsBundle() {
+    const domain = schoolDomainForEmail();
+    const teachers = {
+        pattern: tenantTeachersEmailPatternId(),
+        firstNameMode: tenantTeachersEmailFirstNameMode()
+    };
+    const students = {
+        pattern: tenantStudentsEmailPatternId(),
+        firstNameMode: tenantStudentsEmailFirstNameMode()
+    };
+    return {
+        domain: domain,
+        teachers: teachers,
+        students: students,
+        // Legacy-Felder (Lehrkräfte) für ältere Aufrufer
+        pattern: teachers.pattern,
+        firstNameMode: teachers.firstNameMode
+    };
 }
 
 export {
@@ -110,6 +195,14 @@ export {
     emailFirstNameModeFromSelect,
     emailPatternFromLocalStorageFallback,
     emailFirstNameModeFromLocalStorageFallback,
+    emailPatternBundleFromLocalStorage,
     tenantSchoolEmailPatternId,
-    tenantSchoolEmailFirstNameMode
+    tenantSchoolEmailFirstNameMode,
+    tenantRoleEmailPatternId,
+    tenantRoleEmailFirstNameMode,
+    tenantTeachersEmailPatternId,
+    tenantTeachersEmailFirstNameMode,
+    tenantStudentsEmailPatternId,
+    tenantStudentsEmailFirstNameMode,
+    tenantEmailOptsBundle
 };

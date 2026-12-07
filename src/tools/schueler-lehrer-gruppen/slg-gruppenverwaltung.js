@@ -71,8 +71,6 @@
             if (li && k !== fixedKind) li.hidden = true;
             if (k === fixedKind) btn.setAttribute('aria-disabled', 'true');
         });
-        const masterTitle = document.querySelector('[aria-label="Gruppen auswählen"] .gd-master-head__titles h2');
-        if (masterTitle) masterTitle.textContent = title;
         const emptyHost = document.querySelector('[data-ms365-empty-state]');
         if (emptyHost) {
             emptyHost.setAttribute(
@@ -82,22 +80,19 @@
                     : 'Noch keine Lehrerliste. Pflegen Sie die Stammdaten – danach können Sie hier die Sammelgruppe mit Microsoft 365 verknüpfen oder anlegen.'
             );
         }
-        const otherHref =
-            fixedKind === 'schueler'
-                ? 'schueler-lehrer-gruppen.html?kind=lehrer'
-                : 'schueler-lehrer-gruppen.html?kind=schueler';
-        const otherLabel =
-            fixedKind === 'schueler' ? 'Lehrer:innen-Sammelgruppe' : 'Schüler:innen-Sammelgruppe';
-        const toolbarRight = document.querySelector('.header .toolbar > div > div:last-child');
-        if (toolbarRight && !document.getElementById('slgSwitchToolLink')) {
-            const a = document.createElement('a');
-            a.id = 'slgSwitchToolLink';
-            a.className = 'btn';
-            a.href = otherHref;
-            a.style.textDecoration = 'none';
-            a.style.display = 'inline-block';
-            a.innerHTML = '<i class="bi bi-arrow-left-right"></i>' + otherLabel;
-            toolbarRight.appendChild(a);
+        const lead = document.querySelector('.header.app-tool-chrome .app-tool-chrome__intro > p, .header > p');
+        if (lead && !lead.classList.contains('header-help-row')) {
+            lead.textContent = isSchueler
+                ? 'Schüler:innen mit Microsoft 365 verknüpfen · Status links · Live-Details rechts.'
+                : 'Lehrer:innen mit Microsoft 365 verknüpfen · Status links · Live-Details rechts.';
+        }
+        const staleSwitch = document.getElementById('slgSwitchToolLink');
+        if (staleSwitch) staleSwitch.remove();
+        const reload = document.getElementById('slgBtnReloadLists');
+        const visibleBtn = document.querySelector('button[data-slg-kind="' + fixedKind + '"]');
+        const card = visibleBtn && visibleBtn.closest('.mg-status-card');
+        if (reload && card && reload.parentElement !== card) {
+            card.appendChild(reload);
         }
     }
 

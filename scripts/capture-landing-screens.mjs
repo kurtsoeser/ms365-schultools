@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { allLandingShots } from './landing-screens-data.mjs';
+import { landingShotAppDataV2 } from './landing-shot-demo-data.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -191,6 +192,12 @@ async function prepareDashIt(page) {
 
 async function prepareStammdaten(page) {
   await prepareBasic(page);
+  await page
+    .waitForFunction(
+      () => /Schulprofil|Stammdaten|MS Musterstadt|schule\.demo/i.test(document.body?.innerText || ''),
+      { timeout: 10000 }
+    )
+    .catch(() => {});
   await page.evaluate(() => {
     const set = (sel, val) => {
       const el = document.querySelector(sel);
@@ -203,7 +210,32 @@ async function prepareStammdaten(page) {
     set('#schoolDomain, [name="schoolDomain"], #emailDomain', 'schule.demo');
     set('#schoolSkz, [name="skz"], #schulkennzahl', '123456');
   });
-  await settle(page, 400);
+  await settle(page, 500);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
+async function prepareStammdatenPanel(page, hints) {
+  await prepareBasic(page);
+  await page
+    .waitForFunction(
+      (needles) => {
+        const text = document.body?.innerText || '';
+        return needles.some((n) => text.includes(n));
+      },
+      hints,
+      { timeout: 12000 }
+    )
+    .catch(() => {});
+  await settle(page, 700);
+  await page.evaluate(() => {
+    const table =
+      document.querySelector(
+        '.teachers-table, .students-table, .classes-table, table.ms365-data-table, .ts-register-table, main table'
+      ) || document.querySelector('main');
+    if (table) table.scrollIntoView({ block: 'start' });
+  });
+  await settle(page, 350);
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 async function prepareOrganigramm(page) {
@@ -212,7 +244,8 @@ async function prepareOrganigramm(page) {
     'a[href="#organigramm"]',
     'button:has-text("Organigramm")',
     '[data-tab="organigramm"]',
-    '#tab-organigramm'
+    '#tab-organigramm',
+    '#tabMainOrganigramm'
   ]);
   await settle(page, 800);
   await clickFirst(page, [
@@ -267,6 +300,11 @@ const prepares = {
   'dash-lehrer': prepareDashLehrer,
   'dash-it': prepareDashIt,
   stammdaten: prepareStammdaten,
+  'stammdaten-lehrer': (page) => prepareStammdatenPanel(page, ['Lehrer', 'Maria Müller', 'mueller@']),
+  'stammdaten-schueler': (page) => prepareStammdatenPanel(page, ['Schüler', 'Ali Demo', 'Klasse']),
+  'stammdaten-klassen': (page) => prepareStammdatenPanel(page, ['Klassen', '1A', 'Klassenvorstand']),
+  'stammdaten-verwaltung': (page) =>
+    prepareStammdatenPanel(page, ['Verwaltung', 'Sabine', 'Struktur', 'Tabelle']),
   organigramm: prepareOrganigramm,
   gruppen: prepareGruppen,
   kursteams: prepareKursteams,
@@ -328,13 +366,15 @@ async function main() {
     deviceScaleFactor: 2
   });
 
-  await context.addInitScript(() => {
+  const demoAppData = landingShotAppDataV2();
+  await context.addInitScript((appData) => {
     try {
       localStorage.setItem('ms365-theme-v1', 'light');
       localStorage.setItem('ms365-brand-v1', 'teal');
       localStorage.setItem('ms365-onboarding-welcome-v1', 'seen');
       localStorage.setItem('ms365-dashboard-setup-dismissed-v1', '1');
       localStorage.setItem('ms365-lehrer-welcome-v1', 'seen');
+      localStorage.setItem('ms365-schooltool-data-v2', JSON.stringify(appData));
       const tourDone = JSON.stringify({
         v: 1,
         phase: 'skipped',
@@ -365,7 +405,7 @@ async function main() {
       window.confirm = () => false;
       window.alert = () => {};
     } catch (_) {}
-  });
+  }, demoAppData);
 
   const shots = [
     ...EXTRA,

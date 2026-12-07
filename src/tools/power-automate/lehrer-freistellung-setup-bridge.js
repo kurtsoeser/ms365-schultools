@@ -183,8 +183,10 @@ async function applySavedPermsToSharePoint() {
     const siteUrl = String((siteEl && siteEl.value) || '').trim();
     const listName = String((nameEl && nameEl.value) || '').trim() || 'Lehrer-Freistellungen';
     const listId = String((idEl && idEl.value) || '').trim();
-    if (!siteUrl) {
-        throw new Error('SharePoint-Website fehlt (Schritt 3).');
+    if (!siteUrl || !listId) {
+        const err = new Error('NO_LIST_YET');
+        err.code = 'NO_LIST_YET';
+        throw err;
     }
     if (!window.ms365LfrListPerms || typeof window.ms365LfrListPerms.apply !== 'function') {
         throw new Error('Listenrechte-Modul nicht geladen.');
@@ -242,12 +244,23 @@ export function initLfrSetupPermissions() {
                     );
                 }
             } catch (e) {
-                const msg = e && e.message ? e.message : String(e);
-                permsLog('Fehler: ' + msg);
-                if (typeof window.ms365ToastOrAlert === 'function') {
-                    window.ms365ToastOrAlert(
-                        'Rollen lokal gespeichert, Listenrechte fehlgeschlagen: ' + msg
+                if (e && (e.code === 'NO_LIST_YET' || e.message === 'NO_LIST_YET')) {
+                    permsLog(
+                        'Rollen lokal gespeichert. Liste fehlt noch – Schritt 4 „Liste anlegen“ setzt die Rechte mit.'
                     );
+                    if (typeof window.ms365ToastOrAlert === 'function') {
+                        window.ms365ToastOrAlert(
+                            'Rollen gespeichert. Weiter zu Schritt 4: Liste anlegen (setzt die Rechte).'
+                        );
+                    }
+                } else {
+                    const msg = e && e.message ? e.message : String(e);
+                    permsLog('Fehler: ' + msg);
+                    if (typeof window.ms365ToastOrAlert === 'function') {
+                        window.ms365ToastOrAlert(
+                            'Rollen lokal gespeichert, Listenrechte fehlgeschlagen: ' + msg
+                        );
+                    }
                 }
             } finally {
                 saveBtn.disabled = false;

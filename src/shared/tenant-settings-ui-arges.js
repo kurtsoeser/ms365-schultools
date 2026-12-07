@@ -3,6 +3,7 @@
  * @param {Record<string, any>} ctx
  */
 import { collapseActionCell, editTableRow, groupLinkStatusView, paintStatusCell } from './tenant-workbench-chrome.js';
+import { inferClassGroupKind, normalizeClassGroupKind } from './class-group-kind.js';
 
 export function installTenantArgesPanel(ctx) {
         ctx.argesToLines = function argesToLines(rows) {
@@ -38,13 +39,18 @@ export function installTenantArgesPanel(ctx) {
         ctx.upsertSubjectCatalogLink = function upsertSubjectCatalogLink(code, group) {
             const api = window.ms365AppDataV2;
             if (!api || typeof api.upsertCatalogLink !== 'function') return;
+            const groupKind =
+                group && group.id
+                    ? inferClassGroupKind(group) || normalizeClassGroupKind(group.groupKind) || 'unified'
+                    : '';
             api.upsertCatalogLink({
                 kind: 'subject',
                 code: ctx.normCode(code),
                 graphGroupId: group && group.id ? String(group.id) : '',
                 displayName: group && group.displayName ? String(group.displayName) : '',
                 mailNickname: group && group.mailNickname ? String(group.mailNickname) : '',
-                mode: 'matched'
+                mode: group && group.id ? 'matched' : '',
+                groupKind: groupKind
             });
         }
 
@@ -110,19 +116,24 @@ export function installTenantArgesPanel(ctx) {
 
         ctx.importArgesFromM365Groups = async function importArgesFromM365Groups() {
             try {
-                const searchUnified =
-                    ctx.graphApi() && typeof ctx.graphApi().searchUnifiedGroups === 'function'
+                const searchLinkable =
+                    ctx.graphApi() && typeof ctx.graphApi().searchLinkableGroups === 'function'
                         ? async function (q, token) {
                               const tok = token || (await ctx.graphApi().getGraphToken());
-                              return ctx.graphApi().searchUnifiedGroups(tok, q);
+                              return ctx.graphApi().searchLinkableGroups(tok, q);
                           }
-                        : undefined;
+                        : ctx.graphApi() && typeof ctx.graphApi().searchUnifiedGroups === 'function'
+                          ? async function (q, token) {
+                                const tok = token || (await ctx.graphApi().getGraphToken());
+                                return ctx.graphApi().searchUnifiedGroups(tok, q);
+                            }
+                          : undefined;
                 const picked = await ctx.pickEntraGroupsMulti({
-                    title: 'ARGE-Gruppen aus Microsoft 365',
+                    title: 'ARGE-Gruppen aus Entra',
                     hint:
-                        'Es werden Vorschläge mit den Suchbegriffen arge, fg und ag geladen. Ausgewählte Gruppen werden als ARGE-Stammdaten übernommen und in catalogLinks verknüpft.',
+                        'Microsoft 365- oder E-Mail-Sicherheitsgruppen (arge/fg/ag). Bei MESG: Verknüpfung zum Einlesen, kein Write-back.',
                     initialQueries: ['arge', 'fg', 'ag'],
-                    searchFn: searchUnified
+                    searchFn: searchLinkable
                 });
                 if (!picked.length) return;
                 const all = ctx.getArgesFromTextarea();
@@ -218,27 +229,40 @@ export function installTenantArgesPanel(ctx) {
                         : 'Noch nicht mit einer Microsoft-365-Fachgruppe verknüpft'
                 )
             );
+            if (typeof ctx.openSubjectM365Drawer === 'function') {
+                td.style.cursor = 'pointer';
+                td.title = (td.title ? td.title + ' · ' : '') + 'Klick: in Microsoft 365 verwalten';
+                td.addEventListener('click', function () {
+                    void ctx.openSubjectM365Drawer(row);
+                });
+            }
             return td;
         }
 
         ctx.importSubjectsFromM365Groups = async function importSubjectsFromM365Groups() {
             try {
-                const searchUnified =
-                    ctx.graphApi() && typeof ctx.graphApi().searchUnifiedGroups === 'function'
+                const searchLinkable =
+                    ctx.graphApi() && typeof ctx.graphApi().searchLinkableGroups === 'function'
                         ? async function (q, token) {
                               const tok = token || (await ctx.graphApi().getGraphToken());
-                              return ctx.graphApi().searchUnifiedGroups(tok, q);
+                              return ctx.graphApi().searchLinkableGroups(tok, q);
                           }
-                        : undefined;
+                        : ctx.graphApi() && typeof ctx.graphApi().searchUnifiedGroups === 'function'
+                          ? async function (q, token) {
+                                const tok = token || (await ctx.graphApi().getGraphToken());
+                                return ctx.graphApi().searchUnifiedGroups(tok, q);
+                            }
+                          : undefined;
                 const prefix = ctx.subjectGroupMailPrefixForDerive();
                 const picked = await ctx.pickEntraGroupsMulti({
-                    title: 'Fachgruppen aus Microsoft 365',
+                    title: 'Fachgruppen aus Entra',
                     hint:
-                        'Vorschläge mit fach, fachgruppe und Ihrem Präfix („' +
+                        'Microsoft 365- oder E-Mail-Sicherheitsgruppen (fach/fachgruppe/„' +
                         prefix +
-                        '“). Ausgewählte Gruppen werden als Fachgruppen-Stammdaten übernommen und in catalogLinks verknüpft (wie ARGE & Fachgruppen).',
+                        '“). Bei MESG: Verknüpfung zum Einlesen, kein Write-back.',
                     initialQueries: [prefix, 'fach', 'fachgruppe'],
-                    searchFn: searchUnified
+                    prefixFilter: false,
+                    searchFn: searchLinkable
                 });
                 if (!picked.length) return;
                 const all = ctx.getSubjectsFromTextarea();
@@ -333,7 +357,29 @@ export function installTenantArgesPanel(ctx) {
             }
             ctx.renderArgesTableFromTextarea();
             ctx.scheduleAutoSave();
+            if (field === 'headEmail' && (!meta || !meta.cancelled)) {
+                void ctx.syncArgeHeadEmailAsOwner(all[idx]);
+            }
         }
+
+        /** Stammdaten-Leitung → M365-Besitzer (wenn bereits verknüpft). */
+        ctx.syncArgeHeadEmailAsOwner = async function syncArgeHeadEmailAsOwner(row) {
+            const em = ctx.normStr(row && row.headEmail).toLowerCase();
+            if (!em || em.indexOf('@') === -1) return;
+            const link = ctx.getArgeCatalogLink(row && row.code);
+            const gid = ctx.normStr(link && link.graphGroupId);
+            if (!gid) return;
+            const api = ctx.graphApi && ctx.graphApi();
+            if (!api || typeof api.ensureOwners !== 'function' || typeof api.getGraphToken !== 'function') {
+                return;
+            }
+            try {
+                const token = await api.getGraphToken();
+                await api.ensureOwners(token, gid, [em]);
+            } catch {
+                /* optional – Anlage/Drawer bleibt Quelle für Fehlertexte */
+            }
+        };
 
         ctx.beginArgeTableCellEdit = function beginArgeTableCellEdit(idx, field) {
             if (!ctx.argesTbody) return;
@@ -421,6 +467,20 @@ export function installTenantArgesPanel(ctx) {
                 });
 
                 const tdM365 = ctx.buildArgeGroupMatchCell(tr, row);
+                if (typeof ctx.openArgeM365Drawer === 'function') {
+                    tdM365.classList.add('is-action');
+                    const tip =
+                        (tdM365.title ? tdM365.title + ' · ' : '') +
+                        'Klick: Microsoft-365-Gruppe verwalten oder anlegen';
+                    tdM365.title = tip;
+                    const statusBtn = tdM365.querySelector('.ts-status--btn');
+                    if (statusBtn) statusBtn.title = tip;
+                    tdM365.addEventListener('click', function (ev) {
+                        if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+                        const all = ctx.getArgesFromTextarea();
+                        void ctx.openArgeM365Drawer(all[idx] || row);
+                    });
+                }
 
                 const tdAction = document.createElement('td');
                 tdAction.className = 'action-cell';
@@ -429,20 +489,59 @@ export function installTenantArgesPanel(ctx) {
                 tdAction.style.gap = '6px';
                 tdAction.style.alignItems = 'center';
 
+                if (typeof ctx.createM365ManageButton === 'function' && typeof ctx.openArgeM365Drawer === 'function') {
+                    const btnManage = ctx.createM365ManageButton({
+                        title: 'Microsoft-365-Gruppe für diese ARGE verwalten'
+                    });
+                    btnManage.setAttribute('data-menu-label', 'In Microsoft 365');
+                    btnManage.addEventListener('click', function () {
+                        const all = ctx.getArgesFromTextarea();
+                        void ctx.openArgeM365Drawer(all[idx] || row);
+                    });
+                    tdAction.appendChild(btnManage);
+                }
+
                 const btnCheck = document.createElement('button');
                 btnCheck.type = 'button';
                 btnCheck.className = 'mini-btn';
                 btnCheck.style.background = 'var(--brand1)';
                 btnCheck.title = 'ARGE-Gruppe in Microsoft 365 prüfen';
+                btnCheck.setAttribute('data-menu-label', 'Gruppe prüfen');
                 btnCheck.innerHTML = '<i class="bi bi-microsoft" aria-hidden="true"></i>';
                 btnCheck.addEventListener('click', async () => {
                     btnCheck.disabled = true;
                     try {
                         const res = await ctx.verifyArgeGroupForRow(row);
+                        let headNote = '';
+                        if (res && res.found && typeof ctx.enrichArgesHeadFromGraphOwners === 'function') {
+                            try {
+                                const working = ctx.getArgesFromTextarea();
+                                const graphHead = await ctx.enrichArgesHeadFromGraphOwners(working, {
+                                    getLink: function (c) {
+                                        return ctx.getArgeCatalogLink(c);
+                                    },
+                                    teachers: ctx.getTeachersFromTextarea(),
+                                    fetchGroupOwners: ctx.graphApi().fetchGroupOwners,
+                                    getGraphToken: function () {
+                                        return ctx.graphApi().getGraphToken();
+                                    }
+                                });
+                                if (graphHead && graphHead.changed) {
+                                    ctx.setArgesTextareaFromRows(graphHead.arges);
+                                    ctx.scheduleAutoSave();
+                                    if (graphHead.stats && graphHead.stats.kvFilled) {
+                                        headNote = ' · Leitung aus Besitzer';
+                                    }
+                                }
+                            } catch {
+                                /* optional */
+                            }
+                        }
                         ctx.setSummary(
                             (row.code || row.name || 'ARGE') +
                                 ': ' +
-                                (res && res.found ? 'Gruppe gefunden' : 'keine Gruppe gefunden'),
+                                (res && res.found ? 'Gruppe gefunden' : 'keine Gruppe gefunden') +
+                                headNote,
                             res && res.found ? 'ok' : 'warn'
                         );
                     } catch (e) {
@@ -455,14 +554,86 @@ export function installTenantArgesPanel(ctx) {
                 tdAction.appendChild(btnCheck);
 
                 const link = ctx.getArgeCatalogLink(row.code);
+                const btnLinkGroup = document.createElement('button');
+                btnLinkGroup.type = 'button';
+                btnLinkGroup.className = 'mini-btn';
+                btnLinkGroup.title =
+                    'Bestehende Entra-Gruppe verknüpfen (auch E-Mail-Sicherheitsgruppe – nur Einlesen)';
+                btnLinkGroup.setAttribute('data-menu-label', 'Gruppe verknüpfen');
+                btnLinkGroup.innerHTML = '<i class="bi bi-link-45deg" aria-hidden="true"></i>';
+                btnLinkGroup.addEventListener('click', async () => {
+                    const all = ctx.getArgesFromTextarea();
+                    const liveRow = all[idx] || row;
+                    if (typeof ctx.pickEntraGroup !== 'function') {
+                        ctx.setSummary('Gruppenauswahl ist nicht verfügbar.', 'warn');
+                        return;
+                    }
+                    try {
+                        const picked = await ctx.pickEntraGroup({
+                            title: 'ARGE-Gruppe verknüpfen',
+                            hint:
+                                'Microsoft 365-Gruppe oder E-Mail-Sicherheitsgruppe. Bei Sicherheitsgruppen: Mitglieder/Lehrkräfte einlesen (kein Write-back).',
+                            initialQuery: ctx.normStr(liveRow.code) || ctx.normStr(liveRow.name)
+                        });
+                        if (!picked || !picked.id) return;
+                        ctx.upsertArgeCatalogLink(liveRow.code, picked, '');
+                        let headNote = '';
+                        try {
+                            const working = ctx.getArgesFromTextarea();
+                            const headFromOwners = await ctx.fillRegisterRowsHeadFromGroupOwners(
+                                working,
+                                [picked],
+                                {
+                                    deriveCode: function () {
+                                        return ctx.normCode(liveRow.code);
+                                    },
+                                    getTeachers: ctx.getTeachersFromTextarea,
+                                    fetchGroupOwners: ctx.graphApi().fetchGroupOwners,
+                                    getGraphToken: function () {
+                                        return ctx.graphApi().getGraphToken();
+                                    }
+                                }
+                            );
+                            if (headFromOwners && headFromOwners.kvFilled) {
+                                ctx.setArgesTextareaFromRows(working);
+                                ctx.scheduleAutoSave();
+                                headNote = ' · Leitung aus Besitzer übernommen';
+                            }
+                        } catch {
+                            /* Leitung optional */
+                        }
+                        ctx.setSummary(
+                            (liveRow.code || liveRow.name || 'ARGE') +
+                                ' verknüpft mit „' +
+                                (picked.displayName || picked.id) +
+                                '”.' +
+                                headNote,
+                            'ok'
+                        );
+                        ctx.renderStatusOverview();
+                    } catch (e) {
+                        ctx.setSummary(
+                            'Verknüpfen: ' + (e && e.message ? e.message : String(e)),
+                            'warn'
+                        );
+                    } finally {
+                        ctx.renderArgesTableFromTextarea();
+                    }
+                });
+                tdAction.appendChild(btnLinkGroup);
+
                 const btnCreate = document.createElement('button');
                 btnCreate.type = 'button';
                 btnCreate.className = 'mini-btn';
                 btnCreate.style.background = '#198754';
                 btnCreate.title =
                     link && ctx.normStr(link.graphGroupId)
-                        ? 'Bereits mit einer Microsoft-365-Gruppe verknüpft'
+                        ? 'Bereits mit einer Entra-Gruppe verknüpft'
                         : 'ARGE-Gruppe in Microsoft 365 anlegen';
+                btnCreate.setAttribute(
+                    'data-menu-label',
+                    link && ctx.normStr(link.graphGroupId) ? 'Bereits verknüpft' : 'Gruppe anlegen'
+                );
                 btnCreate.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i>';
                 if (link && ctx.normStr(link.graphGroupId)) {
                     btnCreate.disabled = true;

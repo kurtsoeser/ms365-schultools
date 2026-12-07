@@ -6,6 +6,7 @@ import {
     pickHeadFromGraphGroupOwners,
     enrichClassesFromLinkedGroups,
     enrichClassesKvFromGraphOwners,
+    enrichArgesHeadFromGraphOwners,
     collectPriorClassFieldsByCode
 } from '../src/shared/class-list-enrich.js';
 
@@ -121,5 +122,30 @@ describe('class-list-enrich', () => {
         expect(result.stats.kvFilled).toBe(1);
         expect(result.classes[0].headName).toBe('KV Anna');
         expect(result.classes[0].headEmail).toBe('anna.kv@schule.at');
+    });
+
+    it('enrichArgesHeadFromGraphOwners spiegelt Besitzer in ARGE-Leitung', async () => {
+        const arges = [
+            { code: 'DEMOARGE', name: 'DEMO-ARGE-Leiter', headName: '', headEmail: '' },
+            { code: 'DEMOARGEMATHE', name: 'DEMO-ARGE Mathematik', headName: 'Schon da', headEmail: 'schon@schule.at' }
+        ];
+        const ownersByGid = {
+            'gid-arge': [
+                { displayName: 'Dave Grohl', mail: 'Dave.Grohl@kurtrocks.com' },
+                { displayName: 'Direktion', mail: 'dir@schule.at' }
+            ]
+        };
+        const result = await enrichArgesHeadFromGraphOwners(arges, {
+            getLink: (code) =>
+                code === 'DEMOARGE' ? { graphGroupId: 'gid-arge' } : null,
+            teachers: [{ name: 'Dave Grohl', email: 'dave.grohl@kurtrocks.com' }],
+            fetchGroupOwners: async (_token, gid) => ownersByGid[gid] || [],
+            getGraphToken: async () => 'tok'
+        });
+        expect(result.changed).toBe(true);
+        expect(result.stats.kvFilled).toBe(1);
+        expect(result.arges[0].headName).toBe('Dave Grohl');
+        expect(result.arges[0].headEmail).toBe('dave.grohl@kurtrocks.com');
+        expect(result.arges[1].headEmail).toBe('schon@schule.at');
     });
 });

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup D · Schule in M365</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="rail__brand">MS365-Schul-Tools<small>Mockup D · ein Betriebswerkzeug</small></div>
+      <a href="#" class="rail__item" data-mock-action="Stammdaten nur Setup – Mockup">Stammdaten</a>
+      <a href="#" class="rail__item is-active">Schule in Microsoft 365</a>
+      <ul class="rail__sub">
+        <li><a href="#" class="is-active">Alle schulischen Gruppen</a></li>
+        <li><a href="#" data-mock-action="Abweichungen – Mockup">Nur mit Abweichung</a></li>
+      </ul>
+      <a href="#" class="rail__item" data-mock-action="Personen – Mockup">Personen</a>
+      <a href="#" class="rail__item" data-mock-action="Schuljahresstart – Mockup">Schuljahresstart</a>
+      <p style="margin-top:auto;padding:12px 10px 0;"><a class="back-link" href="index.html" style="color:#99f6e4;">← Alle Varianten</a></p>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <p class="crumb">Schul-IT › Schule in Microsoft 365</p>
+          <h1>Alle schulischen Gruppen</h1>
+        </div>
+        <div class="btn-row" style="margin:0;">
+          <button type="button" class="btn" data-mock-action="Scan – Mockup">Abweichungen scannen</button>
+          <button type="button" class="btn btn-primary" data-mock-action="Anlegen aus Stammdaten – Mockup">Aus Stammdaten anlegen …</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <p class="hint-banner">
+          <strong>Ablauf D:</strong> Ein Betriebswerkzeug für alles, was in M365 schulisch relevant ist.
+          Stammdaten sind die Quelle (Link „Quelle“), nicht der tägliche Pflegeort für Mitglieder.
+        </p>
+
+        <div class="chips" id="filters">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">Alle (5)</button>
+          <button type="button" class="chip" data-filter="warn" aria-pressed="false">Abweichung (2)</button>
+          <button type="button" class="chip" data-filter="offen" aria-pressed="false">Nicht verknüpft (1)</button>
+        </div>
+
+        <div class="layout-2">
+          <section class="panel" style="grid-column:1/-1;">
+            <div class="table-wrap" style="border:0;border-radius:0;">
+              <table class="data" id="tbl">
+                <thead>
+                  <tr>
+                    <th>Objekt</th>
+                    <th>Typ</th>
+                    <th>Quelle Stammdaten</th>
+                    <th>M365</th>
+                    <th>Abgleich</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-key="1b" data-filter="ok" class="is-selected">
+                    <td>DEMO Klasse 1B</td>
+                    <td>Klasse</td>
+                    <td><button type="button" class="btn btn-ghost" style="padding:2px 6px;" data-mock-action="Stammdaten Klasse – Mockup">Klassen › 1B</button></td>
+                    <td><span class="badge badge--ok">Gruppe</span></td>
+                    <td><span class="badge badge--ok">synchron</span></td>
+                  </tr>
+                  <tr data-key="2a" data-filter="warn">
+                    <td>DEMO Klasse 2A</td>
+                    <td>Klasse</td>
+                    <td><button type="button" class="btn btn-ghost" style="padding:2px 6px;" data-mock-action="Stammdaten – Mockup">Klassen › 2A</button></td>
+                    <td><span class="badge badge--ok">Gruppe</span></td>
+                    <td><span class="badge badge--warn">3 Abweichungen</span></td>
+                  </tr>
+                  <tr data-key="arge" data-filter="warn">
+                    <td>DEMO-ARGE Mathematik</td>
+                    <td>ARGE</td>
+                    <td><button type="button" class="btn btn-ghost" style="padding:2px 6px;" data-mock-action="Stammdaten ARGE – Mockup">ARGE › Mathe</button></td>
+                    <td><span class="badge badge--ok">Gruppe</span></td>
+                    <td><span class="badge badge--warn">2 Abweichungen</span></td>
+                  </tr>
+                  <tr data-key="sl" data-filter="offen">
+                    <td>Schulleitung</td>
+                    <td>Sammelgruppe</td>
+                    <td><button type="button" class="btn btn-ghost" style="padding:2px 6px;" data-mock-action="Stammdaten Verwaltung – Mockup">Verwaltung › SL</button></td>
+                    <td><span class="badge badge--warn">fehlt</span></td>
+                    <td><span class="badge badge--idle">—</span></td>
+                  </tr>
+                  <tr data-key="sch" data-filter="ok">
+                    <td>DEMO-Schüler:innen</td>
+                    <td>Sammelgruppe</td>
+                    <td><button type="button" class="btn btn-ghost" style="padding:2px 6px;" data-mock-action="Stammdaten Schüler – Mockup">Schüler</button></td>
+                    <td><span class="badge badge--ok">Gruppe</span></td>
+                    <td><span class="badge badge--ok">synchron</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel" id="detail">
+            <div class="panel__head">
+              <h2 id="dTitle">DEMO Klasse 1B</h2>
+              <p>Betrieb · eine Microsoft 365-Gruppe</p>
+            </div>
+            <div class="panel__body">
+              <div class="tabs" role="tablist" id="dTabs">
+                <button type="button" role="tab" aria-selected="true" aria-controls="dAllg">Allgemein</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="dMem">Mitglieder</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="dSync">Abgleich</button>
+              </div>
+              <div id="dAllg" role="tabpanel">
+                <div class="field"><label>Anzeigename</label><input id="dName" value="DEMO Klasse 1B"></div>
+                <div class="field"><label>E-Mail</label><input value="demo-1b@ms365.schule" readonly></div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary" data-mock-action="Speichern – Mockup">Speichern</button>
+                  <button type="button" class="btn" data-mock-action="Anlegen – Mockup" id="btnCreate" hidden>In M365 anlegen</button>
+                </div>
+              </div>
+              <div id="dMem" role="tabpanel" hidden>
+                <p class="muted">Mitglieder live (Attrappe).</p>
+              </div>
+              <div id="dSync" role="tabpanel" hidden>
+                <p id="dSync">Synchron mit Stammdaten.</p>
+                <button type="button" class="btn btn-primary" data-mock-action="Abgleichen – Mockup">Abgleichen</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="shared.js"></script>
+  <script>
+    (function () {
+      var rows = Array.from(document.querySelectorAll('#tbl tbody tr'));
+      var meta = {
+        '1b': { title: 'DEMO Klasse 1B', sync: 'Synchron mit Stammdaten.', create: false },
+        '2a': { title: 'DEMO Klasse 2A', sync: '3 Abweichungen – Abgleich empfohlen.', create: false },
+        arge: { title: 'DEMO-ARGE Mathematik', sync: '2 Abweichungen.', create: false },
+        sl: { title: 'Schulleitung', sync: 'Noch keine M365-Gruppe – anlegen oder verknüpfen.', create: true },
+        sch: { title: 'DEMO-Schüler:innen', sync: 'Synchron.', create: false }
+      };
+
+      function select(tr) {
+        rows.forEach(function (r) { r.classList.toggle('is-selected', r === tr); });
+        var key = tr.getAttribute('data-key');
+        var m = meta[key];
+        document.getElementById('dTitle').textContent = m.title;
+        document.getElementById('dName').value = m.title;
+        document.getElementById('dSync').textContent = m.sync;
+        document.getElementById('btnCreate').hidden = !m.create;
+      }
+
+      rows.forEach(function (tr) {
+        tr.addEventListener('click', function (e) {
+          if (e.target.closest('button')) return;
+          select(tr);
+        });
+      });
+
+      wireChips(document.getElementById('filters'), function (f) {
+        rows.forEach(function (tr) {
+          var fl = tr.getAttribute('data-filter');
+          tr.hidden = !(f === 'all' || fl === f || (f === 'warn' && fl === 'warn') || (f === 'offen' && fl === 'offen'));
+        });
+      });
+      wireTabs(document.getElementById('dTabs'));
+    })();
+  </script>
+</body>
+</html>

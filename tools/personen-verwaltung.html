@@ -16,7 +16,8 @@
     <link rel="stylesheet" href="../src/shared/group-detail/group-detail.css?v=2">
     <link rel="stylesheet" href="../src/shared/membership-groups-fluent.css?v=2">
     <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css">
-    <link rel="stylesheet" href="../src/tools/personen-verwaltung/personen-verwaltung.css?v=2">
+    <link rel="stylesheet" href="../src/shared/tool-modern.css">
+    <link rel="stylesheet" href="../src/tools/personen-verwaltung/personen-verwaltung.css?v=5">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 .page-card.tm-page,
@@ -44,295 +45,135 @@ button.btn-success {
             <h1>MS365-Schul-Tools</h1>
             <div class="header-tool-indicator" aria-label="Aktuelles Werkzeug">
                 <span class="header-tool-indicator__label">Werkzeug:</span>
-                <span class="header-tool-indicator__name"><i class="bi bi-person-lines-fill"></i>Personen‑Verwaltung</span>
+                <span class="header-tool-indicator__name"><i class="bi bi-person-lines-fill"></i>Personen verwalten</span>
             </div>
             <p>Konten suchen, anlegen und Lizenzen prüfen.</p>
             <p class="header-help-row"><a href="../hilfe.html#tool-personen-verwaltung" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe, Datenschutz &amp; Windows-Hinweise</a></p>
             <div id="ms365AuthWidget" class="header-auth-slot"></div>
-            <div class="toolbar">
-                <a class="btn" href="../index.html"><i class="bi bi-arrow-left"></i>Dashboard</a>
-                <a class="btn" href="../tenant.html"><i class="bi bi-database"></i>Stammdaten</a>
-                <a class="btn" href="gaeste-verwalten.html"><i class="bi bi-person-plus"></i>Gäste</a>
-            </div>
+            <div class="toolbar tm-act-rail" aria-label="Werkzeug-Aktionen" hidden></div>
         </div>
 
         <div class="content">
-            <section class="mg-hero" aria-label="Stand">
-                <h1 class="fb-greet">Personen-Verwaltung</h1>
-                <p class="fb-sub">Liste links · Profil, Lizenzen und Gruppen rechts · neues Konto über Neu.</p>
-            </section>
-
             <div data-ms365-empty-state data-ms365-empty-message="Noch keine Personen geladen. Melden Sie sich an und lesen Sie Konten ein – oder starten Sie die Demo für lokale Stammdaten."></div>
 
-            <div class="gd-layout">
-                <section class="panel" aria-label="Personenliste">
-                    <div class="panel-body">
-                        <div class="gd-master-head">
-                            <div class="gd-master-head__titles">
-                                <h2>Personen</h2>
-                                <p class="gd-master-head__count" id="pvListSummary">Noch nicht eingelesen</p>
-                            </div>
-                            <div class="gd-master-head__actions">
-                                <button type="button" class="btn btn-success" id="pvBtnNeu"><i class="bi bi-plus-lg"></i>Neu</button>
-                                <button type="button" class="btn btn-success" id="pvBtnLoad"><i class="bi bi-cloud-download"></i>Einlesen</button>
-                                <details class="gd-overflow" id="pvMasterOverflow">
-                                    <summary aria-label="Weitere Aktionen" title="Weitere Aktionen">···</summary>
-                                    <div class="gd-overflow__menu" role="menu">
-                                        <button type="button" id="pvBtnCsv" role="menuitem"><i class="bi bi-download" aria-hidden="true"></i>CSV exportieren</button>
-                                        <button type="button" id="pvBtnExportAdSync" role="menuitem" title="Alle AD-gesyncten Konten als Bericht"><i class="bi bi-hdd-network" aria-hidden="true"></i>AD‑Sync‑Bericht</button>
-                                        <button type="button" id="pvBtnExportAdFlagged" role="menuitem" title="Markierte Konten für lokalen Admin"><i class="bi bi-clipboard-data" aria-hidden="true"></i>Markierte exportieren</button>
-                                    </div>
-                                </details>
-                            </div>
+            <section class="panel pv-main-panel" aria-label="Personenliste">
+                <div class="panel-body">
+                    <div class="pv-act-rail" role="toolbar" aria-label="Aktionen Personen">
+                        <div class="pv-act-rail__acts">
+                            <button type="button" class="btn fb-btn ts-act-primary" id="pvBtnNeu" title="Neues Organisationskonto anlegen"><i class="bi bi-plus-lg" aria-hidden="true"></i>Neu</button>
+                            <button type="button" class="btn fb-btn fb-btn--ghost" id="pvBtnLoad" title="Personen aus Microsoft 365 einlesen"><i class="bi bi-cloud-download" aria-hidden="true"></i>Einlesen</button>
+                            <span class="pv-act-sep" aria-hidden="true"></span>
+                            <details class="pv-act-more">
+                                <summary class="btn fb-btn fb-btn--ghost" title="Export">Exportieren<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                                <div class="pv-act-more__panel" role="menu">
+                                    <button type="button" class="pv-act-more__link" id="pvBtnCsv" role="menuitem" title="Sichtbare Liste als CSV">
+                                        <i class="bi bi-download" aria-hidden="true"></i>CSV exportieren
+                                    </button>
+                                    <button type="button" class="pv-act-more__link" id="pvBtnExportAdSync" role="menuitem" title="Alle AD-gesyncten Konten als Bericht">
+                                        <i class="bi bi-hdd-network" aria-hidden="true"></i>AD‑Sync‑Bericht
+                                    </button>
+                                    <button type="button" class="pv-act-more__link" id="pvBtnExportAdFlagged" role="menuitem" title="Markierte Konten für lokalen Admin">
+                                        <i class="bi bi-clipboard-data" aria-hidden="true"></i>Markierte exportieren
+                                    </button>
+                                </div>
+                            </details>
+                            <details class="pv-act-more">
+                                <summary class="btn fb-btn fb-btn--ghost" title="Weitere Werkzeuge">Mehr<i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
+                                <div class="pv-act-more__panel" role="menu">
+                                    <a class="pv-act-more__link" href="namenskonvention-audit.html" role="menuitem" title="DisplayName und UPN gegen die Schul-Konvention prüfen">
+                                        <i class="bi bi-spellcheck" aria-hidden="true"></i>Namenskonvention prüfen
+                                    </a>
+                                </div>
+                            </details>
                         </div>
+                    </div>
 
+                    <div class="pv-filter-bar" aria-label="Filter">
                         <div class="field pv-search">
-                            <label class="visually-hidden" for="pvFilterText">Personen suchen</label>
+                            <label class="visually-hidden" for="pvFilterText">Personen filtern</label>
                             <input type="search" id="pvFilterText" placeholder="Name, UPN, SAM-Account …" autocomplete="off">
                         </div>
-
-                        <details class="pv-filters" id="pvFiltersPanel">
-                            <summary>Filter &amp; Sortierung</summary>
-                            <div class="pv-filters__body">
-                                <div class="tree-filter" aria-label="Filter">
-                                    <div>
-                                        <label for="pvFilterUserType">Kontotyp</label>
-                                        <select id="pvFilterUserType" autocomplete="off">
-                                            <option value="">(alle)</option>
-                                            <option value="Member">Mitglied</option>
-                                            <option value="Guest">Gast</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="pvFilterAccount">Konto</label>
-                                        <select id="pvFilterAccount" autocomplete="off">
-                                            <option value="">(alle)</option>
-                                            <option value="1">Nur aktive</option>
-                                            <option value="0">Nur deaktivierte</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="pvFilterDepartment">Abteilung</label>
-                                        <select id="pvFilterDepartment" autocomplete="off">
-                                            <option value="">(alle)</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="pvFilterLicense">Lizenz</label>
-                                        <select id="pvFilterLicense" autocomplete="off">
-                                            <option value="">(alle Lizenzen)</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="pvFilterAdSync">AD‑Sync</label>
-                                        <select id="pvFilterAdSync" autocomplete="off" title="Konten aus lokalem Active Directory (Hybrid)">
-                                            <option value="" selected>(alle)</option>
-                                            <option value="adSync">Mit lokalem AD synchronisiert</option>
-                                            <option value="cloud">Nur Cloud (kein AD‑Sync)</option>
-                                            <option value="flagged">Nur markiert (für Admin)</option>
-                                        </select>
-                                    </div>
-                                    <div class="pv-filter-sort">
-                                        <label for="pvSortKey">Sortierung</label>
-                                        <select id="pvSortKey" autocomplete="off">
-                                            <option value="displayName:asc">Anzeigename A–Z</option>
-                                            <option value="displayName:desc">Anzeigename Z–A</option>
-                                            <option value="userPrincipalName:asc">Benutzername A–Z</option>
-                                            <option value="department:asc">Abteilung A–Z</option>
-                                            <option value="mail:asc">E-Mail A–Z</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </details>
-
-                        <ul class="stats" aria-label="Übersicht">
-                            <li class="stat"><div class="n" id="pvStatTotal">–</div><div class="l">Personen</div></li>
-                            <li class="stat"><div class="n" id="pvStatMember">–</div><div class="l">Mitglieder</div></li>
-                            <li class="stat"><div class="n" id="pvStatGuest">–</div><div class="l">Gäste</div></li>
-                            <li class="stat"><div class="n" id="pvStatActive">–</div><div class="l">Konto aktiv</div></li>
-                        </ul>
-                        <p class="pv-ad-summary" id="pvAdSummary" style="display:none;"></p>
-                        <p class="pv-cache-banner" id="pvCacheBanner" style="display:none;"></p>
-                        <p id="pvProgress" class="muted pv-progress"></p>
-                        <ul class="tree tree--scroll" id="pvTree" aria-label="Personen (Liste)"></ul>
-                    </div>
-                </section>
-
-                <section class="panel" aria-label="Details">
-                    <div class="panel-body pv-detail-host">
-                        <div class="gd-empty-detail" id="pvHint">
-                            <p class="gd-empty-detail__title">Keine Person ausgewählt</p>
-                            <p class="gd-empty-detail__text">
-                                Links eine Person wählen, um <strong>Profil</strong>, <strong>Lizenzen</strong> und <strong>Gruppen</strong> zu sehen.
-                                Zuerst <strong>Einlesen</strong> – oder <strong>Neu</strong> für ein Organisationskonto.
-                            </p>
-                        </div>
-
-                        <div id="pvDetail" style="display:none;">
-                            <div class="gd-object-header">
-                                <div class="gd-object-header__main">
-                                    <h2 id="pvManageTitle"></h2>
-                                    <p class="gd-object-header__kind" id="pvManageSub"></p>
-                                </div>
-                                <div class="gd-object-header__actions detail-actions" id="pvDetailActions">
-                                    <button type="button" class="btn btn-success" id="pvBtnSave"><i class="bi bi-save"></i>Speichern</button>
-                                    <button type="button" class="btn" id="pvBtnCancelEdit">Zurücksetzen</button>
-                                    <button type="button" class="btn btn-danger" id="pvBtnDelete"><i class="bi bi-slash-circle"></i>Konto beenden …</button>
-                                </div>
-                            </div>
-
-                            <div id="pvAdSyncPanel" class="pv-ad-sync-panel" style="display:none;">
-                                <div class="pv-ad-sync-panel__title">
-                                    <i class="bi bi-hdd-network" aria-hidden="true"></i>
-                                    Aus lokalem Active Directory synchronisiert
-                                </div>
-                                <p style="margin:0 0 10px;line-height:1.45;color:var(--text-secondary);">
-                                    Dieses Konto kommt aus dem On‑Premises‑AD. Löschen und viele Stammdatenänderungen nur lokal – danach Sync abwarten. Hier markieren und dem lokalen Admin eine Notiz mitgeben.
-                                </p>
-                                <div class="form-grid" style="margin:0;">
-                                    <div class="field">
-                                        <label>SAM‑Account (AD)</label>
-                                        <input type="text" id="pvAdSam" readonly>
-                                    </div>
-                                    <div class="field">
-                                        <label>AD‑Domain</label>
-                                        <input type="text" id="pvAdDomain" readonly>
-                                    </div>
-                                    <div class="field" style="grid-column:1 / -1;">
-                                        <label>Letzter Sync</label>
-                                        <input type="text" id="pvAdLastSync" readonly>
-                                    </div>
-                                    <div class="field" style="grid-column:1 / -1;">
-                                        <label for="pvAdFlagNote">Notiz für lokalen Admin</label>
-                                        <textarea id="pvAdFlagNote" rows="2" placeholder="z. B. Bitte deaktivieren – Doppelkonto …"></textarea>
-                                    </div>
-                                </div>
-                                <div class="detail-actions" style="margin-top:10px;">
-                                    <label class="checkbox-label" for="pvAdFlagged" style="display:flex;gap:8px;align-items:center;margin:0;font-weight:700;">
-                                        <input type="checkbox" id="pvAdFlagged">
-                                        Für lokalen Admin markieren
-                                    </label>
-                                    <button type="button" class="btn btn-success" id="pvAdFlagSave"><i class="bi bi-bookmark-check"></i>Marke speichern</button>
-                                </div>
-                            </div>
-
-                            <div id="pvCloudFlagPanel" class="pv-cloud-flag-panel" style="display:none;">
-                                <div class="pv-cloud-flag-panel__title">
-                                    <i class="bi bi-cloud" aria-hidden="true"></i>
-                                    Cloud‑Konto (kein AD‑Sync)
-                                </div>
-                                <div class="field" style="margin:0;">
-                                    <label for="pvCloudFlagNote">Notiz (optional markieren)</label>
-                                    <textarea id="pvCloudFlagNote" rows="2" placeholder="Optional …"></textarea>
-                                </div>
-                                <div class="detail-actions" style="margin-top:10px;">
-                                    <label class="checkbox-label" for="pvCloudFlagged" style="display:flex;gap:8px;align-items:center;margin:0;font-weight:700;">
-                                        <input type="checkbox" id="pvCloudFlagged">
-                                        Markieren
-                                    </label>
-                                    <button type="button" class="btn" id="pvCloudFlagSave"><i class="bi bi-bookmark-check"></i>Speichern</button>
-                                </div>
-                            </div>
-
-                            <div class="detail-tabs-sticky" aria-label="Detail-Tabs">
-                                <div class="detail-tabs" role="tablist">
-                                    <button type="button" class="detail-tab-btn" role="tab" aria-selected="true" aria-controls="pvPanelProfil" id="pvTabProfil" data-pv-tab="profil">Profil</button>
-                                    <button type="button" class="detail-tab-btn" role="tab" aria-selected="false" aria-controls="pvPanelLizenzen" id="pvTabLizenzen" data-pv-tab="lizenzen">Lizenzen</button>
-                                    <button type="button" class="detail-tab-btn" role="tab" aria-selected="false" aria-controls="pvPanelGruppen" id="pvTabGruppen" data-pv-tab="gruppen">Gruppen</button>
-                                    <button type="button" class="detail-tab-btn" role="tab" aria-selected="false" aria-controls="pvPanelSchulstruktur" id="pvTabSchulstruktur" data-pv-tab="schulstruktur">Schulstruktur</button>
-                                </div>
-                            </div>
-
-                            <div id="pvPanelProfil" class="tab-panel active" role="tabpanel" aria-labelledby="pvTabProfil">
-                                <p class="hint" id="pvProfileHint" style="margin:0 0 12px;">
-                                    Felder mit hervorgehobenem Rahmen sind direkt editierbar – <strong>Speichern</strong> schreibt nach Microsoft Graph.
-                                    Die SMTP-Adresse kann Graph ablehnen (dann den UPN ändern). Bei AD-synchronisierten Konten sind manche Felder schreibgeschützt.
-                                </p>
-                                <div class="form-grid" id="pvProfileFields"></div>
-                                <div class="detail-actions" style="margin-top:16px;">
-                                    <button type="button" class="btn btn-success" id="pvBtnSaveBottom"><i class="bi bi-save"></i>Speichern</button>
-                                </div>
-                            </div>
-                            <div id="pvPanelLizenzen" class="tab-panel" role="tabpanel" aria-labelledby="pvTabLizenzen" aria-hidden="true">
-                                <p id="pvLicHint" class="muted" style="margin:0 0 12px;font-size:0.9em;line-height:1.45;"></p>
-                                <div class="form-grid">
-                                    <div class="field">
-                                        <label for="pvLicUsageLocation">Nutzungsort (Ländercode)</label>
-                                        <div class="pv-lic-usage-row">
-                                            <input type="text" id="pvLicUsageLocation" maxlength="2" autocomplete="off" placeholder="AT" spellcheck="false">
-                                            <button type="button" class="btn" id="pvLicUsageSave">Speichern</button>
+                        <div class="pv-filter-inline">
+                            <label class="visually-hidden" for="pvFilterUserType">Kontotyp</label>
+                            <select id="pvFilterUserType" autocomplete="off" title="Kontotyp">
+                                <option value="">Kontotyp</option>
+                                <option value="Member">Mitglied</option>
+                                <option value="Guest">Gast</option>
+                            </select>
+                            <label class="visually-hidden" for="pvFilterAccount">Konto</label>
+                            <select id="pvFilterAccount" autocomplete="off" title="Konto">
+                                <option value="">Konto</option>
+                                <option value="1">Nur aktive</option>
+                                <option value="0">Nur deaktivierte</option>
+                            </select>
+                            <label class="visually-hidden" for="pvFilterAdSync">AD‑Sync</label>
+                            <select id="pvFilterAdSync" autocomplete="off" title="AD-Sync">
+                                <option value="" selected>AD‑Sync</option>
+                                <option value="adSync">Mit lokalem AD</option>
+                                <option value="cloud">Nur Cloud</option>
+                                <option value="flagged">Nur markiert</option>
+                            </select>
+                            <details class="pv-filters pv-filters--compact" id="pvFiltersPanel">
+                                <summary>Mehr Filter</summary>
+                                <div class="pv-filters__body">
+                                    <div class="tree-filter" aria-label="Weitere Filter">
+                                        <div>
+                                            <label for="pvFilterDepartment">Abteilung</label>
+                                            <select id="pvFilterDepartment" autocomplete="off">
+                                                <option value="">(alle)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="pvFilterLicense">Lizenz</label>
+                                            <select id="pvFilterLicense" autocomplete="off">
+                                                <option value="">(alle Lizenzen)</option>
+                                            </select>
+                                        </div>
+                                        <div class="pv-filter-sort">
+                                            <label for="pvSortKey">Sortierung</label>
+                                            <select id="pvSortKey" autocomplete="off">
+                                                <option value="displayName:asc">Anzeigename A–Z</option>
+                                                <option value="displayName:desc">Anzeigename Z–A</option>
+                                                <option value="userPrincipalName:asc">Benutzername A–Z</option>
+                                                <option value="department:asc">Abteilung A–Z</option>
+                                                <option value="mail:asc">E-Mail A–Z</option>
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
-                                <p class="pv-lic-section-title">Zugewiesene Lizenzen</p>
-                                <div class="pv-groups-wrap">
-                                    <table aria-label="Zugewiesene Lizenzen">
-                                        <thead>
-                                            <tr>
-                                                <th>Lizenz</th>
-                                                <th>SKU</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="pvLicAssignedBody"></tbody>
-                                    </table>
-                                </div>
-                                <p class="pv-lic-section-title">Lizenz zuweisen</p>
-                                <div class="pv-lic-assign-row">
-                                    <select id="pvLicAssignSelect" autocomplete="off">
-                                        <option value="">(Lizenz wählen)</option>
-                                    </select>
-                                    <button type="button" class="btn btn-success" id="pvLicAssignBtn">Zuweisen</button>
-                                </div>
-                                <p id="pvLicStatus" class="muted" style="margin:0;font-size:0.88em;"></p>
-                            </div>
-                            <div id="pvPanelGruppen" class="tab-panel" role="tabpanel" aria-labelledby="pvTabGruppen" aria-hidden="true">
-                                <p class="hint" id="pvGroupsHint" style="margin:0 0 12px;">
-                                    Gruppe suchen und diese Person als <strong>Mitglied hinzufügen</strong>. <strong>Entfernen</strong> gilt nur für direkte Mitgliedschaften.
-                                    Dynamische Gruppen und AD-synchronisierte Verteiler lehnt Graph oft ab.
-                                </p>
-                                <div class="pv-lic-assign-row" style="margin-top:0;">
-                                    <input type="search" id="pvGroupSearch" autocomplete="off" placeholder="Gruppenname, Mail, Alias oder Gruppen-ID">
-                                    <button type="button" class="btn" id="pvGroupSearchBtn"><i class="bi bi-search"></i>Suchen</button>
-                                </div>
-                                <div id="pvGroupSearchResults" class="pv-group-checklist" aria-label="Suchergebnisse Gruppen">
-                                    <span class="pv-group-checklist-hint">(zuerst suchen)</span>
-                                </div>
-                                <div class="pv-lic-assign-row" style="margin-top:8px;">
-                                    <button type="button" class="btn btn-success" id="pvGroupAddBtn"><i class="bi bi-person-plus"></i>Zu gewählten Gruppen hinzufügen</button>
-                                    <button type="button" class="btn" id="pvGroupsReloadBtn"><i class="bi bi-arrow-clockwise"></i>Neu laden</button>
-                                </div>
-                                <p id="pvGroupsProgress" class="muted" style="margin:0 0 10px;font-size:0.9em;"></p>
-                                <div class="pv-groups-wrap">
-                                    <table aria-label="Gruppenmitgliedschaften">
-                                        <thead>
-                                            <tr>
-                                                <th>Anzeigename</th>
-                                                <th>E-Mail / SMTP</th>
-                                                <th>Typ</th>
-                                                <th></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="pvGroupsTbody"></tbody>
-                                    </table>
-                                </div>
-                            </div>
-                            <div id="pvPanelSchulstruktur" class="tab-panel" role="tabpanel" aria-labelledby="pvTabSchulstruktur" aria-hidden="true">
-                                <p class="hint" id="pvSchulstrukturHint" style="margin:0 0 12px;">
-                                    Zuordnungen aus den <strong>Tenant-Stammdaten</strong> und dem <strong>Schul-Organigramm</strong>
-                                    (Funktionen, Bereiche, Leitungen, Klassen/Unterricht). Microsoft-365-Gruppen siehe Tab „Gruppen“.
-                                </p>
-                                <div class="pv-lic-assign-row" style="margin-top:0;margin-bottom:10px;">
-                                    <p id="pvSchulstrukturMeta" class="muted" style="margin:0;font-size:0.9em;flex:1;"></p>
-                                    <button type="button" class="btn" id="pvSchulstrukturReloadBtn"><i class="bi bi-arrow-clockwise"></i>Neu laden</button>
-                                </div>
-                                <div id="pvSchulstrukturRoot"></div>
-                            </div>
+                            </details>
                         </div>
                     </div>
-                </section>
-            </div>
+
+                    <div class="pv-meta-row" aria-live="polite">
+                        <p class="pv-meta" id="pvListSummary">Noch nicht eingelesen</p>
+                        <p class="pv-cache-banner" id="pvCacheBanner" style="display:none;"></p>
+                    </div>
+                    <p id="pvProgress" class="visually-hidden" aria-live="polite"></p>
+                    <p class="pv-ad-summary" id="pvAdSummary" hidden></p>
+                    <span id="pvStatTotal" hidden></span>
+                    <span id="pvStatMember" hidden></span>
+                    <span id="pvStatGuest" hidden></span>
+                    <span id="pvStatActive" hidden></span>
+
+                    <div class="pv-table-wrap teachers-table-wrap" aria-label="Personen als Tabelle">
+                        <table class="teachers-table ms365-data-table" id="pvUsersTable" data-col-resize-key="personen-verwaltung" aria-label="Personenliste">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Benutzername</th>
+                                    <th>Typ</th>
+                                    <th>Abteilung</th>
+                                    <th>Lizenz</th>
+                                    <th>Status</th>
+                                    <th class="action-cell">Aktion</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pvTree"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
             <details class="pv-log-block" id="pvLogBlock">
                 <summary>Protokoll</summary>
@@ -350,13 +191,187 @@ button.btn-success {
                         Tab <strong>Schulstruktur</strong>: read-only Zuordnungen aus Tenant-Stammdaten / Organigramm.
                     </p>
                     <p>
-                        <strong>Neue Person:</strong> Im Dialog Konto anlegen (Nutzungsort z. B. AT gleich mitsetzen),
+                        <strong>Neue Person:</strong> Im Dialog Konto anlegen (Nutzungsort z.&nbsp;B. AT gleich mitsetzen),
                         danach im Tab Lizenzen die Education-Lizenz zuweisen. Ohne Nutzungsort lehnt Graph die Lizenzzuweisung ab. Gruppen sind optional.
                     </p>
                 </div>
             </details>
         </div>
     </div>
+
+    <div class="pv-detail-drawer-backdrop" id="pvDetailBackdrop" aria-hidden="true"></div>
+    <aside class="pv-detail-drawer" id="pvDetailDrawer" role="dialog" aria-modal="true" aria-labelledby="pvManageTitle" hidden>
+        <div class="pv-detail-drawer__chrome">
+            <div class="pv-detail-drawer__chrome-main">
+                <p class="pv-detail-drawer__kicker">Person · Microsoft 365</p>
+                <h2 class="pv-detail-drawer__title" id="pvManageTitle">Person</h2>
+                <p class="pv-detail-drawer__source" id="pvManageSub"></p>
+            </div>
+            <button type="button" class="btn btn-ghost" id="pvDetailClose" aria-label="Schließen">Schließen</button>
+        </div>
+        <div class="pv-detail-drawer__body pv-detail-host">
+            <div id="pvHint" class="gd-empty-detail" hidden>
+                <p class="gd-empty-detail__title">Keine Person ausgewählt</p>
+            </div>
+            <div id="pvDetail" style="display:none;">
+                <div class="gd-object-header">
+                    <div class="gd-object-header__actions detail-actions" id="pvDetailActions">
+                        <button type="button" class="btn btn-success" id="pvBtnSave"><i class="bi bi-save"></i>Speichern</button>
+                        <button type="button" class="btn" id="pvBtnCancelEdit">Zurücksetzen</button>
+                        <button type="button" class="btn btn-danger" id="pvBtnDelete"><i class="bi bi-slash-circle"></i>Konto beenden …</button>
+                    </div>
+                </div>
+
+                <div id="pvAdSyncPanel" class="pv-ad-sync-panel" style="display:none;">
+                    <div class="pv-ad-sync-panel__title">
+                        <i class="bi bi-hdd-network" aria-hidden="true"></i>
+                        Aus lokalem Active Directory synchronisiert
+                    </div>
+                    <p style="margin:0 0 10px;line-height:1.45;color:var(--text-secondary);">
+                        Dieses Konto kommt aus dem On‑Premises‑AD. Löschen und viele Stammdatenänderungen nur lokal – danach Sync abwarten. Hier markieren und dem lokalen Admin eine Notiz mitgeben.
+                    </p>
+                    <div class="form-grid" style="margin:0;">
+                        <div class="field">
+                            <label>SAM‑Account (AD)</label>
+                            <input type="text" id="pvAdSam" readonly>
+                        </div>
+                        <div class="field">
+                            <label>AD‑Domain</label>
+                            <input type="text" id="pvAdDomain" readonly>
+                        </div>
+                        <div class="field" style="grid-column:1 / -1;">
+                            <label>Letzter Sync</label>
+                            <input type="text" id="pvAdLastSync" readonly>
+                        </div>
+                        <div class="field" style="grid-column:1 / -1;">
+                            <label for="pvAdFlagNote">Notiz für lokalen Admin</label>
+                            <textarea id="pvAdFlagNote" rows="2" placeholder="z. B. Bitte deaktivieren – Doppelkonto …"></textarea>
+                        </div>
+                    </div>
+                    <div class="detail-actions" style="margin-top:10px;">
+                        <label class="checkbox-label" for="pvAdFlagged" style="display:flex;gap:8px;align-items:center;margin:0;font-weight:700;">
+                            <input type="checkbox" id="pvAdFlagged">
+                            Für lokalen Admin markieren
+                        </label>
+                        <button type="button" class="btn btn-success" id="pvAdFlagSave"><i class="bi bi-bookmark-check"></i>Marke speichern</button>
+                    </div>
+                </div>
+
+                <div id="pvCloudFlagPanel" class="pv-cloud-flag-panel" style="display:none;">
+                    <div class="pv-cloud-flag-panel__title">
+                        <i class="bi bi-cloud" aria-hidden="true"></i>
+                        Cloud‑Konto (kein AD‑Sync)
+                    </div>
+                    <div class="field" style="margin:0;">
+                        <label for="pvCloudFlagNote">Notiz (optional markieren)</label>
+                        <textarea id="pvCloudFlagNote" rows="2" placeholder="Optional …"></textarea>
+                    </div>
+                    <div class="detail-actions" style="margin-top:10px;">
+                        <label class="checkbox-label" for="pvCloudFlagged" style="display:flex;gap:8px;align-items:center;margin:0;font-weight:700;">
+                            <input type="checkbox" id="pvCloudFlagged">
+                            Markieren
+                        </label>
+                        <button type="button" class="btn" id="pvCloudFlagSave"><i class="bi bi-bookmark-check"></i>Speichern</button>
+                    </div>
+                </div>
+
+                <div class="detail-tabs-sticky" aria-label="Detail-Tabs">
+                    <div class="detail-tabs" role="tablist">
+                        <button type="button" class="detail-tab-btn" role="tab" aria-selected="true" aria-controls="pvPanelProfil" id="pvTabProfil" data-pv-tab="profil">Profil</button>
+                        <button type="button" class="detail-tab-btn" role="tab" aria-selected="false" aria-controls="pvPanelLizenzen" id="pvTabLizenzen" data-pv-tab="lizenzen">Lizenzen</button>
+                        <button type="button" class="detail-tab-btn" role="tab" aria-selected="false" aria-controls="pvPanelGruppen" id="pvTabGruppen" data-pv-tab="gruppen">Gruppen</button>
+                        <button type="button" class="detail-tab-btn" role="tab" aria-selected="false" aria-controls="pvPanelSchulstruktur" id="pvTabSchulstruktur" data-pv-tab="schulstruktur">Schulstruktur</button>
+                    </div>
+                </div>
+
+                <div id="pvPanelProfil" class="tab-panel active" role="tabpanel" aria-labelledby="pvTabProfil">
+                    <p class="hint" id="pvProfileHint" style="margin:0 0 12px;">
+                        Felder mit hervorgehobenem Rahmen sind direkt editierbar – <strong>Speichern</strong> schreibt nach Microsoft Graph.
+                        Die SMTP-Adresse kann Graph ablehnen (dann den UPN ändern). Bei AD-synchronisierten Konten sind manche Felder schreibgeschützt.
+                    </p>
+                    <div class="form-grid" id="pvProfileFields"></div>
+                    <div class="detail-actions" style="margin-top:16px;">
+                        <button type="button" class="btn btn-success" id="pvBtnSaveBottom"><i class="bi bi-save"></i>Speichern</button>
+                    </div>
+                </div>
+                <div id="pvPanelLizenzen" class="tab-panel" role="tabpanel" aria-labelledby="pvTabLizenzen" aria-hidden="true">
+                    <p id="pvLicHint" class="muted" style="margin:0 0 12px;font-size:0.9em;line-height:1.45;"></p>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="pvLicUsageLocation">Nutzungsort (Ländercode)</label>
+                            <div class="pv-lic-usage-row">
+                                <input type="text" id="pvLicUsageLocation" maxlength="2" autocomplete="off" placeholder="AT" spellcheck="false">
+                                <button type="button" class="btn" id="pvLicUsageSave">Speichern</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="pv-lic-section-title">Zugewiesene Lizenzen</p>
+                    <div class="pv-groups-wrap">
+                        <table aria-label="Zugewiesene Lizenzen">
+                            <thead>
+                                <tr>
+                                    <th>Lizenz</th>
+                                    <th>SKU</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="pvLicAssignedBody"></tbody>
+                        </table>
+                    </div>
+                    <p class="pv-lic-section-title">Lizenz zuweisen</p>
+                    <div class="pv-lic-assign-row">
+                        <select id="pvLicAssignSelect" autocomplete="off">
+                            <option value="">(Lizenz wählen)</option>
+                        </select>
+                        <button type="button" class="btn btn-success" id="pvLicAssignBtn">Zuweisen</button>
+                    </div>
+                    <p id="pvLicStatus" class="muted" style="margin:0;font-size:0.88em;"></p>
+                </div>
+                <div id="pvPanelGruppen" class="tab-panel" role="tabpanel" aria-labelledby="pvTabGruppen" aria-hidden="true">
+                    <p class="hint" id="pvGroupsHint" style="margin:0 0 12px;">
+                        Gruppe suchen und diese Person als <strong>Mitglied hinzufügen</strong>. <strong>Entfernen</strong> gilt nur für direkte Mitgliedschaften.
+                        Dynamische Gruppen und AD-synchronisierte Verteiler lehnt Graph oft ab.
+                    </p>
+                    <div class="pv-lic-assign-row" style="margin-top:0;">
+                        <input type="search" id="pvGroupSearch" autocomplete="off" placeholder="Gruppenname, Mail, Alias oder Gruppen-ID">
+                        <button type="button" class="btn" id="pvGroupSearchBtn"><i class="bi bi-search"></i>Suchen</button>
+                    </div>
+                    <div id="pvGroupSearchResults" class="pv-group-checklist" aria-label="Suchergebnisse Gruppen">
+                        <span class="pv-group-checklist-hint">(zuerst suchen)</span>
+                    </div>
+                    <div class="pv-lic-assign-row" style="margin-top:8px;">
+                        <button type="button" class="btn btn-success" id="pvGroupAddBtn"><i class="bi bi-person-plus"></i>Zu gewählten Gruppen hinzufügen</button>
+                        <button type="button" class="btn" id="pvGroupsReloadBtn"><i class="bi bi-arrow-clockwise"></i>Neu laden</button>
+                    </div>
+                    <p id="pvGroupsProgress" class="muted" style="margin:0 0 10px;font-size:0.9em;"></p>
+                    <div class="pv-groups-wrap">
+                        <table aria-label="Gruppenmitgliedschaften">
+                            <thead>
+                                <tr>
+                                    <th>Anzeigename</th>
+                                    <th>E-Mail / SMTP</th>
+                                    <th>Typ</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="pvGroupsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="pvPanelSchulstruktur" class="tab-panel" role="tabpanel" aria-labelledby="pvTabSchulstruktur" aria-hidden="true">
+                    <p class="hint" id="pvSchulstrukturHint" style="margin:0 0 12px;">
+                        Zuordnungen aus den <strong>Tenant-Stammdaten</strong> und dem <strong>Schul-Organigramm</strong>
+                        (Funktionen, Bereiche, Leitungen, Klassen/Unterricht). Microsoft-365-Gruppen siehe Tab „Gruppen“.
+                    </p>
+                    <div class="pv-lic-assign-row" style="margin-top:0;margin-bottom:10px;">
+                        <p id="pvSchulstrukturMeta" class="muted" style="margin:0;font-size:0.9em;flex:1;"></p>
+                        <button type="button" class="btn" id="pvSchulstrukturReloadBtn"><i class="bi bi-arrow-clockwise"></i>Neu laden</button>
+                    </div>
+                    <div id="pvSchulstrukturRoot"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
 
     <div id="toast" class="toast" role="status"></div>
 

@@ -3,6 +3,7 @@
  * Felder: id, at, title, bodyHtml (bevorzugt), body (Plaintext-Fallback),
  * kind: feature|fix|other, source: manual|github|local,
  * audience: all|it|enduser,
+ * guideId (optional): Guided-Tour-ID aus guided-tour-registry,
  * images: [{ src, alt }], gitSha (optional, für Auto-Dedup).
  */
 
@@ -177,6 +178,8 @@ export function normalizeNote(raw, idx) {
     };
     const gitSha = String(o.gitSha || '').trim();
     if (gitSha) note.gitSha = gitSha;
+    const guideId = String(o.guideId || '').trim();
+    if (guideId) note.guideId = guideId;
     return note;
 }
 

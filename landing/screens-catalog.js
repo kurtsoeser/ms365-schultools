@@ -8,21 +8,49 @@ window.MS365_SCREENS_CATALOG = {
       "id": "it",
       "label": "IT-Admin",
       "short": "IT",
-      "lead": "Tenant, Stammdaten, Gruppen und Hygiene – die Werkstatt hinter dem Lehrer-Portal.",
+      "lead": "Neue Stammdaten-Tabellen, Dual-Ansicht und klareres Setup – die Werkstatt hinter dem Lehrer-Portal.",
       "screens": [
         {
           "id": "dash-it",
           "file": "dash-it.png",
-          "label": "IT-Werkzeuge",
+          "label": "IT-Werkstatt",
           "urlLabel": "Dashboard · IT",
-          "caption": "IT-Werkstatt: Mitgliedschaften, Klassen, Schuljahr und Aufräumen in einer Leiste."
+          "caption": "IT-Navigation: Stammdaten, Mitgliedschaften und Schul-Tools Setup in einer ruhigen Leiste."
         },
         {
           "id": "stammdaten",
           "file": "einrichtung.png",
-          "label": "Stammdaten",
-          "urlLabel": "Stammdaten",
-          "caption": "Schulprofil, Domain, Import und lokale Stammdaten – Grundlage für alle Tools."
+          "label": "Schulprofil",
+          "urlLabel": "Stammdaten · Schulprofil",
+          "caption": "Schulprofil und Domain als Start – Grundlage für Import, Gruppen und alle Planer."
+        },
+        {
+          "id": "lehrer",
+          "file": "lehrer-tabelle.png",
+          "label": "Lehrer-Tabelle",
+          "urlLabel": "Stammdaten · Lehrer",
+          "caption": "Lehrerliste mit sortierbaren Spalten, Resize und Detail-Drawer – endlich echte Tabellenarbeit."
+        },
+        {
+          "id": "schueler",
+          "file": "schueler-tabelle.png",
+          "label": "Schüler-Tabelle",
+          "urlLabel": "Stammdaten · Schüler",
+          "caption": "Schüler nach Klasse filtern, sortieren und per Doppelklick öffnen."
+        },
+        {
+          "id": "klassen",
+          "file": "klassen.png",
+          "label": "Klassen",
+          "urlLabel": "Stammdaten · Klassen",
+          "caption": "Klassen mit Klassenvorstand und Dual-Ansicht: Tabelle oder Struktur."
+        },
+        {
+          "id": "verwaltung",
+          "file": "verwaltung-stammdaten.png",
+          "label": "Verwaltung",
+          "urlLabel": "Stammdaten · Verwaltung",
+          "caption": "Verwaltung und Schulleitung in Tabelle plus Struktur – ohne hin und her zu springen."
         },
         {
           "id": "organigramm",
@@ -30,27 +58,6 @@ window.MS365_SCREENS_CATALOG = {
           "label": "Organigramm",
           "urlLabel": "Schul-Organigramm",
           "caption": "Schulstruktur sichtbar: Klassen, Teams und Zuständigkeiten als Landkarte."
-        },
-        {
-          "id": "gruppen",
-          "file": "gruppen.png",
-          "label": "Gruppen & Teams",
-          "urlLabel": "MS 365 Gruppenverwaltung",
-          "caption": "Alle Gruppen und Teams einlesen, filtern und live pflegen."
-        },
-        {
-          "id": "kursteams",
-          "file": "kursteams.png",
-          "label": "Kursteams",
-          "urlLabel": "Unterrichtsteams",
-          "caption": "Unterrichtsteams aus Exporten vorbereiten und in Microsoft 365 anlegen."
-        },
-        {
-          "id": "aufraeumen",
-          "file": "aufraeumen.png",
-          "label": "Aufräumen",
-          "urlLabel": "Cleanup-Playbook",
-          "caption": "Hygiene und SharePoint-Sicherung in sinnvoller Reihenfolge zum Schuljahr."
         }
       ]
     },

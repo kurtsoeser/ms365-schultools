@@ -178,6 +178,18 @@ export function installTenantTeachersLifecycle(ctx) {
                     mode: group.mode || 'matched',
                     syncStatus: ''
                 });
+            } else if (!gid && typeof api.removeCatalogLink === 'function') {
+                api.removeCatalogLink('sammelgruppe', 'schueler');
+            } else if (!gid && typeof api.upsertCatalogLink === 'function') {
+                api.upsertCatalogLink({
+                    kind: 'sammelgruppe',
+                    code: 'schueler',
+                    graphGroupId: '',
+                    displayName: '',
+                    mailNickname: '',
+                    mode: '',
+                    syncStatus: ''
+                });
             }
             ctx.updateSchuelerSammelGroupMatchActions();
         }
@@ -185,7 +197,10 @@ export function installTenantTeachersLifecycle(ctx) {
         ctx.updateSchuelerSammelGroupMatchActions = function updateSchuelerSammelGroupMatchActions() {
             const gid = ctx.getSchuelerSammelGroupId();
             if (ctx.btnUnmatchSchuelerGroup) ctx.btnUnmatchSchuelerGroup.hidden = !gid;
-            if (ctx.btnOpenSchuelerGroup) ctx.btnOpenSchuelerGroup.hidden = !gid;
+            if (ctx.btnOpenSchuelerGroup) ctx.btnOpenSchuelerGroup.hidden = false;
+            if (ctx.schuelerGroupMatchCell) {
+                ctx.schuelerGroupMatchCell.style.cursor = 'pointer';
+            }
         }
 
         ctx.expectedSchuelerGroupMailNickname = function expectedSchuelerGroupMailNickname() {

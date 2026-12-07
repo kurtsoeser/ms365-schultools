@@ -61,6 +61,36 @@ export function sortUnterrichtsteamRows(rows) {
 }
 
 /**
+ * Zeilen nach Klasse gruppieren (für Ansicht „Nach Klassen“).
+ * @param {object[]} rows
+ * @returns {{ klasse: string, label: string, rows: object[] }[]}
+ */
+export function groupUnterrichtsteamRowsByKlasse(rows) {
+    /** @type {Map<string, object[]>} */
+    const map = new Map();
+    (Array.isArray(rows) ? rows : []).forEach(function (r) {
+        const key = normClass(r && r.klasse) || '';
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(r);
+    });
+    return Array.from(map.entries())
+        .sort(function (a, b) {
+            if (!a[0]) return 1;
+            if (!b[0]) return -1;
+            return a[0].localeCompare(b[0], 'de', { numeric: true });
+        })
+        .map(function (entry) {
+            const klasse = entry[0];
+            const list = sortUnterrichtsteamRows(entry[1]);
+            return {
+                klasse: klasse,
+                label: klasse || 'Ohne Klasse',
+                rows: list
+            };
+        });
+}
+
+/**
  * @param {object[]} rows
  * @param {'klasse'|'fach'|'lehrerCode'} field
  */

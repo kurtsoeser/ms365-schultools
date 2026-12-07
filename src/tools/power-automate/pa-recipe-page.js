@@ -286,17 +286,34 @@
         }
 
         log('Erstelle Liste „' + listName + '" …');
-        const created = await G.graphJson(
-            'POST',
-            G.graphPathSite(siteId) + '/lists',
-            token,
-            {
-                displayName: listName,
-                description: recipe.list.description || '',
-                list: { template: 'genericList' }
-            },
-            'v1.0'
-        );
+        const listDesc = recipe.list.description || '';
+        let created;
+        if (typeof G.createGenericListPreferGraph === 'function') {
+            created = await G.createGenericListPreferGraph(
+                siteId,
+                siteUrl,
+                token,
+                listName,
+                listDesc,
+                log
+            );
+        } else {
+            const raw = await G.graphJson(
+                'POST',
+                G.graphPathSite(siteId) + '/lists',
+                token,
+                {
+                    displayName: listName,
+                    description: listDesc,
+                    list: { template: 'genericList' }
+                },
+                'v1.0'
+            );
+            created = {
+                id: raw && raw.id ? String(raw.id) : '',
+                webUrl: raw && raw.webUrl ? String(raw.webUrl) : ''
+            };
+        }
         const listId = created && created.id ? String(created.id) : '';
         if (!listId) throw new Error('Listen-ID fehlt.');
         log('Liste angelegt: ' + listId);

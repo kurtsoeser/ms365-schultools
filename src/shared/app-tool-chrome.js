@@ -205,8 +205,17 @@ function ensureNavBar(sub) {
  */
 function flattenNavBar(nav) {
     if (!nav) return;
-    const links = Array.from(nav.querySelectorAll('a[href]'));
-    if (!links.length) return;
+    /* Backup-/Speichern-Block kurz herausnehmen, damit er nicht mit den Nav-Pillen vermischt wird */
+    const actions = nav.querySelector('.ts-register-header-toolbar__actions');
+    if (actions) actions.remove();
+
+    const links = Array.from(nav.querySelectorAll('a[href]')).filter(function (a) {
+        return !a.closest('.ts-register-save-drop__panel, .ts-list-import-drop__panel, [role="menu"]');
+    });
+    if (!links.length) {
+        if (actions) nav.appendChild(actions);
+        return;
+    }
 
     let dash = null;
     const rest = [];
@@ -227,6 +236,7 @@ function flattenNavBar(nav) {
 
     nav.textContent = '';
     nav.appendChild(frag);
+    if (actions) nav.appendChild(actions);
 }
 
 /**
@@ -264,8 +274,91 @@ function pairLinkHref(href) {
  * bekannter IT-/App-Gegenpart existiert.
  * @param {HTMLElement} sub
  */
+function isItWorkspaceShell() {
+    return !!(
+        typeof document !== 'undefined' &&
+        document.body &&
+        document.body.classList.contains('it-workspace-shell')
+    );
+}
+
+function isCompactChromeHost() {
+    return !!(
+        typeof document !== 'undefined' &&
+        document.body &&
+        (document.body.classList.contains('ts-admin-page') || isItWorkspaceShell())
+    );
+}
+
+/** MS365-Mitgliedschaft: Wechsel läuft über die IT-Navigation, keine zweite Aktionsleiste. */
+function isMembershipToolPage() {
+    if (typeof document === 'undefined') return false;
+    try {
+        const ctx = resolveToolBreadcrumbContext();
+        if (ctx && ctx.taskId === 'dashTaskGruppen') return true;
+    } catch {
+        /* ignore */
+    }
+    try {
+        const path = String(location.pathname || '').replace(/\\/g, '/');
+        return /schueler-lehrer-gruppen|verwaltung\.html|klassenvorstaende|arge-fachgruppen|klassenchats|datenhygiene|weitere-teams-gruppen|gaeste-verwalten|personen-verwaltung/i.test(
+            path
+        );
+    } catch {
+        return !!(document.querySelector && document.querySelector('.mg-page, .vw-page'));
+    }
+}
+
+/**
+ * IT-Shell / Stammdaten: Dashboard- und Pair-Pillen entfernen;
+ * verbleibende fachliche Links als graue Aktionsleiste belassen.
+ * @param {HTMLElement} sub
+ */
+function promoteToolActionRail(sub) {
+    if (!sub) return;
+    const nav = sub.querySelector('.app-tool-chrome__nav, .toolbar');
+    if (!nav) return;
+
+    Array.from(nav.querySelectorAll('a[href]')).forEach(function (a) {
+        if (!(a instanceof HTMLAnchorElement)) return;
+        if (isDashboardBackLink(a) || a.hasAttribute('data-it-workspace-hidden-back')) {
+            a.remove();
+            return;
+        }
+        if (a.hasAttribute('data-ms365-open-portal-app') || a.hasAttribute('data-ms365-open-it-setup')) {
+            a.remove();
+        }
+    });
+
+    const switchLink = nav.querySelector('#slgSwitchToolLink');
+    if (switchLink) switchLink.remove();
+
+    if (isMembershipToolPage()) {
+        nav.hidden = true;
+        nav.setAttribute('data-ms365-membership-rail-omitted', '1');
+        return;
+    }
+
+    const hasItems = nav.querySelector('a[href], button:not([hidden]), input, select, textarea');
+    if (!hasItems) {
+        nav.hidden = true;
+        return;
+    }
+    nav.hidden = false;
+    nav.classList.add('tm-act-rail', 'app-tool-chrome__nav');
+    nav.setAttribute('aria-label', 'Werkzeug-Aktionen');
+    Array.from(nav.querySelectorAll('a[href]')).forEach(function (a) {
+        a.classList.remove('btn', 'btn-success', 'fb-btn', 'fb-btn--ghost');
+        a.classList.add('app-tool-chrome__nav-link');
+    });
+}
+
 function ensureToolPairLink(sub) {
     if (!sub) return;
+    /* Stammdaten / IT-Shell / Mitgliedschaft: keine Pair-Pillen */
+    if (isCompactChromeHost() || isMembershipToolPage()) {
+        return;
+    }
     const nav = ensureNavBar(sub);
 
     document.querySelectorAll('[data-ms365-open-it-setup], [data-ms365-open-portal-app]').forEach(function (a) {
@@ -367,8 +460,23 @@ export function normalizeToolPageChrome(header) {
         }
     });
 
-    placeDashboardInNav(sub);
-    ensureToolPairLink(sub);
+    const isAdminStammdaten =
+        typeof document !== 'undefined' &&
+        document.body &&
+        document.body.classList.contains('ts-admin-page');
+    if (isAdminStammdaten) {
+        sub.querySelectorAll('.app-tool-chrome__nav, .toolbar.ts-register-header-toolbar, .toolbar.app-tool-chrome__nav').forEach(
+            function (nav) {
+                nav.hidden = true;
+            }
+        );
+    } else if (isItWorkspaceShell() || isMembershipToolPage()) {
+        placeDashboardInNav(sub);
+        promoteToolActionRail(sub);
+    } else {
+        placeDashboardInNav(sub);
+        ensureToolPairLink(sub);
+    }
 
     const h1 = sub.querySelector(':scope > h1');
     if (h1) h1.hidden = true;
@@ -379,7 +487,14 @@ export function normalizeToolPageChrome(header) {
 
 export function bootToolPageChrome() {
     normalizeToolPageChrome(null);
-    if (document.body && document.body.classList.contains('it-workspace-shell')) {
+    import('./ms365-data-tables-boot.js')
+        .then(function (m) {
+            if (m && typeof m.bootMs365DataTables === 'function') m.bootMs365DataTables();
+        })
+        .catch(function () {
+            /* ignore */
+        });
+    if (isItWorkspaceShell() || isMembershipToolPage()) {
         document.querySelectorAll('a[data-it-workspace-hidden-back="1"], a.app-tool-chrome__back').forEach(
             function (a) {
                 const label = String(a.textContent || '');
@@ -388,6 +503,12 @@ export function bootToolPageChrome() {
                 }
             }
         );
+        document.querySelectorAll('.header.app-tool-chrome').forEach(function (sub) {
+            if (sub instanceof HTMLElement) promoteToolActionRail(sub);
+        });
+        document.querySelectorAll('#slgSwitchToolLink, a[data-ms365-open-portal-app]').forEach(function (el) {
+            el.remove();
+        });
     }
 }
 

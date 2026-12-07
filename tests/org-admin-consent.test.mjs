@@ -11,16 +11,22 @@ import {
     consumeOrgAdminConsentReturn,
     encodeOrgConsentState,
     getOrgAdminConsentStatus,
+    getOrgConsentLastFlash,
     getOrgConsentLastReturn,
+    rememberOrgConsentFlash,
+    resolveOrgConsentReturnHref,
     isAdminConsentRequiredError,
     isOrgAdminConsentComplete,
     markOrgAdminConsentApp,
     markOrgAdminConsentComplete,
+    oauth2GrantsSuggestOrgConsent,
     orgConsentScopesForApp,
     orgConsentStartUserHint,
     parseOrgConsentState,
+    probeOrgAdminConsentFromGraph,
     resolveOrgConsentAppMeta,
     resolvePlaybookConsentHref,
+    scopesSuggestOrgConsent,
     startOrgAdminConsentFlow,
     teacherAdminConsentHint
 } from '../src/shared/org-admin-consent.js';
@@ -96,6 +102,47 @@ describe('org-admin-consent', () => {
         });
     });
 
+    it('erkennt ausreichende Grant-Scopes für Portal und IT', () => {
+        expect(scopesSuggestOrgConsent('Sites.ReadWrite.All Group.Read.All', 'portal')).toBe(true);
+        expect(scopesSuggestOrgConsent('User.Read', 'portal')).toBe(false);
+        expect(scopesSuggestOrgConsent('Group.ReadWrite.All Directory.ReadWrite.All', 'it')).toBe(true);
+        expect(scopesSuggestOrgConsent('User.Read offline_access', 'it')).toBe(false);
+        expect(
+            oauth2GrantsSuggestOrgConsent([{ scope: 'Sites.ReadWrite.All offline_access' }], 'portal')
+        ).toBe(true);
+    });
+
+    it('probeOrgAdminConsentFromGraph setzt Flags bei vorhandenen Grants', async () => {
+        const storage = memoryStorage();
+        const probe = await probeOrgAdminConsentFromGraph({
+            env,
+            storage,
+            applyLocalFlags: true,
+            getGraphToken: async () => 'tok',
+            graphJson: async (_method, path) => {
+                const p = decodeURIComponent(String(path || ''));
+                if (p.includes('servicePrincipals') && p.includes('portal-client-id')) {
+                    return { value: [{ id: 'sp-portal', appId: 'portal-client-id' }] };
+                }
+                if (p.includes('servicePrincipals') && p.includes('it-client-id')) {
+                    return { value: [{ id: 'sp-it', appId: 'it-client-id' }] };
+                }
+                if (p.includes('oauth2PermissionGrants') && p.includes('sp-portal')) {
+                    return { value: [{ scope: 'Sites.ReadWrite.All Group.Read.All' }] };
+                }
+                if (p.includes('oauth2PermissionGrants') && p.includes('sp-it')) {
+                    return { value: [{ scope: 'Group.ReadWrite.All Directory.ReadWrite.All' }] };
+                }
+                return { value: [] };
+            }
+        });
+        expect(probe.complete).toBe(true);
+        expect(probe.portal).toBe(true);
+        expect(probe.it).toBe(true);
+        expect(isOrgAdminConsentComplete(storage)).toBe(true);
+        expect(probe.message).toMatch(/Portal- und IT-App/i);
+    });
+
     it('startet IT-only ohne Portal-Kette', () => {
         const session = memoryStorage();
         const assigned = [];
@@ -151,7 +198,7 @@ describe('org-admin-consent', () => {
         });
         expect(result.ok).toBe(true);
         expect(result.status.complete).toBe(true);
-        expect(assigned[0]).toBe('tools/playbook-daten-import-verknuepfen.html#consent');
+        expect(assigned[0]).toContain('tools/playbook-daten-import-verknuepfen.html#consent');
     });
 
     it('startet Consent-Navigation im Haupt-Tab (assign callback)', () => {
@@ -179,18 +226,26 @@ describe('org-admin-consent', () => {
         expect(teacherAdminConsentHint('/index.html').message).toMatch(/Administratorgenehmigung/);
     });
 
-    it('liefert Unternehmensanwendungs-Links statt Herausgeber-App-Registrierung', () => {
+    it('liefert Unternehmensanwendungs-Übersicht ohne ManagedApp-objectId', () => {
         expect(buildEnterpriseAppPermissionsUrl('')).toBe(ENTRA_ENTERPRISE_APPS_URL);
-        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).toContain('ManagedAppMenuBlade');
-        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).toContain('it-client-id');
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).toBe(ENTRA_ENTERPRISE_APPS_URL);
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).toContain('StartboardApplicationsMenuBlade');
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).not.toContain('ManagedAppMenuBlade');
         expect(buildEnterpriseAppPermissionsUrl('it-client-id')).not.toContain('RegisteredApps');
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id', 'sp-object-id')).toContain(
+            'ManagedAppMenuBlade'
+        );
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id', 'sp-object-id')).toContain(
+            'objectId/sp-object-id'
+        );
         const meta = resolveOrgConsentAppMeta('it', env);
         expect(meta.displayName).toBe(ORG_CONSENT_IT_APP_NAME);
         expect(meta.clientId).toBe('it-client-id');
-        expect(meta.permissionsUrl).toContain('ManagedAppMenuBlade');
+        expect(meta.enterpriseAppsUrl).toBe(ENTRA_ENTERPRISE_APPS_URL);
+        expect(meta.permissionsUrl).toBe(ENTRA_ENTERPRISE_APPS_URL);
         expect(resolveOrgConsentAppMeta('portal', env).displayName).toBe(ORG_CONSENT_PORTAL_APP_NAME);
-        expect(orgConsentStartUserHint('portal')).toMatch(/adminconsent/i);
-        expect(orgConsentStartUserHint('it')).toMatch(/Unternehmensanwendungen/);
+        expect(orgConsentStartUserHint('portal')).toMatch(/Flash|Rechte-Liste/i);
+        expect(orgConsentStartUserHint('it')).toMatch(/Berechtigungen/);
     });
 
     it('merkt Tenant und App nach erfolgreicher Consent-Rückkehr', () => {
@@ -212,5 +267,17 @@ describe('org-admin-consent', () => {
             tenant: 'tenant-guid-123',
             app: 'it'
         });
+        expect(getOrgConsentLastFlash(storage)).toMatch(/admin_consent=True/i);
+    });
+
+    it('baut absolute Rückkehr-URL und speichert Flash-Query', () => {
+        const abs = resolveOrgConsentReturnHref('tools/playbook-daten-import-verknuepfen.html#consent', {
+            MS365_MSAL_CONFIG: { redirectUri: 'https://app.example/ms365-schooltool.html' },
+            location: { origin: 'https://app.example', href: 'https://app.example/tools/x.html' }
+        });
+        expect(abs).toBe('https://app.example/tools/playbook-daten-import-verknuepfen.html#consent');
+        const storage = memoryStorage();
+        rememberOrgConsentFlash('?admin_consent=True&state=' + encodeOrgConsentState('portal'), storage);
+        expect(getOrgConsentLastFlash(storage)).toMatch(/admin_consent=True/);
     });
 });

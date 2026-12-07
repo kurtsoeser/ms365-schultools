@@ -265,9 +265,25 @@ function bootSessionListeners() {
     window.addEventListener('ms365-auth-state-changed', rerun);
     window.addEventListener('ms365-dashboard-audience-groups-changed', rerun);
     window.addEventListener('ms365-dashboard-tool-access-changed', rerun);
+    function isQuietStammdatenWriteReason(reason) {
+        const r = String(reason || '')
+            .trim()
+            .toLowerCase();
+        return r === 'autosave' || r === 'render' || r === 'writeback';
+    }
+
     // Bootstrap / IT-Sicherung / Stammdaten-Pull: Persona neu auflösen (kein „Hängenbleiben“)
-    window.addEventListener('ms365-tenant-settings-changed', rerun);
-    window.addEventListener('ms365-school-data-written', rerun);
+    // Autosave/Render/Writeback: kein Header-/Persona-Sturm (sonst Flackern alle paar Sekunden)
+    window.addEventListener('ms365-tenant-settings-changed', function (ev) {
+        const reason = (ev && ev.detail && (ev.detail.reason || ev.detail.source)) || '';
+        if (isQuietStammdatenWriteReason(reason)) return;
+        rerun();
+    });
+    window.addEventListener('ms365-school-data-written', function (ev) {
+        const reason = (ev && ev.detail && ev.detail.reason) || '';
+        if (isQuietStammdatenWriteReason(reason)) return;
+        rerun();
+    });
     // License.Access / isDesignatedSchoolIt / Operator oft erst nach dem ersten Persona-Lauf
     window.addEventListener('ms365-license-changed', rerun);
     window.addEventListener('storage', (ev) => {

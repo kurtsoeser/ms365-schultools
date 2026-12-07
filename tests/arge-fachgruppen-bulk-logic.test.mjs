@@ -113,9 +113,13 @@ describe('ARGE & Fachgruppen Seite – Bulk anlegen', () => {
         expect(html).toContain('id="afgBtnBulkRename"');
         expect(html).toContain('id="afgBtnSelectUnmatched"');
         expect(html).toContain('id="afgBulkCreateTeam"');
-        expect(html).toContain('Fehlende anlegen');
-        expect(html).toContain('Mit vorhandenen verknüpfen');
+        expect(html).toContain('Anlegen');
+        expect(html).toContain('Verknüpfen');
+        expect(html).toContain('Mit vorhandenen M365-Gruppen per Alias verknüpfen');
+        expect(html).toContain('Fehlende Gruppen in Microsoft 365 anlegen');
         expect(html).toContain('Gruppennamen vereinheitlichen');
+        expect(html).toContain('gd-selection-bar__head');
+        expect(html).toContain('gd-selection-bar__panel');
         expect(html).toContain('Leer lassen');
         expect(html).toContain('leer = nur Kürzel');
         expect(html).toContain('id="afgSelectionBar"');

@@ -356,7 +356,7 @@
             listActionLabel: null,
             checklist: [
                 'Outlook/Teams: Kalender hinzufügen → aus Verzeichnis (Schulkalender).',
-                'Favoriten: Intranet, Formulare, Lehrerliste pinnen.',
+                'Favoriten: Intranet, Formulare, Stammdaten-Listen pinnen.',
                 'Zielgruppen erklären: öffentliche News vs. Kollegiums-Kanal.',
                 'Kurzhandout oder Folie für die nächste Schilf vorbereiten.'
             ],

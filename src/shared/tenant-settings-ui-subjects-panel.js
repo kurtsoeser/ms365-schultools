@@ -84,6 +84,65 @@ export function installTenantSubjectsPanel(ctx) {
 
                 const tdAction = document.createElement('td');
                 tdAction.className = 'action-cell';
+                tdAction.style.display = 'flex';
+                tdAction.style.gap = '6px';
+                tdAction.style.alignItems = 'center';
+                if (typeof ctx.createM365ManageButton === 'function' && typeof ctx.openSubjectM365Drawer === 'function') {
+                    const btnManage = ctx.createM365ManageButton({
+                        title: 'Microsoft-365-Fachgruppe verwalten'
+                    });
+                    btnManage.setAttribute('data-menu-label', 'In Microsoft 365');
+                    btnManage.addEventListener('click', function () {
+                        const all = ctx.getSubjectsFromTextarea();
+                        void ctx.openSubjectM365Drawer(all[idx] || row);
+                    });
+                    tdAction.appendChild(btnManage);
+                }
+                const btnLinkGroup = document.createElement('button');
+                btnLinkGroup.type = 'button';
+                btnLinkGroup.className = 'mini-btn';
+                btnLinkGroup.title =
+                    'Bestehende Entra-Gruppe verknüpfen (auch E-Mail-Sicherheitsgruppe – nur Einlesen)';
+                btnLinkGroup.setAttribute('data-menu-label', 'Gruppe verknüpfen');
+                btnLinkGroup.innerHTML = '<i class="bi bi-link-45deg" aria-hidden="true"></i>';
+                btnLinkGroup.addEventListener('click', async () => {
+                    const all = ctx.getSubjectsFromTextarea();
+                    const liveRow = all[idx] || row;
+                    if (typeof ctx.pickEntraGroup !== 'function') {
+                        ctx.setSummary('Gruppenauswahl ist nicht verfügbar.', 'warn');
+                        return;
+                    }
+                    if (typeof ctx.upsertSubjectCatalogLink !== 'function') {
+                        ctx.setSummary('Fachgruppen-Verknüpfung ist nicht verfügbar.', 'warn');
+                        return;
+                    }
+                    try {
+                        const picked = await ctx.pickEntraGroup({
+                            title: 'Fachgruppe verknüpfen',
+                            hint:
+                                'Microsoft 365-Gruppe oder E-Mail-Sicherheitsgruppe. Bei Sicherheitsgruppen: Mitglieder als Lehrkräfte einlesen (kein Write-back).',
+                            initialQuery: ctx.normStr(liveRow.code) || ctx.normStr(liveRow.name)
+                        });
+                        if (!picked || !picked.id) return;
+                        ctx.upsertSubjectCatalogLink(liveRow.code, picked);
+                        ctx.setSummary(
+                            (liveRow.code || liveRow.name || 'Fach') +
+                                ' verknüpft mit „' +
+                                (picked.displayName || picked.id) +
+                                '”.',
+                            'ok'
+                        );
+                        if (typeof ctx.renderStatusOverview === 'function') ctx.renderStatusOverview();
+                    } catch (e) {
+                        ctx.setSummary(
+                            'Verknüpfen: ' + (e && e.message ? e.message : String(e)),
+                            'warn'
+                        );
+                    } finally {
+                        ctx.renderSubjectsTableFromTextarea();
+                    }
+                });
+                tdAction.appendChild(btnLinkGroup);
                 const btnDel = document.createElement('button');
                 btnDel.type = 'button';
                 btnDel.className = 'mini-btn';

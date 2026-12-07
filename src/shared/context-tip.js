@@ -10,7 +10,7 @@
         'task-gruppen':
             'Wann? Wenn Schülerinnen, Lehrkräfte, Schulleitung, Verwaltung (Personal) oder Klassenvorstände in großen Gruppen sein sollen (E-Mail, Berechtigungen). Fünf Sammelgruppen im Dashboard – Verwaltung getrennt in Schulleitung (z. B. Direktion) und Personal (Sekretariat, IT …). Zielgruppe pro Rolle in den Stammdaten.',
         'task-intranet':
-            'Wann? Schul-Website (Hub) und Stammdaten-Listen auf der Intranet-Site einrichten – Lehrerliste, Termine, Vertretung. Geführte Reihenfolge: Playbook Intranet.',
+            'Wann? Schul-Website (Hub) und Stammdaten-Listen auf der Intranet-Site einrichten – Lehrkräfte/Schülerinnen/Fächer, Termine, Vertretung. Geführte Reihenfolge: Playbook Intranet.',
         'task-schulapps':
             'Wann? Schul-Apps einrichten und Listen, Automationen, Berechtigungen und Playbooks vorbereiten. Die laufenden Apps verwalten Endnutzer im Portal.',
         'task-personen':
@@ -80,9 +80,10 @@
             'Erziehungsberechtigte den Schülerinnen zuordnen und Klassen-/Jahrgangs-Verteiler erzeugen.',
         'sharepoint-intranet-hub':
             'Schulwebsite/Intranet: Site, Hub, Startlisten und Checkliste Formulare/Medien/News/Stammdaten-Übergabe.',
-        'sharepoint-liste-lehrer': 'Lehrkräfte aus den Stammdaten als Liste auf der Schul-Website veröffentlichen.',
+        'sharepoint-liste-lehrer':
+            'Lehrerliste steckt in den Stammdaten-Listen: Lehrkräfte, Schülerinnen, Fächer und Klassen auf der Website abgleichen.',
         'sharepoint-liste-stammdaten':
-            'Schülerinnen, Fächer und Klassen aus den Stammdaten als SharePoint-Listen auf der gewählten Website anlegen.',
+            'Schülerinnen, Lehrkräfte, Fächer und Klassen aus den Stammdaten als SharePoint-Listen auf der gewählten Website anlegen.',
         'sharepoint-liste-schultermine':
             'Terminliste anlegen, Sync-Health prüfen und Termine per CSV importieren (Ziel Schule/Lehrer/beide).',
         'sharepoint-liste-srdp':

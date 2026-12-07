@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="../src/shared/tool-modern.css">
     <link rel="stylesheet" href="../src/shared/system-admin-shell.css">
     <link rel="stylesheet" href="../src/shared/planner-apps-theme.css">
+    <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css?v=6">
     <link rel="stylesheet" href="../src/tools/elternbrief/elternbrief.css?v=3">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
@@ -81,6 +82,10 @@ button.btn-success {
         } else {
             boot();
         }
+    </script>
+    <script type="module">
+        import { mountGuidedTours } from '../src/shared/guided-tour-runner.js';
+        mountGuidedTours({ page: 'elternbrief' });
     </script>
 </body>
 </html>

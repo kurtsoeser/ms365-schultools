@@ -160,6 +160,43 @@ export function noteGraphAction(entry) {
  * @param {number} status
  * @returns {boolean}
  */
+/**
+ * Graph-Fehlertexte oft nur „Invalid request“ – Code/innerError mitnehmen.
+ * @param {unknown} data
+ * @param {string} [fallbackText]
+ * @param {number} [status]
+ */
+export function formatGraphErrorMessage(data, fallbackText, status) {
+    if (data && typeof data === 'object') {
+        const err = /** @type {Record<string, unknown>} */ (data).error;
+        if (err && typeof err === 'object') {
+            const e = /** @type {Record<string, unknown>} */ (err);
+            const parts = [];
+            if (e.code) parts.push(String(e.code));
+            if (e.message) parts.push(String(e.message));
+            const inner = e.innerError;
+            if (inner && typeof inner === 'object') {
+                const inn = /** @type {Record<string, unknown>} */ (inner);
+                if (inn.message && String(inn.message) !== String(e.message || '')) {
+                    parts.push(String(inn.message));
+                }
+                if (inn.code && String(inn.code) !== String(e.code || '')) {
+                    parts.push('inner:' + String(inn.code));
+                }
+                if (inn['request-id']) parts.push('req:' + String(inn['request-id']));
+            }
+            if (parts.length) return parts.join(' – ');
+            try {
+                return JSON.stringify(e);
+            } catch {
+                /* fall through */
+            }
+        }
+    }
+    if (fallbackText) return String(fallbackText);
+    return status != null ? 'HTTP ' + status : 'Unbekannter Graph-Fehler';
+}
+
 export function shouldRetryGraphStatus(status) {
     const n = Number(status) || 0;
     return n === 429 || (n >= 500 && n <= 599);
@@ -317,10 +354,7 @@ export async function graphJson(method, pathOrUrl, token, body, extraHeaders, op
         }
     }
     if (!res.ok) {
-        const msg =
-            typeof data === 'object' && data && data.error
-                ? data.error.message || JSON.stringify(data.error)
-                : text || String(res.status);
+        const msg = formatGraphErrorMessage(data, text, res.status);
         const err = new Error(method + ' ' + pathOrUrl + ': ' + msg);
         /** @type {any} */ (err).status = res.status;
         /** @type {any} */ (err).payload = data;

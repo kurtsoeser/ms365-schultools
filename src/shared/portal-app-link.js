@@ -107,13 +107,24 @@ export function resolvePortalSwitchTarget(href) {
     if (!leaf) return { action: 'navigate', href: 'index.html' };
     if (/^index\.html$/i.test(leaf)) return { action: 'stay', href: raw };
 
+    // Stammdaten / IT-Backend: nie als Portal-App „stay“ – sonst bleibt der
+    // Portal-Klick auf tenant.html hängen (DASHBOARD_TOOL_LINKS zeigt u. a. auf tenant.html#…).
+    if (/^(tenant|dashboard-werkzeug-zugriff)\.html$/i.test(leaf)) {
+        return { action: 'navigate', href: 'index.html' };
+    }
+
     const setupTarget = IT_SETUP_APP_TARGETS[leaf.toLowerCase()];
     if (setupTarget) return { action: 'navigate', href: setupTarget };
 
     const lower = leaf.toLowerCase();
     for (const toolId of Object.keys(DASHBOARD_TOOL_LINKS)) {
         const link = String(DASHBOARD_TOOL_LINKS[toolId] || '');
-        if (leafFromHref(link).toLowerCase() === lower) {
+        const linkLeaf = leafFromHref(link).toLowerCase();
+        // Nur echte App-/Tool-Seiten (nicht IT-Backend-Hashes) als „bleiben“.
+        if (!linkLeaf || /^(tenant|dashboard-werkzeug-zugriff|index)\.html$/i.test(linkLeaf)) {
+            continue;
+        }
+        if (linkLeaf === lower) {
             return { action: 'stay', href: raw };
         }
     }

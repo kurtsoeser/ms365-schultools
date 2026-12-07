@@ -116,11 +116,18 @@ Gemeinsam: Melder vs. Admin über `betrieb-admin-entra.js` (dieselben Gruppen wi
 
 ### 4.8 Gemeinsame Stammdaten-Listen
 
-Nicht eine App, aber die Unterlage für KV und Lehrkräfte:
+Nicht eine App, aber die Unterlage für KV und Lehrkräfte. Liegen auf der **Intranet-Site** (`intranetSiteUrl`), nicht auf den Tool-Sites.
 
-| Listen | Rechte-Profil | Speicher |
-|--------|----------------|----------|
-| `Lehrerinnen`, `Klassen` (Titel aus Intranet-Setup) | Admin Vollzugriff, Lehrer lesen, Schüler je Profil | `ms365-stammdaten-listen-perms-v1` |
+| Listen | Rechte-Profil (Default) | Speicher |
+|--------|--------------------------|----------|
+| `Schülerinnen` | Admin Vollzugriff, Lehrer Beitragen, **Schüler kein Zugriff** | `ms365-stammdaten-listen-perms-v1` |
+| `Fächer`, `Fachgruppen` | Admin Vollzugriff, Lehrer/Schüler Lesen | wie oben |
+| `ARGEs` | Admin Vollzugriff, Lehrer Beitragen, Schüler kein Zugriff | wie oben |
+| `Klassen` | Admin Vollzugriff, Lehrer Beitragen, Schüler Lesen | wie oben |
+| `Lehrerinnen` | Admin Vollzugriff, Lehrer/Schüler Lesen | wie oben |
+| `Lehrer je Klasse` | Admin Vollzugriff, Lehrer Beitragen, Schüler kein Zugriff | wie oben |
+
+**Abgrenzung:** Planer-/Betriebslisten (Freistellung, sRDP, Schularbeiten …) haben eigene Sites und eigene Matrizen – Rechte nicht „übers Kreuz“ mit Stammdaten vermischen.
 
 Schüler-Stammdaten-Portal ist ein Sonderfall: Schul-IT und Sekretariat, Eltern mit PIN, Schreiben über Gateway. Kein Genehmigungs-Planer.
 

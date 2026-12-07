@@ -1150,48 +1150,62 @@ try {
         const fresh = ageHours < 24;
         const aging = ageHours >= 24 && ageHours < 72;
         const localFirst = isStammdatenLocalFirstRebuild();
-        if (statusEl) {
-            if (localFirst) {
-                const when = last && !isNaN(ts) ? formatBackupWhenDe(last) : '';
-                const manual = isSpoManualBackupAllowedUi();
-                statusEl.textContent = when
-                    ? (manual ? 'Zuletzt gesichert: ' : 'Lokal-First · Backup zuletzt: ') + when
-                    : manual
-                      ? 'Noch nicht gesichert – Browser oder IT-Bibliothek'
-                      : 'Lokal-First · bitte Browser-Backup exportieren';
-                statusEl.className =
-                    'ms365-backup-panel__status' +
-                    (fresh ? ' ms365-backup-panel__status--ok' : ' ms365-backup-panel__status--warn');
-            } else if (!last || isNaN(ts)) {
-                statusEl.textContent = 'Noch nicht gesichert';
-                statusEl.className = 'ms365-backup-panel__status ms365-backup-panel__status--warn';
-            } else {
-                const when = formatBackupWhenDe(last);
-                statusEl.textContent =
-                    'Zuletzt gesichert: ' + when + (fresh ? ' ✅' : ' – bitte erneuern');
-                statusEl.className =
-                    'ms365-backup-panel__status' +
-                    (fresh ? ' ms365-backup-panel__status--ok' : ' ms365-backup-panel__status--warn');
+        let statusText = '';
+        let statusClass = 'ms365-backup-panel__status';
+        if (localFirst) {
+            const when = last && !isNaN(ts) ? formatBackupWhenDe(last) : '';
+            const manual = isSpoManualBackupAllowedUi();
+            statusText = when
+                ? (manual ? 'Zuletzt gesichert: ' : 'Lokal-First · Backup zuletzt: ') + when
+                : manual
+                  ? 'Noch nicht gesichert – Browser oder IT-Bibliothek'
+                  : 'Lokal-First · bitte Browser-Backup exportieren';
+            statusClass += fresh ? ' ms365-backup-panel__status--ok' : ' ms365-backup-panel__status--warn';
+        } else if (!last || isNaN(ts)) {
+            statusText = 'Noch nicht gesichert';
+            statusClass += ' ms365-backup-panel__status--warn';
+        } else {
+            const when = formatBackupWhenDe(last);
+            statusText = 'Zuletzt gesichert: ' + when + (fresh ? ' ✅' : ' – bitte erneuern');
+            statusClass += fresh ? ' ms365-backup-panel__status--ok' : ' ms365-backup-panel__status--warn';
+        }
+        const tone = fresh ? 'ok' : aging ? 'warn' : 'stale';
+        const title = fresh
+            ? 'Datensicherung – zuletzt: ' + formatBackupWhenDe(last)
+            : 'Datensicherung – bitte sichern';
+        const aria = fresh ? 'Datensicherung (aktuell)' : 'Datensicherung (nicht aktuell)';
+        const sig = [tone, statusText, title, localFirst ? '1' : '0'].join('|');
+        if (trigger && trigger.dataset.ms365BackupUiSig === sig) {
+            if (statusEl && statusEl.textContent === statusText && statusEl.className === statusClass) {
+                return;
             }
+        }
+        if (statusEl) {
+            if (statusEl.textContent !== statusText) statusEl.textContent = statusText;
+            if (statusEl.className !== statusClass) statusEl.className = statusClass;
         }
         const dot = trigger ? trigger.querySelector('.ms365-backup-header__dot') : null;
         if (dot) {
-            dot.classList.remove('ms365-backup-header__dot--ok', 'ms365-backup-header__dot--warn', 'ms365-backup-header__dot--stale');
-            if (fresh) dot.classList.add('ms365-backup-header__dot--ok');
-            else if (aging) dot.classList.add('ms365-backup-header__dot--warn');
-            else dot.classList.add('ms365-backup-header__dot--stale');
+            const wantOk = tone === 'ok';
+            const wantWarn = tone === 'warn';
+            const wantStale = tone === 'stale';
+            if (dot.classList.contains('ms365-backup-header__dot--ok') !== wantOk) {
+                dot.classList.toggle('ms365-backup-header__dot--ok', wantOk);
+            }
+            if (dot.classList.contains('ms365-backup-header__dot--warn') !== wantWarn) {
+                dot.classList.toggle('ms365-backup-header__dot--warn', wantWarn);
+            }
+            if (dot.classList.contains('ms365-backup-header__dot--stale') !== wantStale) {
+                dot.classList.toggle('ms365-backup-header__dot--stale', wantStale);
+            }
         }
         if (trigger) {
             trigger.classList.toggle('ms365-backup-header__btn--ok', !!fresh);
             trigger.classList.toggle('ms365-backup-header__btn--stale', !fresh && !aging);
             trigger.classList.toggle('ms365-backup-header__btn--aging', !!aging);
-            trigger.title = fresh
-                ? 'Datensicherung – zuletzt: ' + formatBackupWhenDe(last)
-                : 'Datensicherung – bitte sichern';
-            trigger.setAttribute(
-                'aria-label',
-                fresh ? 'Datensicherung (aktuell)' : 'Datensicherung (nicht aktuell)'
-            );
+            if (trigger.title !== title) trigger.title = title;
+            if (trigger.getAttribute('aria-label') !== aria) trigger.setAttribute('aria-label', aria);
+            trigger.dataset.ms365BackupUiSig = sig;
         }
     }
 
@@ -1405,19 +1419,35 @@ try {
         const onOrg = isOnSchulOrganigrammPage();
         const onLists = isOnStammdatenListsView();
         if (stammdaten) {
-            stammdaten.classList.toggle('is-active', onLists);
-            if (onLists) stammdaten.setAttribute('aria-current', 'page');
-            else stammdaten.removeAttribute('aria-current');
-            stammdaten.hidden = false;
+            if (stammdaten.classList.contains('is-active') !== onLists) {
+                stammdaten.classList.toggle('is-active', onLists);
+            }
+            if (onLists) {
+                if (stammdaten.getAttribute('aria-current') !== 'page') {
+                    stammdaten.setAttribute('aria-current', 'page');
+                }
+            } else if (stammdaten.hasAttribute('aria-current')) {
+                stammdaten.removeAttribute('aria-current');
+            }
+            if (stammdaten.hidden) stammdaten.hidden = false;
+            const listsHref = resolveTenantPageHref().replace(/#.*$/, '');
+            if (stammdaten.getAttribute('href') !== listsHref) stammdaten.href = listsHref;
         }
         if (organigramm) {
-            organigramm.classList.toggle('is-active', onOrg);
-            if (onOrg) organigramm.setAttribute('aria-current', 'page');
-            else organigramm.removeAttribute('aria-current');
-            organigramm.hidden = false;
-            organigramm.href = resolveSchulOrganigrammHref();
+            if (organigramm.classList.contains('is-active') !== onOrg) {
+                organigramm.classList.toggle('is-active', onOrg);
+            }
+            if (onOrg) {
+                if (organigramm.getAttribute('aria-current') !== 'page') {
+                    organigramm.setAttribute('aria-current', 'page');
+                }
+            } else if (organigramm.hasAttribute('aria-current')) {
+                organigramm.removeAttribute('aria-current');
+            }
+            if (organigramm.hidden) organigramm.hidden = false;
+            const orgHref = resolveSchulOrganigrammHref();
+            if (organigramm.getAttribute('href') !== orgHref) organigramm.href = orgHref;
         }
-        if (stammdaten) stammdaten.href = resolveTenantPageHref().replace(/#.*$/, '');
     }
 
     function ensureHeaderNavLink(container, opts) {
@@ -1676,6 +1706,13 @@ try {
             .catch(function () {
                 /* ignore */
             });
+        import('./ms365-data-tables-boot.js')
+            .then(function (m) {
+                if (m && typeof m.bootMs365DataTables === 'function') m.bootMs365DataTables();
+            })
+            .catch(function () {
+                /* ignore */
+            });
         import('./app-header-chrome.js')
             .then(function (m) {
                 if (m && typeof m.normalizeAppHeaderActionsOrder === 'function') {
@@ -1701,6 +1738,15 @@ try {
     function ensureHeaderWidget() {
         const header = document.getElementById('adminAppTopActions') || $('.header') || $('header');
         if (!header) return;
+        const wrap = document.getElementById('ms365AuthWidget');
+        const alreadyPlaced =
+            !!(wrap && wrap.querySelector('#ms365AuthMenu') && wrap.parentElement && header.contains(wrap));
+        if (alreadyPlaced) {
+            // Kein erneutes place/auth-widget-ready – sonst Header-Flackern (Persona/Autosave-Kette)
+            syncSchoolContextHeaderActive();
+            refreshBackupHeaderStatus();
+            return;
+        }
         placeAuthWidgetInMenuHeader();
         try {
             window.dispatchEvent(new CustomEvent('ms365-auth-widget-ready'));
@@ -2203,6 +2249,14 @@ try {
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
+    // Daten-Tabellen unabhängig vom Auth-Widget booten
+    import('./ms365-data-tables-boot.js')
+        .then(function (m) {
+            if (m && typeof m.bootMs365DataTables === 'function') m.bootMs365DataTables();
+        })
+        .catch(function () {
+            /* ignore */
+        });
     try {
         window.addEventListener('hashchange', function () {
             syncSchoolContextHeaderActive();

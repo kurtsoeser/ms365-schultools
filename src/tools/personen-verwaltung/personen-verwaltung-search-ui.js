@@ -1,5 +1,5 @@
 /**
- * Suche/Filter/Baum/Stats (Analyse 02 Phase B).
+ * Suche/Filter/Tabelle/Stats (Analyse 02 Phase B).
  */
 import { pv } from './personen-verwaltung-state.js';
 import {
@@ -170,7 +170,7 @@ export function refreshLicenseFilter() {
     if (current && values[current]) sel.value = current;
 }
 
-export function updateStatsPanel() {
+function countUserStats() {
     const total = pv.loadedUsers.length;
     let members = 0;
     let guests = 0;
@@ -185,152 +185,163 @@ export function updateStatsPanel() {
         if (u.onPremisesSyncEnabled === true) adSync++;
         if (u.adFlagged) flagged++;
     }
+    return { total, members, guests, active, adSync, flagged };
+}
+
+/** Eine kompakte Meta-Zeile statt Kacheln + AD-Banner + Fortschrittszeile. */
+export function refreshListMeta() {
+    const summary = document.getElementById('pvListSummary');
+    const progress = document.getElementById('pvProgress');
+    const stats = countUserStats();
     const el = function (id, val) {
         const n = document.getElementById(id);
         if (n) n.textContent = val;
     };
-    el('pvStatTotal', total ? String(total) : '–');
-    el('pvStatMember', total ? String(members) : '–');
-    el('pvStatGuest', total ? String(guests) : '–');
-    el('pvStatActive', total ? String(active) : '–');
-    const sum = document.getElementById('pvAdSummary');
-    if (sum) {
-        if (!total) {
-            sum.style.display = 'none';
-            sum.textContent = '';
-        } else {
-            sum.style.display = '';
-            sum.innerHTML =
-                '<i class="bi bi-hdd-network" aria-hidden="true"></i> ' +
-                '<button type="button" class="pv-ad-filter-link" data-pv-ad="adSync" title="Filter: mit lokalem AD synchronisiert">' +
-                '<strong>' +
-                String(adSync) +
-                '</strong> mit lokalem AD synchronisiert</button>' +
-                ' · ' +
-                '<button type="button" class="pv-ad-filter-link" data-pv-ad="flagged" title="Filter: markierte Konten">' +
-                '<strong>' +
-                String(flagged) +
-                '</strong> markiert</button>';
-        }
+    el('pvStatTotal', stats.total ? String(stats.total) : '–');
+    el('pvStatMember', stats.total ? String(stats.members) : '–');
+    el('pvStatGuest', stats.total ? String(stats.guests) : '–');
+    el('pvStatActive', stats.total ? String(stats.active) : '–');
+
+    if (!stats.total) {
+        if (summary) summary.textContent = 'Noch nicht eingelesen';
+        if (progress) progress.textContent = '';
+        return;
     }
+
+    const visible =
+        host && typeof host.getVisibleRows === 'function' ? host.getVisibleRows() : getVisibleRows();
+    const countLabel =
+        visible.length !== stats.total
+            ? visible.length + ' von ' + stats.total
+            : String(stats.total);
+
+    if (summary) {
+        summary.innerHTML =
+            '<strong>' +
+            countLabel +
+            '</strong>' +
+            ' · ' +
+            stats.members +
+            ' Mitglieder · ' +
+            stats.guests +
+            ' Gäste · ' +
+            stats.active +
+            ' aktiv' +
+            ' · <button type="button" class="pv-ad-filter-link" data-pv-ad="adSync" title="Filter: mit lokalem AD synchronisiert"><strong>' +
+            stats.adSync +
+            '</strong> AD‑Sync</button>' +
+            ' · <button type="button" class="pv-ad-filter-link" data-pv-ad="flagged" title="Filter: markierte Konten"><strong>' +
+            stats.flagged +
+            '</strong> markiert</button>';
+    }
+    if (progress) {
+        progress.textContent =
+            visible.length !== stats.total
+                ? 'Angezeigt: ' + visible.length + ' von ' + stats.total
+                : 'Geladen: ' + stats.total;
+    }
+}
+
+export function updateStatsPanel() {
+    refreshListMeta();
 }
 
 export function updateProgressLine() {
-    const progress = document.getElementById('pvProgress');
-    const summary = document.getElementById('pvListSummary');
-    if (!pv.loadedUsers.length) {
-        if (progress) progress.textContent = '';
-        if (summary) summary.textContent = 'Noch nicht eingelesen';
-        return;
-    }
-    const visible =
-        host && typeof host.getVisibleRows === 'function' ? host.getVisibleRows() : getVisibleRows();
-    const base = 'Geladen: ' + pv.loadedUsers.length + ' Person(en).';
-    if (progress) {
-        if (visible.length !== pv.loadedUsers.length) {
-            progress.textContent = base + ' Angezeigt: ' + visible.length + ' Treffer.';
-        } else {
-            progress.textContent = base;
-        }
-    }
-    if (summary) {
-        if (visible.length !== pv.loadedUsers.length) {
-            summary.textContent = visible.length + ' von ' + pv.loadedUsers.length + ' angezeigt';
-        } else {
-            summary.textContent = pv.loadedUsers.length + ' Person(en)';
-        }
-    }
+    refreshListMeta();
 }
 
+function pillHtml(className, text, title) {
+    const cls = className ? 'pill ' + className : 'pill';
+    const t = title ? ' title="' + String(title).replace(/"/g, '&quot;') + '"' : '';
+    return '<span class="' + cls + '"' + t + '>' + String(text || '') + '</span>';
+}
+
+/** Tabellenansicht (wie Stammdaten Schüler) – ersetzt die frühere Baumliste. */
 export function renderUserTree() {
-    const tree = document.getElementById('pvTree');
-    if (!tree) return;
-    tree.replaceChildren();
+    const tbody = document.getElementById('pvTree');
+    if (!tbody) return;
+    tbody.replaceChildren();
     const rows =
         host && typeof host.getVisibleRows === 'function' ? host.getVisibleRows() : getVisibleRows();
 
     if (!rows.length) {
-        const li = document.createElement('li');
-        const p = document.createElement('p');
-        p.className = 'muted';
-        p.style.margin = '0';
-        p.style.padding = '14px 12px';
-        p.textContent = pv.loadedUsers.length ? 'Keine Treffer für die Filter.' : 'Noch keine Daten – „Einlesen“ wählen.';
-        li.appendChild(p);
-        tree.appendChild(li);
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'muted';
+        td.textContent = pv.loadedUsers.length
+            ? 'Keine Treffer für die Filter.'
+            : 'Noch keine Daten – „Einlesen“ wählen.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
         updateProgressLine();
         return;
     }
 
+    const frag = document.createDocumentFragment();
     for (let i = 0; i < rows.length; i++) {
         const u = rows[i];
-        const li = document.createElement('li');
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'pv-tree-row';
-        btn.dataset.pvSelectUser = u.id || '';
-        btn.setAttribute('aria-current', pv.selectedUserId && u.id === pv.selectedUserId ? 'true' : 'false');
+        const tr = document.createElement('tr');
+        tr.className = 'pv-user-row';
+        tr.dataset.pvSelectUser = u.id || '';
+        tr.setAttribute('role', 'link');
+        tr.tabIndex = 0;
+        tr.title = 'Detail öffnen';
+        if (pv.selectedUserId && u.id === pv.selectedUserId) {
+            tr.classList.add('is-selected');
+            tr.setAttribute('aria-current', 'true');
+        }
 
         const isGuest = String(u.userType || '').toLowerCase() === 'guest';
-        const iconWrap = document.createElement('span');
-        iconWrap.className = 'pv-tree-icon';
-        const icon = document.createElement('i');
-        icon.className = isGuest ? 'bi bi-person-badge' : 'bi bi-person-fill';
-        icon.setAttribute('aria-hidden', 'true');
-        iconWrap.appendChild(icon);
+        const name = u.displayName || u.userPrincipalName || u.mail || '(ohne Namen)';
+        const upn = u.userPrincipalName || u.mail || '';
+        const licSum = userLicenseSummary(u);
+        const licLabel = licSum && licSum.hasAny ? licSum.primaryLabel : '–';
 
-        const main = document.createElement('div');
-        main.className = 'pv-tree-main';
-        const title = document.createElement('div');
-        title.className = 'pv-tree-title';
-        title.textContent = u.displayName || u.userPrincipalName || u.mail || '(ohne Namen)';
-        const sub = document.createElement('div');
-        sub.className = 'pv-tree-sub';
-        sub.textContent = u.userPrincipalName || u.mail || u.id || '';
-        main.appendChild(title);
-        main.appendChild(sub);
-
-        const meta = document.createElement('div');
-        meta.className = 'pv-tree-meta';
-        const pillType = document.createElement('span');
-        pillType.className = 'pill' + (isGuest ? '' : ' ok');
-        pillType.textContent = userTypeLabel(u.userType);
-        meta.appendChild(pillType);
-        if (u.accountEnabled === false) {
-            const pillOff = document.createElement('span');
-            pillOff.className = 'pill err';
-            pillOff.textContent = 'Inaktiv';
-            meta.appendChild(pillOff);
-        }
+        const statusBits = [];
+        if (u.accountEnabled === false) statusBits.push(pillHtml('err', 'Inaktiv'));
+        else statusBits.push(pillHtml('ok', 'Aktiv'));
         if (u.onPremisesSyncEnabled === true) {
-            const pillAd = document.createElement('span');
-            pillAd.className = 'pill warn';
-            pillAd.title =
-                'Aus lokalem Active Directory synchronisiert' +
-                (u.onPremisesSamAccountName ? ' · SAM: ' + u.onPremisesSamAccountName : '');
-            pillAd.textContent = 'AD‑Sync';
-            meta.appendChild(pillAd);
+            statusBits.push(
+                pillHtml(
+                    'warn',
+                    'AD‑Sync',
+                    'Aus lokalem Active Directory synchronisiert' +
+                        (u.onPremisesSamAccountName ? ' · SAM: ' + u.onPremisesSamAccountName : '')
+                )
+            );
         }
         if (u.adFlagged) {
-            const pillFlag = document.createElement('span');
-            pillFlag.className = 'pill';
-            pillFlag.title = u.adFlagNote ? String(u.adFlagNote) : 'Für lokalen Admin markiert';
-            pillFlag.textContent = 'Markiert';
-            meta.appendChild(pillFlag);
-        }
-        if (u.department) {
-            const pillDep = document.createElement('span');
-            pillDep.className = 'pill muted-pill';
-            pillDep.textContent = String(u.department).trim();
-            meta.appendChild(pillDep);
+            statusBits.push(
+                pillHtml('', 'Markiert', u.adFlagNote ? String(u.adFlagNote) : 'Für lokalen Admin markiert')
+            );
         }
 
-        btn.appendChild(iconWrap);
-        btn.appendChild(main);
-        btn.appendChild(meta);
-        li.appendChild(btn);
-        tree.appendChild(li);
+        tr.innerHTML =
+            '<td><strong>' +
+            String(name).replace(/</g, '&lt;') +
+            '</strong></td>' +
+            '<td class="pv-td-mono">' +
+            String(upn).replace(/</g, '&lt;') +
+            '</td>' +
+            '<td>' +
+            pillHtml(isGuest ? '' : 'ok', userTypeLabel(u.userType)) +
+            '</td>' +
+            '<td>' +
+            String(u.department || '–').replace(/</g, '&lt;') +
+            '</td>' +
+            '<td>' +
+            String(licLabel).replace(/</g, '&lt;') +
+            '</td>' +
+            '<td class="pv-td-status">' +
+            statusBits.join(' ') +
+            '</td>' +
+            '<td class="action-cell"><button type="button" class="mini-btn fb-btn fb-btn--ghost" data-pv-select-user="' +
+            String(u.id || '').replace(/"/g, '') +
+            '">Öffnen</button></td>';
+
+        frag.appendChild(tr);
     }
+    tbody.appendChild(frag);
     updateProgressLine();
 }
-

@@ -263,7 +263,7 @@ export function buildHygieneTargets(container, settings) {
         groupId: kvGid || null,
         listCount: kvEmails.length,
         toolHref: 'klassenvorstaende.html',
-        reviewHint: 'Mitglieder vergleichen / synchronisieren'
+        reviewHint: 'Mitglieder vergleichen / synchronisieren (Stammdaten › Klassen)'
     });
 
     classes.forEach(function (cls) {

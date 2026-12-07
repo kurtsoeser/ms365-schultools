@@ -56,9 +56,11 @@ import { isStammdatenLocalFirst, localFirstStatusMessage } from './stammdaten-lo
 import {
     enrichClassesFromLinkedGroups,
     enrichClassesKvFromGraphOwners,
+    enrichArgesHeadFromGraphOwners,
     collectPriorClassFieldsByCode,
     deriveClassEntryFromGroup,
-    fillRegisterRowsHeadFromGroupOwners
+    fillRegisterRowsHeadFromGroupOwners,
+    pickHeadFromGraphGroupOwners
 } from './class-list-enrich.js';
 import {
     enrichSubjectsFromCatalogSources,
@@ -67,7 +69,7 @@ import {
     subjectsFromImportPayload,
     deriveSubjectEntryFromGroup
 } from './subject-list-enrich.js';
-import { pickEntraGroupsMulti } from './entra-group-picker.js';
+import { pickEntraGroup, pickEntraGroupsMulti } from './entra-group-picker.js';
 import { pickEntraUser } from './entra-user-picker.js';
 import { studentBelongsToClassRow } from './class-student-match.js';
 import {
@@ -107,9 +109,15 @@ import { installTenantSchoolGroupsPanel } from './tenant-settings-ui-school-grou
 import { installTenantTeachersLifecycle } from './tenant-settings-ui-teachers-lifecycle.js';
 import { installTenantImportFlows } from './tenant-settings-ui-import-flows.js';
 import { installTenantStudentsPanel } from './tenant-settings-ui-students-panel.js';
+import { installTenantElternPanel } from './tenant-settings-ui-eltern-panel.js';
 import { installTenantClassesPanel } from './tenant-settings-ui-classes-panel.js';
+import { wireTenantListDualViews } from './stammdaten-list-dual-view.js';
+import { installTenantUnterrichtsteamsPanel } from './tenant-settings-ui-unterrichtsteams-panel.js';
 import { installTenantRenderStorage } from './tenant-settings-ui-render.js';
 import { installTenantBindEvents } from './tenant-settings-ui-bind-events.js';
+import { ensureTableColumnResize, initTableColumnResize } from './table-column-resize.js';
+import { installStammdatenM365DrawerWire } from './stammdaten-m365-tenant-wire.js';
+import { installStammdatenPersonDrawerWire } from './stammdaten-person-tenant-wire.js';
 
 installTenantSettingsImportApis();
 
@@ -158,14 +166,17 @@ function createCtx() {
         localFirstStatusMessage,
         enrichClassesFromLinkedGroups,
         enrichClassesKvFromGraphOwners,
+        enrichArgesHeadFromGraphOwners,
         collectPriorClassFieldsByCode,
         deriveClassEntryFromGroup,
         fillRegisterRowsHeadFromGroupOwners,
+        pickHeadFromGraphGroupOwners,
         enrichSubjectsFromCatalogSources,
         subjectCatalogShrinkReport,
         formatSubjectCatalogShrinkConfirmDe,
         subjectsFromImportPayload,
         deriveSubjectEntryFromGroup,
+        pickEntraGroup,
         pickEntraGroupsMulti,
         pickEntraUser,
         studentBelongsToClassRow,
@@ -224,6 +235,8 @@ function bindUi() {
 
     installTenantStatusPanel(ctx);
     installTenantBindSetup(ctx);
+    installStammdatenM365DrawerWire(ctx);
+    installStammdatenPersonDrawerWire(ctx);
     installTenantArgesPanel(ctx);
     installTenantDirectoryHelpers(ctx);
     installTenantSubjectsPanel(ctx);
@@ -235,9 +248,15 @@ function bindUi() {
     installTenantTeachersLifecycle(ctx);
     installTenantImportFlows(ctx);
     installTenantStudentsPanel(ctx);
+    installTenantElternPanel(ctx);
     installTenantClassesPanel(ctx);
+    wireTenantListDualViews(ctx);
+    installTenantUnterrichtsteamsPanel(ctx);
     installTenantRenderStorage(ctx);
     installTenantBindEvents(ctx);
+    ctx.ensureTableColumnResize = ensureTableColumnResize;
+    window.ms365EnsureTableColumnResize = ensureTableColumnResize;
+    initTableColumnResize(document);
 }
 
 // Im gebauten Bundle steht dieses Modul im <head> und läuft vor den defer-Skripten
@@ -251,7 +270,15 @@ function tenantCoreReady() {
 }
 function bindUiWhenReady() {
     if (bindUiDone) return true;
-    if (document.getElementById('tenantSettingsForm') && !tenantCoreReady()) return false;
+    const form = document.getElementById('tenantSettingsForm');
+    if (!form) return false;
+    // Nav sofort verdrahten – sonst wirken Sub-Tabs (Rollen, E-Mail, …) tot, solange Core noch lädt.
+    try {
+        mountTenantStammdatenSetupNav();
+    } catch {
+        /* ignore */
+    }
+    if (!tenantCoreReady()) return false;
     bindUiDone = true;
     bindUi();
     return true;

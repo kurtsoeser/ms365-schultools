@@ -49,6 +49,7 @@ export function installTenantTeachersTable(ctx) {
         table.querySelectorAll('th.is-sortable').forEach((th) => {
             const label = th.dataset.label || th.textContent.replace(/\s*[▲▼]\s*$/, '').trim();
             th.dataset.label = label;
+            const resizeHandle = th.querySelector('.ms365-col-resize');
             th.textContent = label;
             th.setAttribute('aria-sort', 'none');
             if (sortState.key && th.dataset.sortKey === sortState.key) {
@@ -59,7 +60,13 @@ export function installTenantTeachersTable(ctx) {
                 th.appendChild(ind);
                 th.setAttribute('aria-sort', sortState.dir === -1 ? 'descending' : 'ascending');
             }
+            if (resizeHandle) th.appendChild(resizeHandle);
         });
+        if (typeof ctx.ensureTableColumnResize === 'function') {
+            ctx.ensureTableColumnResize(table);
+        } else if (typeof window.ms365EnsureTableColumnResize === 'function') {
+            window.ms365EnsureTableColumnResize(table);
+        }
     }
 
     ctx.toggleTenantSortState = function toggleTenantSortState(sortState, key) {
@@ -148,6 +155,33 @@ export function installTenantTeachersTable(ctx) {
     }
 
     /**
+     * Ein-Klick-Bearbeitung wie Klassen/ARGE (nicht für Namenszelle mit Personen-Drawer).
+     * @param {HTMLElement} td
+     * @param {() => string} getInitial
+     * @param {(next: string, meta: object) => void} onCommit
+     * @param {{ title?: string }} [opts]
+     */
+    ctx.bindPersonEditableCell = function bindPersonEditableCell(td, getInitial, onCommit, opts) {
+        td.classList.add('is-editable-cell');
+        td.title = (opts && opts.title) || 'Klicken zum Bearbeiten';
+        td.style.cursor = 'text';
+        const open = function () {
+            if (td.querySelector('input.cell-editor')) return;
+            ctx.startCellEdit(td, typeof getInitial === 'function' ? getInitial() : '', onCommit, {
+                tabAdvance: true
+            });
+        };
+        td.addEventListener('click', function (e) {
+            if (e.target && e.target.closest && e.target.closest('input.cell-editor')) return;
+            open();
+        });
+        td.addEventListener('dblclick', function (e) {
+            e.preventDefault();
+            open();
+        });
+    };
+
+    /**
      * Lehrkraft ohne E-Mail in Entra suchen und E-Mail (+ Match) in die Zeile schreiben.
      * @param {number} idx
      * @param {string} nameHint
@@ -228,24 +262,40 @@ export function installTenantTeachersTable(ctx) {
             const tr = document.createElement('tr');
 
             const tdCode = document.createElement('td');
-            tdCode.innerHTML = `<code>${row.code || ''}</code>`;
-            tdCode.title = 'Doppelklick zum Bearbeiten';
-            tdCode.addEventListener('dblclick', () => {
-                ctx.startCellEdit(tdCode, row.code, (next, meta) => {
+            tdCode.innerHTML = row.code ? `<code>${row.code}</code>` : '–';
+            ctx.bindPersonEditableCell(
+                tdCode,
+                () => {
+                    const all = ctx.getTeachersFromTextarea();
+                    return all[idx] ? presentValue(all[idx].code) : '';
+                },
+                (next, meta) => {
                     const all = ctx.getTeachersFromTextarea();
                     if (!all[idx]) return ctx.renderTeachersTableFromTextarea();
                     const prev = all[idx].code;
                     all[idx].code = meta && meta.cancelled ? prev : ctx.normCode(next);
                     ctx.setTeachersTextareaFromRows(all);
                     ctx.renderTeachersTableFromTextarea();
-                });
-            });
+                },
+                { title: 'Kürzel – Klicken zum Bearbeiten' }
+            );
 
             const tdName = document.createElement('td');
             tdName.textContent = presentText(row.name);
-            tdName.title = 'Doppelklick zum Bearbeiten';
-            tdName.addEventListener('dblclick', () => {
-                ctx.startCellEdit(tdName, presentValue(row.name), (next, meta) => {
+            tdName.classList.add('is-editable-cell', 'ts-person-name-cell');
+            tdName.title = 'Klick: Person in Microsoft 365 · Doppelklick: Name bearbeiten';
+            tdName.style.cursor = 'pointer';
+            if (typeof ctx.openTeacherPersonDrawer === 'function') {
+                tdName.addEventListener('click', function (ev) {
+                    if (ev.detail > 1) return;
+                    if (ev.target && ev.target.closest && ev.target.closest('input.cell-editor')) return;
+                    const all = ctx.getTeachersFromTextarea();
+                    void ctx.openTeacherPersonDrawer(all[idx] || row);
+                });
+            }
+            tdName.addEventListener('dblclick', (ev) => {
+                ev.preventDefault();
+                ctx.startCellEdit(tdName, presentValue((ctx.getTeachersFromTextarea()[idx] || row).name), (next, meta) => {
                     const all = ctx.getTeachersFromTextarea();
                     if (!all[idx]) return ctx.renderTeachersTableFromTextarea();
                     const prev = all[idx].name;
@@ -257,17 +307,22 @@ export function installTenantTeachersTable(ctx) {
 
             const tdEmail = document.createElement('td');
             tdEmail.textContent = presentText(row.email);
-            tdEmail.title = 'Doppelklick zum Bearbeiten';
-            tdEmail.addEventListener('dblclick', () => {
-                ctx.startCellEdit(tdEmail, presentValue(row.email), (next, meta) => {
+            ctx.bindPersonEditableCell(
+                tdEmail,
+                () => {
+                    const all = ctx.getTeachersFromTextarea();
+                    return all[idx] ? presentValue(all[idx].email) : '';
+                },
+                (next, meta) => {
                     const all = ctx.getTeachersFromTextarea();
                     if (!all[idx]) return ctx.renderTeachersTableFromTextarea();
                     const prev = all[idx].email;
                     all[idx].email = meta && meta.cancelled ? prev : ctx.normStr(next).toLowerCase();
                     ctx.setTeachersTextareaFromRows(all);
                     ctx.renderTeachersTableFromTextarea();
-                });
-            });
+                },
+                { title: 'E-Mail – Klicken zum Bearbeiten' }
+            );
 
             const tdMs = ctx.buildDirectoryMatchCell(tr, row.email);
 
@@ -279,6 +334,21 @@ export function installTenantTeachersTable(ctx) {
             tdAction.style.alignItems = 'center';
             const dir = ctx.getDirectoryMatchByEmail(row.email);
             const hasEmail = !!(row.email && String(row.email).includes('@'));
+            if (
+                typeof ctx.createPersonOpenButton === 'function' &&
+                typeof ctx.openTeacherPersonDrawer === 'function' &&
+                (hasEmail || row.name)
+            ) {
+                const btnOpen = ctx.createPersonOpenButton({
+                    title: 'Person in Microsoft 365 verwalten (Profil, Lizenzen, Gruppen)'
+                });
+                btnOpen.setAttribute('data-menu-label', 'In Microsoft 365');
+                btnOpen.addEventListener('click', function () {
+                    const all = ctx.getTeachersFromTextarea();
+                    void ctx.openTeacherPersonDrawer(all[idx] || row);
+                });
+                tdAction.appendChild(btnOpen);
+            }
             // Ohne E-Mail: in M365 nach Name suchen und Adresse übernehmen.
             if (!hasEmail && row.name) {
                 const btnSearch = document.createElement('button');

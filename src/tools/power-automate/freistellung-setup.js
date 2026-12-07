@@ -353,22 +353,44 @@
                 write('Bereits vorhanden – ID: ' + listId);
             } else {
                 write('Erstelle Liste „' + cfg.listName + '" …');
-                const created = await G.graphJson(
-                    'POST',
-                    G.graphPathSite(siteId) + '/lists',
-                    token,
-                    {
-                        displayName: cfg.listName,
-                        description: 'Anträge auf Freistellung (Genehmigung KV + Direktion)',
-                        list: { template: 'genericList' }
-                    },
-                    'v1.0'
-                );
+                let created;
+                if (typeof G.createGenericListPreferGraph === 'function') {
+                    created = await G.createGenericListPreferGraph(
+                        siteId,
+                        cfg.siteUrl,
+                        token,
+                        cfg.listName,
+                        'Anträge auf Freistellung (Genehmigung KV + Direktion)',
+                        write
+                    );
+                } else {
+                    created = await G.graphJson(
+                        'POST',
+                        G.graphPathSite(siteId) + '/lists',
+                        token,
+                        {
+                            displayName: cfg.listName,
+                            description: 'Anträge auf Freistellung (Genehmigung KV + Direktion)',
+                            list: { template: 'genericList' }
+                        },
+                        'v1.0'
+                    );
+                    created = {
+                        id: created && created.id ? String(created.id) : '',
+                        displayName: String((created && created.displayName) || cfg.listName).trim(),
+                        webUrl: created && created.webUrl ? String(created.webUrl) : '',
+                        via: 'graph'
+                    };
+                }
                 listId = created && created.id ? String(created.id) : '';
                 listWeb = created && created.webUrl ? String(created.webUrl) : '';
                 listDisplayName = String((created && created.displayName) || cfg.listName).trim();
                 if (!listId) throw new Error('Listen-ID fehlt in der Antwort.');
-                write('Liste angelegt, ID: ' + listId);
+                write(
+                    'Liste angelegt, ID: ' +
+                        listId +
+                        (created.via === 'spo' ? ' (via SharePoint REST)' : '')
+                );
             }
         }
 

@@ -124,11 +124,11 @@ function collectStaticEntries() {
 
     const areaMap = {
         dashTaskImportVerknuepfen: { title: 'Stammdaten', keywords: 'import blaupause stammdaten' },
-        dashTaskGruppen: { title: 'MS365 Mitgliedschaft', keywords: 'sammelgruppe slg mitgliedschaft ms365' },
-        dashTaskUnterricht: { title: 'Klassen & Unterricht', keywords: 'klasse kursteam unterricht' },
+        dashTaskGruppen: { title: 'Schuljahresstart', keywords: 'sammelgruppe slg mitgliedschaft ms365 gruppe team klasse kursteam unterricht' },
+        dashTaskUnterricht: { title: 'Schuljahresstart', keywords: 'klasse kursteam unterricht gruppe team' },
         dashTaskPersonen: { title: 'Personen', keywords: 'person gast lifecycle' },
         dashTaskSchuljahr: { title: 'Schuljahresstart', keywords: 'schuljahr wechsel playbook' },
-        dashTaskIntranet: { title: 'Intranet', keywords: 'intranet sharepoint hub' },
+        dashTaskIntranet: { title: 'Intranet und SharePoint', keywords: 'intranet sharepoint hub listen planer sicherung' },
         dashTaskSchulApps: {
             title: 'Schul-Tools Setup',
             keywords: 'einrichten setup listen automationen freistellung schularbeiten matura srdp playbook portal'

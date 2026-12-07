@@ -6,11 +6,14 @@ import {
 import { DASHBOARD_CLUSTER_ORDER, DASHBOARD_TOOL_CLUSTER } from '../src/shared/dashboard-audience-catalog.js';
 
 describe('dashboard-catalog-layout', () => {
-    it('hat acht Sidebar-Tabs ohne Übersicht und ohne Sonstiges', () => {
-        expect(DASHBOARD_CATALOG_TAB_IDS).toHaveLength(8);
+    it('hat sechs Sidebar-Tabs ohne Übersicht, Sonstiges, Unterricht und Gruppen-und-Teams', () => {
+        expect(DASHBOARD_CATALOG_TAB_IDS).toHaveLength(6);
         expect(DASHBOARD_CATALOG_TAB_IDS).not.toContain('uebersicht');
         expect(DASHBOARD_CATALOG_TAB_IDS).not.toContain('sonstiges');
+        expect(DASHBOARD_CATALOG_TAB_IDS).not.toContain('unterricht');
+        expect(DASHBOARD_CATALOG_TAB_IDS).not.toContain('gruppen');
         expect(DASHBOARD_CATALOG_TAB_IDS).toContain('schulapps');
+        expect(DASHBOARD_CATALOG_TAB_IDS).toContain('schuljahr');
     });
 
     it('migriert gespeicherte Legacy-Tabs', () => {
@@ -18,17 +21,21 @@ describe('dashboard-catalog-layout', () => {
         expect(normalizeDashboardCatalogTab('regeln')).toBe('kommunikation');
         expect(normalizeDashboardCatalogTab('website')).toBe('intranet');
         expect(normalizeDashboardCatalogTab('sonstiges')).toBe('schulapps');
+        expect(normalizeDashboardCatalogTab('unterricht')).toBe('schuljahr');
+        expect(normalizeDashboardCatalogTab('gruppen')).toBe('schuljahr');
     });
 
     it('ordnet Personen-Werkzeuge dem Cluster Personen & Gäste zu', () => {
         expect(DASHBOARD_TOOL_CLUSTER['personen-verwaltung']).toBe('personen');
         expect(DASHBOARD_TOOL_CLUSTER['schulstruktur-sync']).toBe('hygiene');
+        expect(DASHBOARD_TOOL_CLUSTER.jahrgang).toBe('planung');
+        expect(DASHBOARD_TOOL_CLUSTER.kursteams).toBe('planung');
+        expect(DASHBOARD_TOOL_CLUSTER.klassenchats).toBe('planung');
+        expect(DASHBOARD_TOOL_CLUSTER['kursteam-einzeln']).toBe('planung');
     });
 
     it('listet Cluster aufgabenorientiert', () => {
         expect(DASHBOARD_CLUSTER_ORDER).toEqual([
-            'gruppen',
-            'unterricht',
             'personen',
             'planung',
             'intranet',

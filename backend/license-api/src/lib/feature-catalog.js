@@ -124,8 +124,8 @@ const LICENSE_PACKAGES = [
         toolIds: [
             'sharepoint-intranet-hub',
             'playbook-intranet',
-            'sharepoint-liste-lehrer',
             'sharepoint-liste-stammdaten',
+            'sharepoint-liste-lehrer',
             'sharepoint-liste-schultermine',
             'sharepoint-liste-srdp',
             'srdp-anmeldung',

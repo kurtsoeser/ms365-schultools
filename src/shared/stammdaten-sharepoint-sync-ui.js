@@ -12,7 +12,13 @@ import {
     applyLocalFirstSpoUi,
     applyLocalFirstCompareUi
 } from './stammdaten-local-first.js';
-import { DEFAULT_FOLDER, IT_LIBRARY_TITLE, formatSyncStatusDe } from './stammdaten-sharepoint-sync-logic.js';
+import {
+    DEFAULT_FOLDER,
+    IT_LIBRARY_TITLE,
+    formatSyncStatusDe,
+    summarizeSchooltoolFromBackup,
+    schooltoolV2HasMeaningfulContent
+} from './stammdaten-sharepoint-sync-logic.js';
 import {
     isReady,
     setupPageHref,
@@ -166,19 +172,63 @@ async function runLoad(btns) {
         const fileName = String((item && item.name) || preview.fileName || 'Backup').trim();
         const when = String((obj && obj.exportedAt) || (item && item.lastModifiedDateTime) || '').trim();
         const school = String((obj && (obj.schoolName || obj.domain)) || '').trim();
+        const st = summarizeSchooltoolFromBackup(obj) || {};
+        const schooltoolBits = [];
+        if (st.schoolName) schooltoolBits.push('Schule: ' + st.schoolName);
+        if (st.teacherCount) schooltoolBits.push(st.teacherCount + ' Lehrkräfte');
+        if (st.studentCount) schooltoolBits.push(st.studentCount + ' Schüler');
+        if (st.classCount) schooltoolBits.push(st.classCount + ' Klassen');
+        if (st.subjectCount) schooltoolBits.push(st.subjectCount + ' Fächer');
+        if (st.hasSchoolProfileLogo) schooltoolBits.push('Schullogo');
+        const hasSchooltool = !!(
+            st.present &&
+            (schooltoolBits.length ||
+                schooltoolV2HasMeaningfulContent(
+                    (function () {
+                        try {
+                            const raw =
+                                obj.localStorage && obj.localStorage['ms365-schooltool-data-v2'];
+                            if (!raw) return null;
+                            return typeof raw === 'object' ? raw : JSON.parse(String(raw));
+                        } catch {
+                            return null;
+                        }
+                    })()
+                ))
+        );
+        if (!hasSchooltool) {
+            const cont = await confirmAsync(
+                'In dieser Datei sind keine erkennbaren Stammdaten (Schüler/Lehrer/Fächer/Schulprofil).\n\n' +
+                    'Datei: ' +
+                    fileName +
+                    '\n\nBitte eine datierte Sicherung wählen (nicht nur die aktuelle), ' +
+                    'falls die aktuelle Datei leer oder unvollständig ist.\n\nTrotzdem importieren?',
+                {
+                    title: 'Backup ohne Stammdaten?',
+                    confirmLabel: 'Trotzdem',
+                    cancelLabel: 'Andere Datei',
+                    kind: 'warning'
+                }
+            );
+            if (!cont) {
+                toast('Bitte eine andere Backup-Datei wählen.');
+                return;
+            }
+        }
         const summaryRaw = String((obj && obj.inventorySummary) || '').trim();
-        const summaryLines = summaryRaw
-            ? summaryRaw
-                  .split(/\s*[·•|]\s*|\s*;\s*/)
-                  .map(function (s) {
-                      return String(s || '').trim();
-                  })
-                  .filter(Boolean)
-                  .map(function (s) {
-                      return '• ' + s;
-                  })
-                  .join('\n')
-            : '';
+        const summaryLines = (schooltoolBits.length
+            ? schooltoolBits
+            : summaryRaw
+              ? summaryRaw.split(/\s*[·•|]\s*|\s*;\s*/).map(function (s) {
+                    return String(s || '').trim();
+                })
+              : []
+        )
+            .filter(Boolean)
+            .map(function (s) {
+                return '• ' + s;
+            })
+            .join('\n');
         const ok = await confirmAsync(
             'Dieses Backup jetzt in diesem Browser übernehmen?\n\n' +
                 'Datei: ' +
@@ -208,8 +258,14 @@ async function runLoad(btns) {
                   dirty: false
               })
             : null;
-        await applySharePointBackupLocally(obj, syncMeta, { reload: true });
-        toast('Backup aus IT-Bibliothek übernommen. Die Seite wird neu geladen.');
+        const applied = await applySharePointBackupLocally(obj, syncMeta, { reload: true });
+        if (applied && applied.softOk) {
+            toast('Stammdaten übernommen (Verifikation mit Hinweis). Seite wird neu geladen.', {
+                kind: 'warning'
+            });
+        } else {
+            toast('Backup aus IT-Bibliothek übernommen. Die Seite wird neu geladen.');
+        }
     } catch (e) {
         if (e && e.code === 'IT_LIBRARY_MISSING') {
             goToSetup(e.message);

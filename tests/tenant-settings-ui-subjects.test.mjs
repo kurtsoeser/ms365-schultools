@@ -3,6 +3,7 @@ import {
     SUBJECT_LIST_TEMPLATE_HEADERS,
     subjectListTemplateAoa,
     subjectsFromSpreadsheetJsonRows,
+    subjectsRowsToAoa,
     subjectsToLines
 } from '../src/shared/tenant-settings-ui-subjects.js';
 
@@ -40,6 +41,18 @@ describe('tenant-settings-ui-subjects (Fächer Excel-Vorlage)', () => {
         expect(rows).toEqual([
             { code: 'BIO', name: 'Biologie' },
             { code: 'CH', name: 'Chemie' }
+        ]);
+    });
+
+    it('baut Export-AOA mit Kopfzeile', () => {
+        expect(
+            subjectsRowsToAoa([
+                { code: 'D', name: 'Deutsch' },
+                { code: '', name: 'ohne' }
+            ])
+        ).toEqual([
+            SUBJECT_LIST_TEMPLATE_HEADERS,
+            ['D', 'Deutsch']
         ]);
     });
 });

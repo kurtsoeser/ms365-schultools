@@ -12,7 +12,8 @@ import {
     listBelegungRowsForKlasse,
     patchBelegungRowAt,
     removeBelegungRowAt,
-    belegungSnapshotFromRows
+    belegungSnapshotFromRows,
+    belegungRowsToAoa
 } from '../src/shared/klassenlehrer-stammdaten-logic.js';
 import { buildKvByKlasse, buildClassChatPlans } from '../src/tools/klassenchats/klassenchats-logic.js';
 import { parseRegisterHash, buildRegisterHash } from '../src/shared/stammdaten-register-mode.js';
@@ -177,6 +178,12 @@ describe('klassenlehrer-stammdaten-logic (Unterrichtsbelegung)', () => {
                 { name: 'X', email: 'bert@schule.at' }
             ]).map((o) => o.email)
         ).toEqual(['anna@schule.at', 'bert@schule.at']);
+    });
+
+    it('exportiert Belegung als AOA', () => {
+        const aoa = belegungRowsToAoa(belegungRows);
+        expect(aoa[0]).toEqual(['Klasse', 'Name', 'E-Mail', 'Kürzel', 'Fach']);
+        expect(aoa.some((line) => line[0] === '1A' && line[2] === 'mueller@schule.at')).toBe(true);
     });
 
     it('Klassenchats nutzen Belegung + KV getrennt', () => {

@@ -13,8 +13,12 @@ export function installTenantBindSetup(ctx) {
         ctx.parseLinesToClasses = window.ms365TenantSettingsParseClassesLines;
         ctx.parseLinesToSga = window.ms365TenantSettingsParseSgaLines;
         ctx.load = window.ms365TenantSettingsLoad;
-        ctx.save = function (settings) {
-            return ctx.writeSchoolData(settings, { reason: 'tenant-register' }).settings;
+        ctx.save = function (settings, opts) {
+            const reason =
+                opts && opts.reason
+                    ? String(opts.reason)
+                    : 'tenant-register';
+            return ctx.writeSchoolData(settings, { reason: reason }).settings;
         };
 
         ctx.taSubjects = document.getElementById('tenantSubjectsLines');
@@ -23,6 +27,7 @@ export function installTenantBindSetup(ctx) {
         ctx.subjectsSortState = { key: null, dir: 1 };
         ctx.btnAddSubjectRow = document.getElementById('tenantSubjectsAddRow');
         ctx.btnSubjectsImportM365 = document.getElementById('tenantSubjectsImportM365');
+        ctx.btnSubjectsM365 = document.getElementById('tenantBtnSubjectsM365');
         ctx.btnEnrichSubjects = document.getElementById('tenantBtnEnrichSubjects');
         ctx.taArges = document.getElementById('tenantArgesLines');
         ctx.argesTbody = document.getElementById('tenantArgesTableBody');
@@ -37,6 +42,7 @@ export function installTenantBindSetup(ctx) {
         ctx.teachersTable = ctx.teachersTbody ? ctx.teachersTbody.closest('table') : null;
         ctx.btnAddTeacherRow = document.getElementById('tenantTeachersAddRow');
         ctx.btnVerifyTeachersGraph = document.getElementById('tenantBtnVerifyTeachersGraph');
+        ctx.btnRebuildTeachersEmails = document.getElementById('tenantBtnRebuildTeachersEmails');
         ctx.lehrerGroupMatchCell = document.getElementById('tenantLehrerGroupMatchCell');
         ctx.btnVerifyLehrerGroup = document.getElementById('tenantBtnVerifyLehrerGroup');
         ctx.btnCreateLehrerGroup = document.getElementById('tenantBtnCreateLehrerGroup');
@@ -67,6 +73,9 @@ export function installTenantBindSetup(ctx) {
         ctx.btnAdminRolesDefaults = document.getElementById('tenantAdminRolesDefaults');
         ctx.btnVerifyVerwaltungGraph = document.getElementById('tenantBtnVerifyVerwaltungGraph');
         ctx.tenantAdminAudienceBoardHost = document.getElementById('tenantAdminAudienceBoard');
+        ctx.tenantSchulleitungStructureTreeHost = document.getElementById(
+            'tenantSchulleitungStructureTree'
+        );
         ctx.tenantVerwaltungStructureTreeHost = document.getElementById(
             'tenantVerwaltungStructureTree'
         );
@@ -82,7 +91,7 @@ export function installTenantBindSetup(ctx) {
         ctx.taSga = document.getElementById('tenantSgaLines');
         ctx.sgaTbody = document.getElementById('tenantSgaTableBody');
         ctx.sgaTable = ctx.sgaTbody ? ctx.sgaTbody.closest('table') : null;
-        ctx.sgaSortState = { key: null, dir: 1 };
+        ctx.sgaSortState = { key: 'scope', dir: 1 };
         ctx.btnAddSgaRow = document.getElementById('tenantSgaAddRow');
         ctx.btnVerifySgaGraph = document.getElementById('tenantBtnVerifySgaGraph');
         ctx.sgaGroupMatchCell = document.getElementById('tenantSgaGroupMatchCell');
@@ -111,6 +120,7 @@ export function installTenantBindSetup(ctx) {
         ctx.studentsFilterMeta = document.getElementById('tenantStudentsFilterMeta');
         ctx.btnAddStudentRow = document.getElementById('tenantStudentsAddRow');
         ctx.btnVerifyStudentsGraph = document.getElementById('tenantBtnVerifyStudentsGraph');
+        ctx.btnRebuildStudentsEmails = document.getElementById('tenantBtnRebuildStudentsEmails');
         ctx.btnStudentsExportCsv = document.getElementById('tenantStudentsExportCsv');
         ctx.btnStudentsExportXlsx = document.getElementById('tenantStudentsExportXlsx');
         /** @type {{ key: 'klasse'|'name'|'email'|null, dir: 1|-1 }} */
@@ -144,15 +154,23 @@ export function installTenantBindSetup(ctx) {
         ctx.btnVerifyClassesGraph = document.getElementById('tenantBtnVerifyClassesGraph');
         ctx.btnClassesImportM365 = document.getElementById('tenantClassesImportM365');
         ctx.btnEnrichClassesFromGroups = document.getElementById('tenantBtnEnrichClassesFromGroups');
+        ctx.kvGroupMatchCell = document.getElementById('tenantKvGroupMatchCell');
+        ctx.btnOpenKvGroup = document.getElementById('tenantBtnOpenKvGroup');
+        ctx.btnUnmatchKvGroup = document.getElementById('tenantBtnUnmatchKvGroup');
         ctx.klassenlehrerPanelApi = null;
         ctx.fileSubjects = document.getElementById('tenantSubjectsImportFile');
         ctx.fileArges = document.getElementById('tenantArgesImportFile');
         ctx.btnArgesImportM365 = document.getElementById('tenantArgesImportM365');
+        ctx.btnEnrichArgesFromGroups = document.getElementById('tenantBtnEnrichArgesFromGroups');
         ctx.fileTeachers = document.getElementById('tenantTeachersImportFile');
         ctx.fileStudents = document.getElementById('tenantStudentsImportFile');
         ctx.fileClasses = document.getElementById('tenantClassesImportFile');
         ctx.btnSubjectsTpl = document.getElementById('tenantSubjectsTemplateXlsx');
+        ctx.btnSubjectsExportCsv = document.getElementById('tenantSubjectsExportCsv');
+        ctx.btnSubjectsExportXlsx = document.getElementById('tenantSubjectsExportXlsx');
         ctx.btnArgesTpl = document.getElementById('tenantArgesTemplateXlsx');
+        ctx.btnArgesExportCsv = document.getElementById('tenantArgesExportCsv');
+        ctx.btnArgesExportXlsx = document.getElementById('tenantArgesExportXlsx');
         ctx.btnTeachersTpl = document.getElementById('tenantTeachersTemplateXlsx');
         ctx.btnStudentsTpl = document.getElementById('tenantStudentsTemplateXlsx');
         ctx.btnStudentsFillDemoParents = document.getElementById('tenantStudentsFillDemoParents');
@@ -263,32 +281,35 @@ export function installTenantBindSetup(ctx) {
                 !ctx.listEditSincePaint && !schoolName && prevSettings && prevSettings.schoolName
                     ? ctx.normStr(prevSettings.schoolName)
                     : schoolName;
-            const saved = ctx.save({
-                schoolName: schoolNameOut,
-                domain,
-                verifiedEmailDomains,
-                subjects: keepRows(subjects, prevSettings && prevSettings.subjects),
-                arges: keepRows(arges, prevSettings && prevSettings.arges),
-                teachers: keepRows(teachers, prevSettings && prevSettings.teachers),
-                administration,
-                admin,
-                adminRoles,
-                verwaltungAudienceGroups: ctx.audienceGroupsSnapshot,
-                adminAudienceMemberships: ctx.audienceMembershipsSnapshot,
-                verwaltungOrganigramm:
-                    prevSettings && prevSettings.verwaltungOrganigramm
-                        ? prevSettings.verwaltungOrganigramm
-                        : { version: 1, nodes: [] },
-                schulOrganigramm:
-                    prevSettings && prevSettings.schulOrganigramm
-                        ? prevSettings.schulOrganigramm
-                        : { version: 1, nodes: [] },
-                sgaMode,
-                sga: keepRows(sga, prevSettings && prevSettings.sga),
-                students: keepRows(students, prevSettings && prevSettings.students),
-                studentCouncil: keepRows(studentCouncil, prevSettings && prevSettings.studentCouncil),
-                classes: keepRows(classes, prevSettings && prevSettings.classes)
-            });
+            const saved = ctx.save(
+                {
+                    schoolName: schoolNameOut,
+                    domain,
+                    verifiedEmailDomains,
+                    subjects: keepRows(subjects, prevSettings && prevSettings.subjects),
+                    arges: keepRows(arges, prevSettings && prevSettings.arges),
+                    teachers: keepRows(teachers, prevSettings && prevSettings.teachers),
+                    administration,
+                    admin,
+                    adminRoles,
+                    verwaltungAudienceGroups: ctx.audienceGroupsSnapshot,
+                    adminAudienceMemberships: ctx.audienceMembershipsSnapshot,
+                    verwaltungOrganigramm:
+                        prevSettings && prevSettings.verwaltungOrganigramm
+                            ? prevSettings.verwaltungOrganigramm
+                            : { version: 1, nodes: [] },
+                    schulOrganigramm:
+                        prevSettings && prevSettings.schulOrganigramm
+                            ? prevSettings.schulOrganigramm
+                            : { version: 1, nodes: [] },
+                    sgaMode,
+                    sga: keepRows(sga, prevSettings && prevSettings.sga),
+                    students: keepRows(students, prevSettings && prevSettings.students),
+                    studentCouncil: keepRows(studentCouncil, prevSettings && prevSettings.studentCouncil),
+                    classes: keepRows(classes, prevSettings && prevSettings.classes)
+                },
+                { reason: 'autosave' }
+            );
             ctx.dispatchTenantSettingsChanged(saved, 'autosave');
             if (typeof ctx.markRegisterClean === 'function') ctx.markRegisterClean();
         }

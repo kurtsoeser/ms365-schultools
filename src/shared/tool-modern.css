@@ -557,6 +557,45 @@
     color: rgba(255, 255, 255, 0.92);
 }
 
+/* Stammdaten-Satelliten: kompakte Intro + graue Aktionsleiste (wie Register) */
+.tm-page .header.app-tool-chrome .app-tool-chrome__intro > p:not(.header-help-row),
+.wu-import-page .header.app-tool-chrome .app-tool-chrome__intro > p:not(.header-help-row),
+.pb-page .header.app-tool-chrome .app-tool-chrome__intro > p:not(.header-help-row) {
+    margin: 0;
+    max-width: 44rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.tm-page .header .toolbar.tm-act-rail,
+.wu-import-page .header .toolbar.tm-act-rail,
+.pb-page .header .toolbar.tm-act-rail,
+.header.app-tool-chrome .toolbar.tm-act-rail {
+    margin-top: 10px;
+    padding: 8px 10px;
+    gap: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--soft) 88%, var(--card));
+    box-shadow: none;
+}
+
+.tm-page .header .toolbar.tm-act-rail .btn,
+.wu-import-page .header .toolbar.tm-act-rail .btn,
+.pb-page .header .toolbar.tm-act-rail .btn,
+.header.app-tool-chrome .toolbar.tm-act-rail .btn,
+.header.app-tool-chrome .toolbar.tm-act-rail .app-tool-chrome__nav-link {
+    margin: 0;
+}
+
+.tm-status-rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 0 0 14px;
+}
+
 .tm-visually-hidden {
     position: absolute !important;
     width: 1px !important;

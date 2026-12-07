@@ -10,8 +10,6 @@ import { enhanceCatalogToolCards } from './dashboard-tool-card.js';
 
 /** Panel-IDs in der Sidebar (entspricht dash-panel-* im DOM). */
 export const DASHBOARD_CATALOG_TAB_IDS = [
-    'gruppen',
-    'unterricht',
     'personen',
     'schuljahr',
     'intranet',
@@ -22,11 +20,11 @@ export const DASHBOARD_CATALOG_TAB_IDS = [
 
 /** @type {Record<string, string>} */
 export const TAB_LABEL_BY_PANEL = {
-    gruppen: 'MS365 Mitgliedschaft',
-    unterricht: 'Klassen & Unterricht',
+    gruppen: 'Schuljahresstart',
+    unterricht: 'Schuljahresstart',
     personen: 'Personen & Gäste',
     schuljahr: 'Schuljahresstart',
-    intranet: 'Intranet',
+    intranet: 'Intranet und SharePoint',
     schulapps: 'Schul-Apps',
     kommunikation: 'Aufräumen & Audit',
     automationen: 'Automatisieren'
@@ -34,8 +32,8 @@ export const TAB_LABEL_BY_PANEL = {
 
 /** @type {Record<string, string>} */
 export const TAB_ICON_BY_PANEL = {
-    gruppen: 'bi-people',
-    unterricht: 'bi-mortarboard',
+    gruppen: 'bi-rocket-takeoff',
+    unterricht: 'bi-rocket-takeoff',
     personen: 'bi-person-badge',
     schuljahr: 'bi-rocket-takeoff',
     intranet: 'bi-house-door',
@@ -58,8 +56,9 @@ export function normalizeDashboardCatalogTab(tab) {
     if (t === 'regeln' || t === 'uebersicht') return 'kommunikation';
     if (t === 'website') return 'intranet';
     if (t === 'sonstiges') return 'schulapps';
+    if (t === 'unterricht' || t === 'gruppen' || t === 'mitgliedschaften') return 'schuljahr';
     if (DASHBOARD_CATALOG_TAB_IDS.includes(t)) return t;
-    return 'gruppen';
+    return 'schuljahr';
 }
 
 /**
@@ -89,10 +88,34 @@ export function ensureIntranetKommunikationSection(catalog) {
     cluster.appendChild(grid);
 }
 
+function ensureSchuljahrPlanungGrid(catalog) {
+    const panel = catalog.querySelector('#dash-panel-schuljahr');
+    if (!panel) return null;
+    let grid = panel.querySelector('[data-cluster-grid="planung"]');
+    if (grid) return grid;
+    const orphan = catalog.querySelector('[data-cluster-grid="planung"]');
+    const cluster = panel.querySelector('.dashboard-cluster') || panel;
+    if (orphan) {
+        cluster.appendChild(orphan);
+        return orphan;
+    }
+    grid = document.createElement('div');
+    grid.className = 'grid';
+    grid.setAttribute('data-cluster-grid', 'planung');
+    grid.setAttribute('role', 'list');
+    grid.setAttribute('aria-label', 'Schuljahresstart');
+    cluster.appendChild(grid);
+    return grid;
+}
+
 function gridForTool(catalog, toolId, clusterId) {
     const panelId = panelIdForCluster(clusterId);
     const panel = catalog.querySelector('#dash-panel-' + panelId);
     if (!panel) return null;
+
+    if (clusterId === 'planung' || clusterId === 'gruppen' || clusterId === 'unterricht') {
+        return ensureSchuljahrPlanungGrid(catalog);
+    }
 
     if (clusterId === 'kommunikation') {
         ensureIntranetKommunikationSection(catalog);
@@ -163,9 +186,26 @@ export function relocateCatalogTools(catalog) {
  * @param {HTMLElement} catalog
  */
 export function applyCatalogTabLabels(catalog) {
+    ['unterricht', 'gruppen'].forEach(function (legacyTab) {
+        const legacyBtn = catalog.querySelector('[data-dashboard-tab="' + legacyTab + '"]');
+        if (legacyBtn) {
+            legacyBtn.hidden = true;
+            legacyBtn.setAttribute('aria-hidden', 'true');
+            legacyBtn.tabIndex = -1;
+        }
+        const legacyPanel = catalog.querySelector('#dash-panel-' + legacyTab);
+        if (legacyPanel) {
+            legacyPanel.hidden = true;
+            legacyPanel.setAttribute('aria-hidden', 'true');
+        }
+    });
+    ensureSchuljahrPlanungGrid(catalog);
+
     DASHBOARD_CATALOG_TAB_IDS.forEach(function (panelId) {
         const btn = catalog.querySelector('[data-dashboard-tab="' + panelId + '"]');
         if (!btn) return;
+        btn.hidden = false;
+        btn.removeAttribute('aria-hidden');
         let icon = TAB_ICON_BY_PANEL[panelId] || 'bi-grid';
         let label = TAB_LABEL_BY_PANEL[panelId] || panelId;
         if (panelId === 'schulapps') {

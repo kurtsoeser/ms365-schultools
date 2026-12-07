@@ -137,10 +137,33 @@ export function normalizeAppHeaderActionsOrder(container) {
         container.appendChild(auth);
     }
 
-    [backup, schoolSwitch, org, reg, shellSwitch, auth, toolbar].forEach(function (el) {
-        if (el && el.parentElement === container) {
-            container.appendChild(el);
+    const desired = [backup, schoolSwitch, org, reg, shellSwitch, auth, toolbar].filter(function (el) {
+        return el && el.parentElement === container;
+    });
+    let orderOk = true;
+    for (let i = 0; i < desired.length - 1; i++) {
+        if (desired[i].nextElementSibling !== desired[i + 1]) {
+            // Erlaubt: andere Header-Knoten dazwischen (z. B. Dual-View), solange Reihenfolge stimmt
+            let walk = desired[i].nextElementSibling;
+            let found = false;
+            while (walk) {
+                if (walk === desired[i + 1]) {
+                    found = true;
+                    break;
+                }
+                if (desired.indexOf(walk) !== -1) break;
+                walk = walk.nextElementSibling;
+            }
+            if (!found) {
+                orderOk = false;
+                break;
+            }
         }
+    }
+    if (orderOk) return;
+
+    desired.forEach(function (el) {
+        container.appendChild(el);
     });
 }
 

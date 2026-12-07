@@ -629,8 +629,32 @@ function bindStatic() {
             state.loading = true;
             paint();
             try {
-                let ctx = await resolveLfrContext(state.siteUrl, { listName: state.listName, listId: s.listId });
                 const log = (msg) => toast(msg);
+                let ctx;
+                try {
+                    ctx = await resolveLfrContext(state.siteUrl, {
+                        listName: state.listName,
+                        listId: s.listId
+                    });
+                } catch (resolveErr) {
+                    const msg = String((resolveErr && resolveErr.message) || resolveErr || '');
+                    if (!/fehlt|nicht gefunden|Liste/i.test(msg)) throw resolveErr;
+                    const G = window.ms365SpoGraph;
+                    if (!G) throw resolveErr;
+                    const graphTok = await G.getGraphToken([
+                        'https://graph.microsoft.com/User.Read',
+                        'https://graph.microsoft.com/Sites.ReadWrite.All'
+                    ]);
+                    const site = await G.resolveSiteFromWebUrl(graphTok, state.siteUrl);
+                    const siteId = site && site.id ? String(site.id) : '';
+                    if (!siteId) throw resolveErr;
+                    ctx = {
+                        webUrl: String(state.siteUrl || '').replace(/\/$/, ''),
+                        siteId: siteId,
+                        siteName: (site && site.displayName) || '',
+                        list: { id: '', title: state.listName, webUrl: '' }
+                    };
+                }
                 ctx = await createListIfMissing(ctx, state.listName, (m) => log(m));
                 state.ctx = ctx;
                 state.listId = ctx.list.id;

@@ -146,22 +146,24 @@ export function installTenantStatusPanel(ctx) {
         }
 
         window.ms365TenantSettingsFlushPendingSave = ctx.flushPendingAutoSave;
-        document.querySelectorAll('details.ts-sga-board-raw, details.ts-tech-fold, details.ts-group-pop').forEach(function (el) {
-            el.open = false;
-        });
+        document
+            .querySelectorAll('details.ts-sga-board-raw, details.ts-tech-fold, details.ts-group-pop, details.ts-act-menu')
+            .forEach(function (el) {
+                el.open = false;
+            });
         const docRoot = document.documentElement;
         if (docRoot && docRoot.dataset && !docRoot.dataset.tenantGroupPopBound) {
             docRoot.dataset.tenantGroupPopBound = '1';
             document.addEventListener('click', function (ev) {
                 const target = ev.target;
-                document.querySelectorAll('details.ts-group-pop[open]').forEach(function (fold) {
+                document.querySelectorAll('details.ts-group-pop[open], details.ts-act-menu[open]').forEach(function (fold) {
                     if (target instanceof Node && fold.contains(target)) return;
                     fold.open = false;
                 });
             });
             document.addEventListener('keydown', function (ev) {
                 if (ev.key !== 'Escape') return;
-                document.querySelectorAll('details.ts-group-pop[open]').forEach(function (fold) {
+                document.querySelectorAll('details.ts-group-pop[open], details.ts-act-menu[open]').forEach(function (fold) {
                     fold.open = false;
                 });
             });
@@ -392,6 +394,61 @@ export function installTenantStatusPanel(ctx) {
             }
             const clSt = ctx.classMatchTabStatus(clTotal, clMatched, clNotFound, clUnchecked);
             tabStatus.tabMainKlassen = { kind: clSt.kind, icon: clSt.icon, title: clTitle };
+
+            if (clTotal > 0 && typeof ctx.getKvSammelGroupId === 'function') {
+                const kvGid = ctx.getKvSammelGroupId();
+                const kvTitle = kvGid
+                    ? 'Klassenvorstände-Sammelgruppe ist mit Microsoft 365 verknüpft.'
+                    : 'Klassenvorstände-Sammelgruppe noch nicht verknüpft – im Tab Klassen öffnen.';
+                chip(
+                    kvGid ? 'bi-check-circle-fill' : 'bi-info-circle',
+                    kvGid ? 'Klassenvorstände: verknüpft' : 'Klassenvorstände: offen',
+                    kvGid ? 'ok' : 'warn',
+                    kvTitle
+                );
+            }
+
+            try {
+                const api = window.ms365AppDataV2;
+                const snap =
+                    api && typeof api.getUnterrichtsbelegung === 'function' ? api.getUnterrichtsbelegung() : null;
+                const utRows = snap && Array.isArray(snap.rows) ? snap.rows : [];
+                if (utRows.length) {
+                    let linked = 0;
+                    utRows.forEach(function (r) {
+                        if (r && String(r.graphGroupId || '').trim()) linked++;
+                    });
+                    const open = utRows.length - linked;
+                    const utTitle =
+                        linked +
+                        ' von ' +
+                        utRows.length +
+                        ' Unterrichtsteams mit Microsoft 365 verknüpft' +
+                        (open ? ' · ' + open + ' offen' : '') +
+                        '.';
+                    chip(
+                        open ? 'bi-info-circle' : 'bi-check-circle-fill',
+                        open
+                            ? 'Unterrichtsteams: ' + linked + '/' + utRows.length + ' verknüpft'
+                            : 'Unterrichtsteams: alle verknüpft',
+                        open ? 'warn' : 'ok',
+                        utTitle
+                    );
+                    tabStatus.tabMainUnterrichtsteams = {
+                        kind: open ? 'warn' : 'ok',
+                        icon: open ? 'bi-info-circle' : 'bi-check-circle-fill',
+                        title: utTitle
+                    };
+                } else {
+                    tabStatus.tabMainUnterrichtsteams = {
+                        kind: 'muted',
+                        icon: 'bi-dash',
+                        title: 'Noch keine Unterrichtsteams in der Belegung.'
+                    };
+                }
+            } catch {
+                /* ignore */
+            }
 
             const belegungSnap =
                 window.ms365AppDataV2 && typeof window.ms365AppDataV2.getUnterrichtsbelegung === 'function'

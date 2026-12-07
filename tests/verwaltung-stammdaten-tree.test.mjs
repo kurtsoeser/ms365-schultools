@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildVerwaltungStammdatenTree } from '../src/shared/verwaltung-stammdaten-tree.js';
+import {
+    areaMatchesAdminStructureScope,
+    buildVerwaltungStammdatenTree,
+    normalizeAdminStructureScope
+} from '../src/shared/verwaltung-stammdaten-tree.js';
 import { moveSchulOrgRole } from '../src/tools/schul-organigramm/schul-organigramm-edit.js';
 import {
     audienceSectionId,
@@ -80,6 +84,82 @@ describe('verwaltung-stammdaten-tree', () => {
         });
         expect(tree.source).toBe('empty');
         expect(tree.roots).toEqual([]);
+    });
+
+    it('trennt Schulleitung und Verwaltung per Scope', () => {
+        expect(normalizeAdminStructureScope('Schulleitung')).toBe('schulleitung');
+        expect(normalizeAdminStructureScope('')).toBe('verwaltung');
+        const settings = {
+            adminRoles: [
+                { code: 'DIREKTION', name: 'Direktion', tier: 'schulleitung' },
+                { code: 'SEKRETARIAT', name: 'Sekretariat', tier: 'verwaltung' }
+            ],
+            admin: [],
+            schulOrganigramm: {
+                version: 2,
+                nodes: [
+                    {
+                        id: 'sec_schulleitung',
+                        type: 'section',
+                        label: 'Schulleitung',
+                        parentId: '',
+                        order: 1,
+                        tone: 'lead'
+                    },
+                    {
+                        id: 'sec_verwaltung',
+                        type: 'section',
+                        label: 'Verwaltung (Personal)',
+                        parentId: '',
+                        order: 2,
+                        tone: 'staff'
+                    },
+                    {
+                        id: 'role_direktion',
+                        type: 'role',
+                        label: 'Direktion',
+                        parentId: 'sec_schulleitung',
+                        order: 1,
+                        refKind: 'adminRole',
+                        refKey: 'DIREKTION'
+                    },
+                    {
+                        id: 'role_sek',
+                        type: 'role',
+                        label: 'Sekretariat',
+                        parentId: 'sec_verwaltung',
+                        order: 1,
+                        refKind: 'adminRole',
+                        refKey: 'SEKRETARIAT'
+                    }
+                ]
+            }
+        };
+        const layout = settings.schulOrganigramm;
+        expect(
+            areaMatchesAdminStructureScope(
+                layout,
+                layout.nodes.find((n) => n.id === 'sec_schulleitung'),
+                'schulleitung'
+            )
+        ).toBe(true);
+        expect(
+            areaMatchesAdminStructureScope(
+                layout,
+                layout.nodes.find((n) => n.id === 'sec_verwaltung'),
+                'schulleitung'
+            )
+        ).toBe(false);
+
+        const sl = buildVerwaltungStammdatenTree(settings, { scope: 'schulleitung' });
+        expect(sl.scope).toBe('schulleitung');
+        expect(sl.roots.map((r) => r.id)).toEqual(['sec_schulleitung']);
+        expect(sl.counts.roles).toBe(1);
+
+        const vw = buildVerwaltungStammdatenTree(settings, { scope: 'verwaltung' });
+        expect(vw.scope).toBe('verwaltung');
+        expect(vw.roots.map((r) => r.id)).toEqual(['sec_verwaltung']);
+        expect(vw.counts.roles).toBe(1);
     });
 
     it('verschiebt Funktion (z. B. IT-Support) in Unterbereich IT-Team', () => {

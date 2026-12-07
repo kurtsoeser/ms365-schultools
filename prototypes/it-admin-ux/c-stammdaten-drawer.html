@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup C · Stammdaten + breiter M365-Drawer</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="rail" aria-label="Stammdaten">
+      <div class="rail__brand">MS365-Schul-Tools<small>Mockup C · Stammdaten + Drawer</small></div>
+      <div class="rail__group">Stammdaten</div>
+      <a href="#" class="rail__item" data-section="profil" data-mock-action="Schulprofil – Mockup">Schulprofil</a>
+      <a href="#" class="rail__item" data-section="verwaltung" data-mock-action="Verwaltung – Mockup">Verwaltung</a>
+      <a href="#" class="rail__item" data-section="faecher" data-mock-action="Fächer – Mockup">Fächer</a>
+      <a href="#" class="rail__item is-active" data-section="arge" id="navArge">ARGE</a>
+      <a href="#" class="rail__item" data-section="klassen" id="navKlassen">Klassen</a>
+      <a href="#" class="rail__item" data-section="lehrer" id="navLehrer">Lehrer</a>
+      <a href="#" class="rail__item" data-section="schueler" id="navSchueler">Schüler</a>
+      <div class="rail__group">Betrieb</div>
+      <p style="padding:6px 10px;font-size:0.78rem;opacity:0.72;line-height:1.4;margin:0;">
+        M365-Gruppen öffnen sich als <strong>breiter Drawer</strong> (Admin-Center-Muster) – Liste bleibt dahinter.
+      </p>
+      <p style="margin-top:auto;padding:12px 10px 0;"><a class="back-link" href="index.html" style="color:#99f6e4;">← Alle Varianten</a></p>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <p class="crumb" id="crumb">Schul-IT › Stammdaten › ARGE</p>
+          <h1 id="pageTitle">ARGE</h1>
+        </div>
+        <span class="badge badge--idle" id="scaleHint">Demo · skalierbar (50+ ARGEs / 350+ Klassen)</span>
+      </header>
+
+      <div class="content">
+        <p class="hint-banner">
+          <strong>Idee:</strong> Stammdaten bleiben der Katalog (auch bei hunderten Zeilen: Suche + Tabelle).
+          Pro Zeile die Spalte <em>M365</em> und Aktion <em>Verwalten</em> öffnen denselben breiten Drawer mit Allgemein / Besitzer / Mitglieder – wie im echten Tool, ohne zweiten Menübereich „Gruppen und Teams“.
+        </p>
+
+        <!-- ARGE -->
+        <section id="secArge" class="panel">
+          <div class="panel__head">
+            <h2>Arbeitsgemeinschaften</h2>
+            <p id="argeLead">4 ARGEs · gespeichert · Fachzuordnung und Leitung in den Stammdaten</p>
+          </div>
+          <div class="panel__body">
+            <div class="sd-toolbar">
+              <button type="button" class="btn" data-mock-action="Import – Mockup">Importieren</button>
+              <button type="button" class="btn" data-mock-action="Export – Mockup">Exportieren</button>
+              <span class="sd-toolbar__grow"></span>
+              <button type="button" class="btn btn-primary" data-mock-action="Neue ARGE – Mockup">+ ARGE</button>
+            </div>
+            <div class="filter-bar">
+              <input type="search" id="filterArge" placeholder="ARGE suchen (Kürzel, Name)…" autocomplete="off">
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="tblArge">
+                <thead>
+                  <tr>
+                    <th>Kürzel</th>
+                    <th>Bezeichnung</th>
+                    <th>Leitung</th>
+                    <th>M365</th>
+                    <th>Abgleich</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="muted demo-note">In der Praxis: virtuelle Scroll-/Paging-Liste bei 50+ Zeilen – hier gekürzt, Suche filtert live.</p>
+          </div>
+        </section>
+
+        <!-- Klassen (Scale-Demo) -->
+        <section id="secKlassen" class="panel" hidden>
+          <div class="panel__head">
+            <h2>Klassen</h2>
+            <p>350 Klassen (Attrappe) · Drawer bleibt handhabbar, weil die Liste dahinter scrollbar bleibt</p>
+          </div>
+          <div class="panel__body">
+            <div class="filter-bar">
+              <input type="search" id="filterKlassen" placeholder="Klasse suchen…" autocomplete="off">
+              <span class="badge badge--idle" id="klassenCount">350 Einträge</span>
+            </div>
+            <div class="table-wrap" style="max-height:420px;">
+              <table class="data" id="tblKlassen">
+                <thead>
+                  <tr>
+                    <th>Klasse</th>
+                    <th>Jahrgang</th>
+                    <th>M365</th>
+                    <th>Abgleich</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Lehrer Sammelgruppe -->
+        <section id="secLehrer" class="panel" hidden>
+          <div class="panel__head">
+            <h2>Lehrer</h2>
+            <p>Personenliste in den Stammdaten · <strong>eine</strong> M365-Sammelgruppe im Hintergrund</p>
+          </div>
+          <div class="panel__body">
+            <div class="panel" style="box-shadow:none;margin-bottom:14px;background:var(--soft);">
+              <div class="panel__body" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                <div class="row__grow">
+                  <div class="row__title">Sammelgruppe Lehrer:innen</div>
+                  <div class="row__meta">Erwartet aus Stammdaten-Lehrerliste · Live in Microsoft 365</div>
+                </div>
+                <span class="badge badge--ok" id="lehrerM365Badge">Verknüpft</span>
+                <span class="badge badge--warn">4 Abweichungen</span>
+                <button type="button" class="btn btn-primary" data-open-m365="lehrer">In Microsoft 365 verwalten</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input type="search" id="filterLehrer" placeholder="Lehrkraft suchen…" autocomplete="off">
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="tblLehrer">
+                <thead>
+                  <tr><th>Name</th><th>E-Mail</th><th>In Sammelgruppe</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Schüler Sammelgruppe -->
+        <section id="secSchueler" class="panel" hidden>
+          <div class="panel__head">
+            <h2>Schüler</h2>
+            <p>Stammdaten-Schülerliste · <strong>eine</strong> M365-Sammelgruppe</p>
+          </div>
+          <div class="panel__body">
+            <div class="panel" style="box-shadow:none;margin-bottom:14px;background:var(--soft);">
+              <div class="panel__body" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+                <div class="row__grow">
+                  <div class="row__title">Sammelgruppe Schüler:innen</div>
+                  <div class="row__meta">Alle Schülerkonten der Schule in einer Unified-Gruppe</div>
+                </div>
+                <span class="badge badge--ok">Verknüpft</span>
+                <span class="badge badge--ok">synchron</span>
+                <button type="button" class="btn btn-primary" data-open-m365="schueler">In Microsoft 365 verwalten</button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <input type="search" id="filterSchueler" placeholder="Schüler:in suchen…" autocomplete="off">
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="tblSchueler">
+                <thead>
+                  <tr><th>Name</th><th>Klasse</th><th>E-Mail</th><th>In Sammelgruppe</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="backdrop" hidden></div>
+  <aside class="drawer drawer--wide" id="drawer" aria-hidden="true" aria-label="Microsoft 365 Gruppe">
+    <div class="drawer__head" style="align-items:flex-start;">
+      <div class="obj-header" style="border:0;padding:0;margin:0;flex:1;">
+        <div>
+          <div class="obj-avatar" id="drAvatar">DA</div>
+          <div class="photo-actions">
+            <button type="button" class="btn" data-mock-action="Bild ändern – Mockup">Bild ändern</button>
+            <button type="button" class="btn" data-mock-action="Foto-Menü – Mockup" aria-label="Mehr">···</button>
+          </div>
+        </div>
+        <div class="obj-main">
+          <h2 id="drTitle">—</h2>
+          <div class="obj-kind">
+            <span id="drKind">Microsoft 365-Gruppe</span>
+            <span class="badge badge--ok" id="drLinkBadge">Verknüpft</span>
+          </div>
+          <div class="obj-counts" id="drCounts">–</div>
+        </div>
+        <div class="obj-actions">
+          <button type="button" class="btn btn-primary" data-mock-action="In Entra öffnen – Mockup">In Entra öffnen</button>
+          <button type="button" class="btn" data-mock-action="Overflow – Mockup" aria-label="Weitere Aktionen">···</button>
+          <button type="button" class="btn" id="closeDrawer">Schließen</button>
+        </div>
+      </div>
+    </div>
+    <div class="drawer__body">
+      <div class="tabs" role="tablist" id="drTabs">
+        <button type="button" role="tab" aria-selected="true" aria-controls="drAllg">Allgemein</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="drOwn" id="tabOwn">Besitzer</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="drMem" id="tabMem">Mitglieder</button>
+      </div>
+
+      <div id="drAllg" role="tabpanel">
+        <div class="field"><label for="drDisplay">Anzeigename</label><input id="drDisplay"></div>
+        <div class="field"><label for="drAlias">Alias</label><input id="drAlias"></div>
+        <div class="field"><label for="drDesc">Beschreibung</label><textarea id="drDesc"></textarea></div>
+        <div class="field"><label for="drVis">Sichtbarkeit</label>
+          <select id="drVis"><option>Privat</option><option>Öffentlich</option></select>
+        </div>
+
+        <div class="section-title">Microsoft 365</div>
+        <div class="meta-grid">
+          <div>
+            <div class="meta-label">E-Mail</div>
+            <div class="meta-value" id="drMail">—</div>
+          </div>
+          <div>
+            <div class="meta-label">Art</div>
+            <div class="meta-value" id="drType">Microsoft 365-Gruppe</div>
+          </div>
+          <div>
+            <div class="meta-label">Gruppen-ID</div>
+            <div class="meta-value meta-value--mono" id="drId">—</div>
+          </div>
+          <div>
+            <div class="meta-label">Erstellt am</div>
+            <div class="meta-value" id="drCreated">—</div>
+          </div>
+          <div>
+            <div class="meta-label">Ablaufdatum</div>
+            <div class="meta-value">Kein Ablaufdatum</div>
+          </div>
+          <div>
+            <div class="meta-label">Microsoft Teams</div>
+            <div class="meta-value" id="drTeams">—</div>
+          </div>
+        </div>
+
+        <div class="section-title">Stammdaten-Quelle</div>
+        <p class="muted" id="drSource" style="margin:0;line-height:1.45;">—</p>
+
+        <div class="drawer-foot">
+          <button type="button" class="btn btn-primary" data-mock-action="Änderungen speichern – Mockup">Änderungen speichern</button>
+          <button type="button" class="btn" data-mock-action="Neu laden – Mockup">Neu laden</button>
+          <span class="hint">Speichert Anzeigename, Alias, Beschreibung, Sichtbarkeit. Verknüpfung lösen über Overflow.</span>
+        </div>
+      </div>
+
+      <div id="drOwn" role="tabpanel" hidden>
+        <p class="muted" id="drOwnHint">Besitzer live aus Graph (Attrappe).</p>
+        <ul class="list person-list" id="drOwnList"></ul>
+        <div class="btn-row">
+          <button type="button" class="btn" data-mock-action="Besitzer hinzufügen – Mockup">Besitzer hinzufügen …</button>
+        </div>
+      </div>
+
+      <div id="drMem" role="tabpanel" hidden>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn btn-primary" data-mock-action="Mit Stammliste abgleichen – Mockup">Mit Stammliste abgleichen</button>
+          <span class="badge" id="drSyncBadge">—</span>
+        </div>
+        <p class="muted" id="drMemHint"></p>
+        <ul class="list person-list" id="drMemList"></ul>
+        <div class="btn-row">
+          <button type="button" class="btn" data-mock-action="Mitglied suchen – Mockup">Mitglied hinzufügen …</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="shared.js"></script>
+  <script>
+    (function () {
+      var ARGES = [
+        { id: 'leiter', kuerzel: 'DEMOARGE', name: 'DEMO-ARGE-Leiter', leitung: '—', linked: true, sync: 'ok', initials: 'DA', color: 'teal',
+          display: 'DEMO-ARGE-Leiter', alias: 'demoarge', mail: 'demoarge@ms365.schule',
+          desc: 'ARGE-Leitung Sammelkontext', owners: 2, members: 6, syncLabel: 'synchron',
+          ownersList: ['Kurt Söser', 'Brian May'], membersList: ['Kurt Söser', 'Brian May', 'Roger Waters', 'Annie Lennox', 'Dave Grohl', 'Pat Benatar'],
+          source: 'Stammdaten › ARGE › DEMOARGE' },
+        { id: 'mathe', kuerzel: 'DEMOARGEMATHE', name: 'DEMO-ARGE Mathematik', leitung: 'brian.may@…', linked: true, sync: 'warn', initials: 'DM', color: 'purple',
+          display: 'DEMO-ARGE Mathematik', alias: 'demoargemathe', mail: 'demoargemathe@ms365.schule',
+          desc: 'Fachgruppe Mathematik (MS365-Schul-Tools)', owners: 2, members: 10, syncLabel: '2 Abweichungen',
+          ownersList: ['Brian May', 'Roger Waters'], membersList: ['Brian May', 'Roger Waters', 'Gast Extra', '…'],
+          source: 'Stammdaten › ARGE › DEMOARGEMATHE' },
+        { id: 'musik', kuerzel: 'DEMOARGEMUSIK', name: 'DEMO-ARGE Musik', leitung: '—', linked: true, sync: 'ok', initials: 'MU', color: 'blue',
+          display: 'DEMO-ARGE Musik', alias: 'demoargemusik', mail: 'demoargemusik@ms365.schule',
+          desc: 'Fachgruppe Musik', owners: 1, members: 5, syncLabel: 'synchron',
+          ownersList: ['Annie Lennox'], membersList: ['Annie Lennox', 'Pat Benatar', '…'],
+          source: 'Stammdaten › ARGE › DEMOARGEMUSIK' },
+        { id: 'sport', kuerzel: 'DEMOARGESPORT', name: 'DEMO-ARGE Sport', leitung: '—', linked: false, sync: 'offen', initials: 'SP', color: 'teal',
+          display: 'DEMO-ARGE Sport', alias: 'demoargesport', mail: '—',
+          desc: '', owners: 0, members: 0, syncLabel: 'nicht verknüpft',
+          ownersList: [], membersList: [],
+          source: 'Stammdaten › ARGE › DEMOARGESPORT' }
+      ];
+
+      var LEHRER_GROUP = {
+        id: 'lehrer', initials: 'DL', color: 'teal', linked: true,
+        display: 'DEMO-Lehrer:innen', alias: 'demo-lehrer', mail: 'demo-lehrer@ms365.schule',
+        desc: 'Sammelgruppe aller Lehrkräfte (MS365-Schul-Tools)', owners: 3, members: 42, syncLabel: '4 Abweichungen',
+        ownersList: ['Kurt Söser', 'Brian May', 'Direktion'], membersList: ['Brian May', 'Roger Waters', 'Annie Lennox', '… 39 weitere'],
+        source: 'Stammdaten › Lehrer (gesamte Liste)', kind: 'Microsoft 365-Gruppe · Sammelgruppe'
+      };
+
+      var SCHUELER_GROUP = {
+        id: 'schueler', initials: 'DS', color: 'blue', linked: true,
+        display: 'DEMO-Schüler:innen', alias: 'demo-schueler', mail: 'demo-schueler@ms365.schule',
+        desc: 'Sammelgruppe aller Schüler:innen', owners: 2, members: 186, syncLabel: 'synchron',
+        ownersList: ['Kurt Söser', 'Direktion'], membersList: ['Schüler A', 'Schüler B', '… 184 weitere'],
+        source: 'Stammdaten › Schüler (gesamte Liste)', kind: 'Microsoft 365-Gruppe · Sammelgruppe'
+      };
+
+      var LEHRER_ROWS = [
+        { name: 'Brian May', mail: 'brian.may@demo.ms365.schule', inG: true },
+        { name: 'Roger Waters', mail: 'roger.waters@demo.ms365.schule', inG: true },
+        { name: 'Annie Lennox', mail: 'annie.lennox@demo.ms365.schule', inG: false },
+        { name: 'Dave Grohl', mail: 'dave.grohl@demo.ms365.schule', inG: true }
+      ];
+      var SCHUELER_ROWS = [
+        { name: 'Alex Schüler', klasse: '1A', mail: 'alex@demo.ms365.schule', inG: true },
+        { name: 'Blake Schüler', klasse: '1B', mail: 'blake@demo.ms365.schule', inG: true },
+        { name: 'Casey Schüler', klasse: '2A', mail: 'casey@demo.ms365.schule', inG: true }
+      ];
+
+      var drawer = document.getElementById('drawer');
+      var backdrop = document.getElementById('backdrop');
+      var sections = {
+        arge: document.getElementById('secArge'),
+        klassen: document.getElementById('secKlassen'),
+        lehrer: document.getElementById('secLehrer'),
+        schueler: document.getElementById('secSchueler')
+      };
+
+      function openDrawer() {
+        drawer.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.hidden = false;
+        requestAnimationFrame(function () { backdrop.classList.add('is-open'); });
+      }
+      function closeDrawer() {
+        drawer.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
+        backdrop.classList.remove('is-open');
+        setTimeout(function () { backdrop.hidden = true; }, 200);
+      }
+
+      function fillPeople(ul, names) {
+        ul.replaceChildren();
+        (names || []).forEach(function (n) {
+          var li = document.createElement('li');
+          li.innerHTML = '<div class="row"><span class="row__grow"><span class="row__title"></span></span></div>';
+          li.querySelector('.row__title').textContent = n;
+          ul.appendChild(li);
+        });
+      }
+
+      function showGroup(g) {
+        document.getElementById('drAvatar').textContent = g.initials || '??';
+        document.getElementById('drAvatar').className = 'obj-avatar' + (g.color === 'teal' ? ' obj-avatar--teal' : g.color === 'blue' ? ' obj-avatar--blue' : '');
+        document.getElementById('drTitle').textContent = g.display;
+        document.getElementById('drKind').textContent = g.kind || 'Microsoft 365-Gruppe';
+        var badge = document.getElementById('drLinkBadge');
+        badge.textContent = g.linked ? 'Verknüpft' : 'Nicht verknüpft';
+        badge.className = 'badge ' + (g.linked ? 'badge--ok' : 'badge--warn');
+        document.getElementById('drCounts').textContent =
+          (g.members || 0) + ' Mitglieder · ' + (g.owners || 0) + ' Besitzer' + (g.linked ? ' · Team vorhanden' : '');
+        document.getElementById('drDisplay').value = g.display || '';
+        document.getElementById('drAlias').value = g.alias || '';
+        document.getElementById('drDesc').value = g.desc || '';
+        document.getElementById('drMail').textContent = g.mail || '—';
+        document.getElementById('drId').textContent = g.linked ? '15aff94c-e2f3-4cba-b2ec-3ec7a884540e' : '—';
+        document.getElementById('drCreated').textContent = g.linked ? '04.10.2023, 21:06' : '—';
+        document.getElementById('drTeams').innerHTML = g.linked
+          ? 'Team vorhanden · <a href="#" data-mock-action="Teams – Mockup">In Teams öffnen</a>'
+          : 'Kein Team';
+        document.getElementById('drSource').textContent = g.source || '—';
+        document.getElementById('tabOwn').textContent = 'Besitzer' + (g.owners ? ' ' + g.owners : '');
+        document.getElementById('tabMem').textContent = 'Mitglieder' + (g.members ? ' ' + g.members : '');
+        var syncBadge = document.getElementById('drSyncBadge');
+        syncBadge.textContent = g.syncLabel || '—';
+        syncBadge.className = 'badge ' + (/Abweich|nicht/i.test(g.syncLabel || '') ? 'badge--warn' : 'badge--ok');
+        document.getElementById('drMemHint').textContent = g.linked
+          ? 'Live aus Microsoft Graph. Abgleich vergleicht mit der Stammdaten-Quelle.'
+          : 'Zuerst verknüpfen oder anlegen – dann Mitglieder pflegen.';
+        fillPeople(document.getElementById('drOwnList'), g.ownersList);
+        fillPeople(document.getElementById('drMemList'), g.membersList);
+        wireMockActions(drawer);
+        // reset tabs
+        var tabs = document.querySelectorAll('#drTabs [role="tab"]');
+        tabs.forEach(function (t, i) {
+          t.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+        });
+        document.getElementById('drAllg').hidden = false;
+        document.getElementById('drOwn').hidden = true;
+        document.getElementById('drMem').hidden = true;
+        openDrawer();
+      }
+
+      function renderArge(filter) {
+        var tb = document.querySelector('#tblArge tbody');
+        tb.replaceChildren();
+        var q = String(filter || '').toLowerCase();
+        ARGES.filter(function (a) {
+          return !q || (a.kuerzel + a.name).toLowerCase().indexOf(q) !== -1;
+        }).forEach(function (a) {
+          var tr = document.createElement('tr');
+          var syncBadge = a.sync === 'ok' ? '<span class="badge badge--ok">synchron</span>'
+            : a.sync === 'warn' ? '<span class="badge badge--warn">Abweichung</span>'
+            : '<span class="badge badge--idle">—</span>';
+          var m365 = a.linked ? '<span class="badge badge--ok">Verknüpft</span>' : '<span class="badge badge--warn">offen</span>';
+          tr.innerHTML =
+            '<td><a href="#">' + a.kuerzel + '</a></td>' +
+            '<td>' + a.name + '</td>' +
+            '<td>' + a.leitung + '</td>' +
+            '<td>' + m365 + '</td>' +
+            '<td>' + syncBadge + '</td>' +
+            '<td><button type="button" class="btn btn-primary" style="padding:5px 10px;">Verwalten</button></td>';
+          tr.querySelector('button').addEventListener('click', function () { showGroup(a); });
+          tr.querySelector('a').addEventListener('click', function (e) { e.preventDefault(); showGroup(a); });
+          tb.appendChild(tr);
+        });
+      }
+
+      function renderKlassen(filter) {
+        var tb = document.querySelector('#tblKlassen tbody');
+        tb.replaceChildren();
+        var q = String(filter || '').toLowerCase();
+        var shown = 0;
+        for (var i = 1; i <= 24; i++) {
+          for (var L = 0; L < 6; L++) {
+            var name = i + String.fromCharCode(65 + L);
+            if (q && name.toLowerCase().indexOf(q) === -1) continue;
+            if (shown >= 80) break;
+            shown++;
+            var linked = shown % 7 !== 0;
+            var warn = linked && shown % 5 === 0;
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>DEMO Klasse ' + name + '</td>' +
+              '<td>' + i + '</td>' +
+              '<td>' + (linked ? '<span class="badge badge--ok">Verknüpft</span>' : '<span class="badge badge--warn">offen</span>') + '</td>' +
+              '<td>' + (warn ? '<span class="badge badge--warn">Abweichung</span>' : linked ? '<span class="badge badge--ok">synchron</span>' : '<span class="badge badge--idle">—</span>') + '</td>' +
+              '<td><button type="button" class="btn" style="padding:5px 10px;">Verwalten</button></td>';
+            (function (n, ln, w) {
+              tr.querySelector('button').addEventListener('click', function () {
+                showGroup({
+                  initials: n.slice(0, 2).toUpperCase(), color: 'purple', linked: ln,
+                  display: 'DEMO Klasse ' + n, alias: 'jg2032-' + n.toLowerCase(),
+                  mail: ln ? 'jg2032-' + n.toLowerCase() + '@ms365.schule' : '—',
+                  desc: 'Jahrgangsgruppe DEMO Klasse ' + n + ' / Abschluss 2032 (MS365-Schul-Tools)',
+                  owners: 2, members: 6, syncLabel: w ? '3 Abweichungen' : ln ? 'synchron' : 'nicht verknüpft',
+                  ownersList: ['Brian May', 'Roger Waters'],
+                  membersList: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'],
+                  source: 'Stammdaten › Klassen › ' + n,
+                  kind: 'Microsoft 365-Gruppe · Klassengruppe'
+                });
+              });
+            })(name, linked, warn);
+            tb.appendChild(tr);
+          }
+          if (shown >= 80) break;
+        }
+        document.getElementById('klassenCount').textContent = 'Anzeige 80 von 350 (Suche filtert) · Demo';
+      }
+
+      function renderLehrer(filter) {
+        var tb = document.querySelector('#tblLehrer tbody');
+        tb.replaceChildren();
+        var q = String(filter || '').toLowerCase();
+        LEHRER_ROWS.filter(function (r) {
+          return !q || (r.name + r.mail).toLowerCase().indexOf(q) !== -1;
+        }).forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>' + r.name + '</td><td>' + r.mail + '</td><td>' +
+            (r.inG ? '<span class="badge badge--ok">ja</span>' : '<span class="badge badge--warn">fehlt</span>') + '</td>';
+          tb.appendChild(tr);
+        });
+      }
+
+      function renderSchueler(filter) {
+        var tb = document.querySelector('#tblSchueler tbody');
+        tb.replaceChildren();
+        var q = String(filter || '').toLowerCase();
+        SCHUELER_ROWS.filter(function (r) {
+          return !q || (r.name + r.klasse).toLowerCase().indexOf(q) !== -1;
+        }).forEach(function (r) {
+          var tr = document.createElement('tr');
+          tr.innerHTML = '<td>' + r.name + '</td><td>' + r.klasse + '</td><td>' + r.mail + '</td><td>' +
+            (r.inG ? '<span class="badge badge--ok">ja</span>' : '<span class="badge badge--warn">fehlt</span>') + '</td>';
+          tb.appendChild(tr);
+        });
+      }
+
+      function showSection(id) {
+        Object.keys(sections).forEach(function (k) {
+          sections[k].hidden = k !== id;
+        });
+        document.querySelectorAll('.rail [data-section]').forEach(function (a) {
+          a.classList.toggle('is-active', a.getAttribute('data-section') === id);
+        });
+        var map = {
+          arge: ['Schul-IT › Stammdaten › ARGE', 'ARGE'],
+          klassen: ['Schul-IT › Stammdaten › Klassen', 'Klassen'],
+          lehrer: ['Schul-IT › Stammdaten › Lehrer', 'Lehrer'],
+          schueler: ['Schul-IT › Stammdaten › Schüler', 'Schüler']
+        };
+        var m = map[id] || map.arge;
+        document.getElementById('crumb').textContent = m[0];
+        document.getElementById('pageTitle').textContent = m[1];
+        if (id === 'klassen') renderKlassen(document.getElementById('filterKlassen').value);
+      }
+
+      document.querySelectorAll('.rail [data-section]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+          e.preventDefault();
+          var id = a.getAttribute('data-section');
+          if (sections[id]) showSection(id);
+        });
+      });
+
+      document.querySelectorAll('[data-open-m365]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var k = btn.getAttribute('data-open-m365');
+          showGroup(k === 'lehrer' ? LEHRER_GROUP : SCHUELER_GROUP);
+        });
+      });
+
+      document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+      backdrop.addEventListener('click', closeDrawer);
+      document.getElementById('filterArge').addEventListener('input', function () { renderArge(this.value); });
+      document.getElementById('filterKlassen').addEventListener('input', function () { renderKlassen(this.value); });
+      document.getElementById('filterLehrer').addEventListener('input', function () { renderLehrer(this.value); });
+      document.getElementById('filterSchueler').addEventListener('input', function () { renderSchueler(this.value); });
+
+      wireTabs(document.getElementById('drTabs'));
+      renderArge();
+      renderLehrer();
+      renderSchueler();
+      showSection('arge');
+    })();
+  </script>
+</body>
+</html>

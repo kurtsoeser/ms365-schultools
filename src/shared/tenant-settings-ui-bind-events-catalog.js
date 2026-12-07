@@ -32,6 +32,40 @@ export function installTenantBindEventsCatalog(ctx) {
             ctx.scheduleAutoSave();
         });
     }
+    if (ctx.btnSubjectsExportCsv) {
+        ctx.btnSubjectsExportCsv.addEventListener('click', () => {
+            const api = window.ms365SubjectListImport;
+            const rows = ctx.getSubjectsFromTextarea();
+            if (!rows.length) {
+                ctx.setSummary('Fächerliste ist leer – nichts zu exportieren.', 'warn');
+                return;
+            }
+            if (!api || typeof api.exportCsv !== 'function' || !api.exportCsv(rows)) {
+                ctx.setSummary('CSV-Export fehlgeschlagen.', 'warn');
+                return;
+            }
+            ctx.setSummary('Fächerliste als CSV exportiert (' + rows.length + ').', 'ok');
+        });
+    }
+    if (ctx.btnSubjectsExportXlsx) {
+        ctx.btnSubjectsExportXlsx.addEventListener('click', () => {
+            const api = window.ms365SubjectListImport;
+            const rows = ctx.getSubjectsFromTextarea();
+            if (!rows.length) {
+                ctx.setSummary('Fächerliste ist leer – nichts zu exportieren.', 'warn');
+                return;
+            }
+            if (!api || (typeof api.isXlsxReady === 'function' && !api.isXlsxReady())) {
+                ctx.setSummary('Excel-Bibliothek nicht geladen – Seite neu laden.', 'warn');
+                return;
+            }
+            if (!api || typeof api.exportXlsx !== 'function' || !api.exportXlsx(rows)) {
+                ctx.setSummary('XLSX-Export fehlgeschlagen.', 'warn');
+                return;
+            }
+            ctx.setSummary('Fächerliste als XLSX exportiert (' + rows.length + ').', 'ok');
+        });
+    }
     if (ctx.btnEnrichSubjects && !ctx.btnEnrichSubjects.dataset.tenantEnrichSubjectsBound) {
         ctx.btnEnrichSubjects.dataset.tenantEnrichSubjectsBound = '1';
         ctx.btnEnrichSubjects.addEventListener('click', () => {
@@ -59,6 +93,40 @@ export function installTenantBindEventsCatalog(ctx) {
             ctx.argesTableEditFocus = { rowIdx: all.length - 1, field: 'code' };
             ctx.renderArgesTableFromTextarea();
             ctx.scheduleAutoSave();
+        });
+    }
+    if (ctx.btnArgesExportCsv) {
+        ctx.btnArgesExportCsv.addEventListener('click', () => {
+            const api = window.ms365ArgeListImport;
+            const rows = ctx.getArgesFromTextarea();
+            if (!rows.length) {
+                ctx.setSummary('ARGE-Liste ist leer – nichts zu exportieren.', 'warn');
+                return;
+            }
+            if (!api || typeof api.exportCsv !== 'function' || !api.exportCsv(rows)) {
+                ctx.setSummary('CSV-Export fehlgeschlagen.', 'warn');
+                return;
+            }
+            ctx.setSummary('ARGE-Liste als CSV exportiert (' + rows.length + ').', 'ok');
+        });
+    }
+    if (ctx.btnArgesExportXlsx) {
+        ctx.btnArgesExportXlsx.addEventListener('click', () => {
+            const api = window.ms365ArgeListImport;
+            const rows = ctx.getArgesFromTextarea();
+            if (!rows.length) {
+                ctx.setSummary('ARGE-Liste ist leer – nichts zu exportieren.', 'warn');
+                return;
+            }
+            if (!api || (typeof api.isXlsxReady === 'function' && !api.isXlsxReady())) {
+                ctx.setSummary('Excel-Bibliothek nicht geladen – Seite neu laden.', 'warn');
+                return;
+            }
+            if (!api || typeof api.exportXlsx !== 'function' || !api.exportXlsx(rows)) {
+                ctx.setSummary('XLSX-Export fehlgeschlagen.', 'warn');
+                return;
+            }
+            ctx.setSummary('ARGE-Liste als XLSX exportiert (' + rows.length + ').', 'ok');
         });
     }
     if (ctx.btnVerifyArgesGraph && !ctx.btnVerifyArgesGraph.dataset.tenantVerifyArgesBound) {
@@ -102,14 +170,92 @@ export function installTenantBindEventsCatalog(ctx) {
                         await ctx.graphApi().sleep(300);
                     }
                 }
+                let headFilled = 0;
+                try {
+                    const working = ctx.getArgesFromTextarea();
+                    const graphHead = await ctx.enrichArgesHeadFromGraphOwners(working, {
+                        getLink: function (code) {
+                            return ctx.getArgeCatalogLink(code);
+                        },
+                        teachers: ctx.getTeachersFromTextarea(),
+                        fetchGroupOwners: ctx.graphApi().fetchGroupOwners,
+                        getGraphToken: function () {
+                            return ctx.graphApi().getGraphToken();
+                        }
+                    });
+                    if (graphHead && graphHead.changed) {
+                        ctx.setArgesTextareaFromRows(graphHead.arges);
+                        headFilled = (graphHead.stats && graphHead.stats.kvFilled) || 0;
+                        ctx.scheduleAutoSave();
+                    }
+                } catch {
+                    /* Leitung optional */
+                }
                 ctx.renderArgesTableFromTextarea();
                 ctx.renderStatusOverview();
                 ctx.setSummary(
-                    'ARGEs: ' + found + ' gefunden, ' + missed + ' nicht gefunden, ' + skipped + ' ohne Kürzel',
+                    'ARGEs: ' +
+                        found +
+                        ' gefunden, ' +
+                        missed +
+                        ' nicht gefunden, ' +
+                        skipped +
+                        ' ohne Kürzel' +
+                        (headFilled ? ' · ' + headFilled + ' Leitung(en) aus Besitzer' : ''),
                     missed ? 'warn' : 'ok'
                 );
             } catch (e) {
                 ctx.setSummary('ARGE-Gruppen-Abgleich: ' + (e && e.message ? e.message : String(e)), 'warn');
+            } finally {
+                btn.disabled = false;
+                btn.removeAttribute('aria-busy');
+            }
+        });
+    }
+
+    if (ctx.btnEnrichArgesFromGroups && !ctx.btnEnrichArgesFromGroups.dataset.tenantEnrichArgesBound) {
+        ctx.btnEnrichArgesFromGroups.dataset.tenantEnrichArgesBound = '1';
+        ctx.btnEnrichArgesFromGroups.addEventListener('click', async () => {
+            const rows = ctx.getArgesFromTextarea();
+            if (!rows.length) {
+                ctx.setSummary('Keine ARGEs zum Ergänzen vorhanden.', 'warn');
+                return;
+            }
+            const btn = ctx.btnEnrichArgesFromGroups;
+            try {
+                btn.disabled = true;
+                btn.setAttribute('aria-busy', 'true');
+                const graphHead = await ctx.enrichArgesHeadFromGraphOwners(rows, {
+                    getLink: function (code) {
+                        return ctx.getArgeCatalogLink(code);
+                    },
+                    teachers: ctx.getTeachersFromTextarea(),
+                    fetchGroupOwners: ctx.graphApi().fetchGroupOwners,
+                    getGraphToken: function () {
+                        return ctx.graphApi().getGraphToken();
+                    }
+                });
+                const filled = (graphHead && graphHead.stats && graphHead.stats.kvFilled) || 0;
+                if (graphHead && graphHead.changed) {
+                    ctx.setArgesTextareaFromRows(graphHead.arges);
+                    ctx.scheduleAutoSave();
+                }
+                ctx.renderArgesTableFromTextarea();
+                ctx.renderStatusOverview();
+                ctx.setSummary(
+                    filled
+                        ? filled +
+                              ' ARGE-Leitung' +
+                              (filled === 1 ? '' : 'en') +
+                              ' aus Microsoft-365-Besitzer übernommen.'
+                        : 'Keine fehlende Leitung in verknüpften Gruppen gefunden.',
+                    filled ? 'ok' : 'warn'
+                );
+            } catch (e) {
+                ctx.setSummary(
+                    'Leitung aus M365: ' + (e && e.message ? e.message : String(e)),
+                    'warn'
+                );
             } finally {
                 btn.disabled = false;
                 btn.removeAttribute('aria-busy');
@@ -196,6 +342,14 @@ export function installTenantBindEventsCatalog(ctx) {
                 return;
             }
             ctx.setSummary('Lehrerliste als XLSX exportiert (' + rows.length + ').', 'ok');
+        });
+    }
+    if (ctx.btnRebuildTeachersEmails && !ctx.btnRebuildTeachersEmails.dataset.tenantRebuildTeachersBound) {
+        ctx.btnRebuildTeachersEmails.dataset.tenantRebuildTeachersBound = '1';
+        ctx.btnRebuildTeachersEmails.addEventListener('click', () => {
+            const menu = document.getElementById('tenantTeachersEmailMenu');
+            if (menu) menu.open = false;
+            void ctx.rebuildListEmailsFromPattern('teachers', { confirm: true });
         });
     }
     if (ctx.btnVerifyTeachersGraph && !ctx.btnVerifyTeachersGraph.dataset.tenantVerifyTeachersBound) {

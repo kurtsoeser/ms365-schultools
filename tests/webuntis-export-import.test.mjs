@@ -77,6 +77,32 @@ describe('person-email-from-name', () => {
         expect(r.email).toBe('anna@schule.at');
         expect(r.generated).toBe(false);
     });
+
+    it('rebuildEmails überschreibt bestehende Adressen nach neuem Muster', () => {
+        const result = api.rebuildEmails(
+            [
+                { name: 'Azra Abayli', email: 'azra.abayli@bbs.example' },
+                { name: 'Emma Aitzetmueller', email: 'emma.aitzetmueller@bbs.example' }
+            ],
+            { domain: 'bbs.example', pattern: 'nachname.v3', firstNameMode: 'first' }
+        );
+        expect(result.changed).toBe(2);
+        expect(result.people[0].email).toBe('abayli.azr@bbs.example');
+        expect(result.people[1].email).toBe('aitzetmueller.emm@bbs.example');
+    });
+
+    it('assignEmails mit preferExisting:false baut neu und vermeidet Kollisionen', () => {
+        const out = api.assignEmails(
+            [
+                { name: 'Max Muster', email: 'alt.max@schule.at' },
+                { name: 'Mia Muster', email: 'alt.mia@schule.at' }
+            ],
+            { domain: 'schule.at', pattern: 'nachname.v3', preferExisting: false }
+        );
+        expect(out[0].email).toBe('muster.max@schule.at');
+        expect(out[1].email).not.toBe(out[0].email);
+        expect(out[1].email.startsWith('muster.')).toBe(true);
+    });
 });
 
 describe('webuntis-export-import', () => {

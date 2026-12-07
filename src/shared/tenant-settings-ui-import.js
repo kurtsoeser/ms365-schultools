@@ -13,8 +13,17 @@ import {
     SUBJECT_LIST_SHEET_NAME,
     SUBJECT_LIST_XLSX_FILENAME,
     subjectListTemplateAoa,
-    subjectsFromSpreadsheetJsonRows
+    subjectsFromSpreadsheetJsonRows,
+    subjectsRowsToAoa,
+    downloadSubjectsCsv
 } from './tenant-settings-ui-subjects.js';
+import {
+    ARGE_LIST_SHEET_NAME,
+    ARGE_LIST_XLSX_FILENAME,
+    argeListTemplateAoa,
+    argesRowsToAoa,
+    downloadArgesCsv
+} from './tenant-settings-ui-arges-io.js';
 import {
     ensureXlsxReady,
     downloadXlsxTemplate,
@@ -27,8 +36,10 @@ import {
     downloadTeachersCsv,
     sortTeacherRows,
     schoolDomainForEmail,
-    tenantSchoolEmailPatternId,
-    tenantSchoolEmailFirstNameMode,
+    tenantTeachersEmailPatternId,
+    tenantTeachersEmailFirstNameMode,
+    tenantStudentsEmailPatternId,
+    tenantStudentsEmailFirstNameMode,
     studentJsonRowsToSemicolonLines,
     studentsRowsToAoa,
     downloadStudentsCsv,
@@ -50,6 +61,26 @@ export function installTenantSettingsImportApis() {
         rowsFromJson: subjectsFromSpreadsheetJsonRows,
         downloadTemplate() {
             return downloadXlsxTemplate(SUBJECT_LIST_XLSX_FILENAME, subjectListTemplateAoa(), SUBJECT_LIST_SHEET_NAME);
+        },
+        exportCsv(rows, filename) {
+            return downloadSubjectsCsv(filename || 'Faecherliste.csv', rows);
+        },
+        exportXlsx(rows, filename) {
+            return downloadXlsxTemplate(filename || 'Faecherliste.xlsx', subjectsRowsToAoa(rows), SUBJECT_LIST_SHEET_NAME);
+        }
+    };
+
+    window.ms365ArgeListImport = {
+        isXlsxReady: ensureXlsxReady,
+        templateAoa: argeListTemplateAoa,
+        downloadTemplate() {
+            return downloadXlsxTemplate(ARGE_LIST_XLSX_FILENAME, argeListTemplateAoa(), ARGE_LIST_SHEET_NAME);
+        },
+        exportCsv(rows, filename) {
+            return downloadArgesCsv(filename || 'ARGE-Liste.csv', rows);
+        },
+        exportXlsx(rows, filename) {
+            return downloadXlsxTemplate(filename || 'ARGE-Liste.xlsx', argesRowsToAoa(rows), ARGE_LIST_SHEET_NAME);
         }
     };
     
@@ -102,8 +133,8 @@ export function installTenantSettingsImportApis() {
                         wu && aoa && typeof wu.detectExportKindFromAoa === 'function' ? wu.detectExportKindFromAoa(aoa) : '';
                     if (kind === 'teacher' && wu.importTeachersFromWebuntis) {
                         const domain = schoolDomainForEmail();
-                        const pattern = tenantSchoolEmailPatternId();
-                        const firstNameMode = tenantSchoolEmailFirstNameMode();
+                        const pattern = tenantTeachersEmailPatternId();
+                        const firstNameMode = tenantTeachersEmailFirstNameMode();
                         const result = wu.importTeachersFromWebuntis({
                             teacherAoa: aoa,
                             domain: domain,
@@ -186,8 +217,8 @@ export function installTenantSettingsImportApis() {
                 if (onError) onError('Import: Excel-Bibliothek nicht geladen – Seite neu laden.');
                 return;
             }
-            const pattern = tenantSchoolEmailPatternId();
-            const firstNameMode = tenantSchoolEmailFirstNameMode();
+            const pattern = tenantStudentsEmailPatternId();
+            const firstNameMode = tenantStudentsEmailFirstNameMode();
             readFilesToAoaSheets(files)
                 .then(function (sheets) {
                     const result = importStudentSheetsResult(

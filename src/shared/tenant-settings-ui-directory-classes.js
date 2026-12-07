@@ -3,6 +3,7 @@
  * @param {Record<string, any>} ctx
  */
 import { groupLinkStatusView, paintStatusCell } from './tenant-workbench-chrome.js';
+import { inferClassGroupKind, normalizeClassGroupKind } from './class-group-kind.js';
 
 export function installTenantDirectoryClasses(ctx) {
     ctx.classMatchKey = function classMatchKey(row) {
@@ -34,6 +35,7 @@ export function installTenantDirectoryClasses(ctx) {
         if (!gid) return;
         const nick = ctx.classRowMailNickname(row) || ctx.normStr(group.mailNickname);
         if (!nick) return;
+        const groupKind = inferClassGroupKind(group) || 'unified';
         try {
             api.upsertClassTeam({
                 stableMailNickname: nick,
@@ -42,7 +44,8 @@ export function installTenantDirectoryClasses(ctx) {
                 classCode: ctx.normStr(row && row.code),
                 displayName: ctx.normStr(group.displayName) || ctx.normStr(row && row.name),
                 abschlussJahr: ctx.normStr(row && row.year),
-                mode: mode || 'matched'
+                mode: mode || 'matched',
+                groupKind: groupKind
             });
         } catch {
             /* classTeams optional – Register-Abgleich bleibt gültig */
@@ -52,15 +55,21 @@ export function installTenantDirectoryClasses(ctx) {
     ctx.linkClassGroupMatch = function linkClassGroupMatch(row, group, opts) {
         const key = ctx.classMatchKey(row);
         if (!key || !group || !group.id) return;
+        const groupKind = inferClassGroupKind(group) || normalizeClassGroupKind(opts && opts.groupKind) || 'unified';
         ctx.patchClassGroupMatchByKey(key, {
             groupId: ctx.normStr(group.id),
             displayName: ctx.normStr(group.displayName),
             mailNickname: ctx.normStr(group.mailNickname),
             mail: ctx.normStr(group.mail),
+            groupKind: groupKind,
             notFound: false,
             checkedAt: new Date().toISOString()
         });
-        ctx.syncClassTeamFromGroupMatch(row, group, (opts && opts.mode) || 'matched');
+        ctx.syncClassTeamFromGroupMatch(
+            row,
+            Object.assign({}, group, { groupKind: groupKind }),
+            (opts && opts.mode) || 'matched'
+        );
     }
 
     ctx.getArgeCatalogLink = function getArgeCatalogLink(code) {
@@ -77,6 +86,10 @@ export function installTenantDirectoryClasses(ctx) {
     ctx.upsertArgeCatalogLink = function upsertArgeCatalogLink(code, group, syncStatus) {
         const api = window.ms365AppDataV2;
         if (!api || typeof api.upsertCatalogLink !== 'function') return;
+        const groupKind =
+            group && group.id
+                ? inferClassGroupKind(group) || normalizeClassGroupKind(group.groupKind) || 'unified'
+                : '';
         api.upsertCatalogLink({
             kind: 'arge',
             code: ctx.normCode(code),
@@ -84,7 +97,8 @@ export function installTenantDirectoryClasses(ctx) {
             displayName: group && group.displayName ? String(group.displayName) : '',
             mailNickname: group && group.mailNickname ? String(group.mailNickname) : '',
             mode: group && group.id ? 'matched' : '',
-            syncStatus: syncStatus ? String(syncStatus) : ''
+            syncStatus: syncStatus ? String(syncStatus) : '',
+            groupKind: groupKind
         });
     }
 
@@ -217,15 +231,21 @@ export function installTenantDirectoryClasses(ctx) {
         for (let i = 0; i < queries.length; i++) {
             const q = queries[i];
             let hits = [];
-            if (typeof ctx.graphApi().searchUnifiedGroups === 'function') {
+            if (typeof ctx.graphApi().searchLinkableGroups === 'function') {
+                hits = await ctx.graphApi().searchLinkableGroups(token, q);
+            } else if (typeof ctx.graphApi().searchUnifiedGroups === 'function') {
                 hits = await ctx.graphApi().searchUnifiedGroups(token, q);
             } else {
                 const data = await ctx.graphApi().graphJson(
                     'GET',
                     '/groups?$filter=' +
-                        encodeURIComponent("groupTypes/any(c:c eq 'Unified') and startswith(displayName,'" + String(q).replace(/'/g, "''") + "')") +
+                        encodeURIComponent(
+                            "startswith(displayName,'" + String(q).replace(/'/g, "''") + "')"
+                        ) +
                         '&$select=' +
-                        encodeURIComponent('id,displayName,mail,mailNickname,groupTypes') +
+                        encodeURIComponent(
+                            'id,displayName,mail,mailNickname,groupTypes,securityEnabled,mailEnabled'
+                        ) +
                         '&$top=25',
                     token,
                     undefined

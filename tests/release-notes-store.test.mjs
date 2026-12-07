@@ -69,6 +69,15 @@ describe('release-notes-store', () => {
         ).toEqual([laterNote]);
     });
 
+    it('übernimmt optionales guideId für Guided Tours', () => {
+        const n = normalizeNote(
+            { title: 'A', bodyHtml: '<p>B</p>', guideId: 'it-playbooks-finden' },
+            0
+        );
+        expect(n.guideId).toBe('it-playbooks-finden');
+        expect(normalizeNote({ title: 'A', bodyHtml: '<p>B</p>' }, 0).guideId).toBeUndefined();
+    });
+
     it('setzt die Zielgruppe und filtert nach Betrachter', () => {
         expect(normalizeNote({ title: 'A', bodyHtml: '<p>B</p>' }, 0).audience).toBe('all');
         expect(normalizeNote({ title: 'A', audience: 'Schul-IT' }, 0).audience).toBe('it');

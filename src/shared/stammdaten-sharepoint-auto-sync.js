@@ -22,6 +22,7 @@ import {
     isItLibraryConfigured,
     compareBackupPayloads,
     isAutoSyncIgnoredChangeSource,
+    isLikelyFreshLocalBackup,
     shouldApplyRemoteBackup,
     formatSyncStatusDe,
     formatItLibraryLinkSkipDe
@@ -184,12 +185,36 @@ function markSessionPullDone() {
     }
 }
 
+function liveStatusSig(status) {
+    const s = status && typeof status === 'object' ? status : {};
+    return [
+        s.phase || '',
+        s.dirty ? '1' : '0',
+        s.error || '',
+        s.message || '',
+        s.shortLabel || '',
+        s.lastAt || '',
+        s.lastDirection || ''
+    ].join('|');
+}
+
+let lastSpoStatusSig = '';
+
 function setLive(partial) {
     live = Object.assign({}, live, partial || {});
+    let detail;
+    try {
+        detail = getStatus();
+    } catch {
+        detail = null;
+    }
+    const sig = liveStatusSig(detail);
+    if (sig === lastSpoStatusSig) return;
+    lastSpoStatusSig = sig;
     try {
         window.dispatchEvent(
             new CustomEvent('ms365-spo-sync-status', {
-                detail: getStatus()
+                detail: detail
             })
         );
     } catch {
@@ -261,7 +286,24 @@ function preferNoReloadOnSpoApply() {
  * Phase 1: SharePoint → lokal (einmal pro Tab-Session).
  * @param {{ force?: boolean, reloadOnApply?: boolean }} [opts]
  */
+function getLocalBackupOrNull() {
+    try {
+        const bb = window.ms365BrowserBackup;
+        if (bb && typeof bb.buildBackup === 'function') return bb.buildBackup();
+    } catch {
+        /* ignore */
+    }
+    return null;
+}
+
 function hasUnsyncedLocalChanges() {
+    // Leerer Browser / leere Stammdaten-Shell: Fingerprint-Drift darf Pull nicht blockieren
+    // und keinen leeren Push auslösen (sonst bleibt SharePoint ungenutzt bzw. wird überschrieben).
+    try {
+        if (isLikelyFreshLocalBackup(getLocalBackupOrNull())) return false;
+    } catch {
+        /* ignore */
+    }
     if (isLocalDirty()) return true;
     // Fingerprint nur werten, wenn wir schon einmal mit SharePoint abgeglichen haben.
     // Sonst würde „nie gesynct“ jeden Session-Pull blockieren (leerer Browser käme nie zu SPO).
@@ -316,9 +358,16 @@ export async function runSessionPull(opts) {
                 return { skipped: true, reason: 'missing' };
             }
 
+            const localSnapEarly = getLocalBackupOrNull();
+            const localFresh = isLikelyFreshLocalBackup(localSnapEarly);
+
             if (!decision.apply && decision.reason !== 'never-synced') {
-                // Bei same-modified fertig; bei Unsicherheit trotzdem Payload prüfen.
-                if (decision.reason === 'same-modified' || decision.reason === 'local-current') {
+                // Bei same-modified fertig – außer lokal ist leer: Meta kann noch auf die
+                // volle SharePoint-Datei zeigen, obwohl der Browser-Inhalt weg ist.
+                if (
+                    (decision.reason === 'same-modified' || decision.reason === 'local-current') &&
+                    !localFresh
+                ) {
                     markSessionPullDone();
                     setLive({ phase: 'idle', message: '' });
                     return { skipped: true, reason: decision.reason };
@@ -337,8 +386,10 @@ export async function runSessionPull(opts) {
                 remoteLastModified: item.lastModifiedDateTime || remote.lastModifiedDateTime,
                 remoteExportedAt: payload.exportedAt || '',
                 localDirty: false,
-                localRemoteLastModified: localMeta && localMeta.remoteLastModified,
-                localRemoteExportedAt: localMeta && localMeta.remoteExportedAt
+                localRemoteLastModified: localFresh
+                    ? ''
+                    : localMeta && localMeta.remoteLastModified,
+                localRemoteExportedAt: localFresh ? '' : localMeta && localMeta.remoteExportedAt
             });
 
             const syncMetaFromRemote = {
@@ -358,14 +409,9 @@ export async function runSessionPull(opts) {
                 pendingError: null
             };
 
-            const cmp = compareBackupPayloads(
-                window.ms365BrowserBackup && typeof window.ms365BrowserBackup.buildBackup === 'function'
-                    ? window.ms365BrowserBackup.buildBackup()
-                    : null,
-                payload
-            );
+            const cmp = compareBackupPayloads(localSnapEarly || getLocalBackupOrNull(), payload);
 
-            if (cmp.identical) {
+            if (cmp.identical && !localFresh) {
                 saveLocalSyncMeta(
                     Object.assign({}, loadLocalSyncMeta(), {
                         remoteETag: syncMetaFromRemote.remoteETag,
@@ -380,7 +426,7 @@ export async function runSessionPull(opts) {
                 return { skipped: true, reason: 'identical' };
             }
 
-            if (!decision2.apply && options.auto !== false) {
+            if (!decision2.apply && options.auto !== false && !localFresh) {
                 saveLocalSyncMeta(
                     Object.assign({}, loadLocalSyncMeta(), {
                         remoteETag: syncMetaFromRemote.remoteETag,
@@ -621,13 +667,47 @@ export async function runPush(opts) {
         } catch (e) {
             const msg = e && e.message ? String(e.message) : String(e);
             const isConflict = e && (e.code === 'spo-push-conflict' || /Konflikt/i.test(msg));
+            const isEmptyPush = e && e.code === 'spo-refuse-empty-push';
             try {
                 const cur = loadLocalSyncMeta();
-                saveLocalSyncMeta(Object.assign({}, cur, { dirty: true, pendingError: msg }));
+                // Leerer Push: Dirty nicht festnageln – sonst blockiert jeder Reload den Pull erneut.
+                saveLocalSyncMeta(
+                    Object.assign({}, cur, {
+                        dirty: isEmptyPush ? false : true,
+                        pendingError: isEmptyPush ? null : msg
+                    })
+                );
             } catch {
                 /* ignore */
             }
             setLive({ phase: 'error', error: msg, message: msg });
+            if (isEmptyPush && options.resolveConflict !== false && e.remotePayload) {
+                pushInFlight = null;
+                toast(msg, { kind: 'warning', title: 'SharePoint-Sicherung' });
+                try {
+                    const choice = await resolveSharePointImportChoice(e.remotePayload, {
+                        auto: false,
+                        remoteLastModified:
+                            (e.remoteItem && e.remoteItem.lastModifiedDateTime) || ''
+                    });
+                    if (choice === 'import') {
+                        await applySharePointBackupLocally(e.remotePayload, null, { reload: true });
+                        return { applied: true, reason: 'empty-push-recovered' };
+                    }
+                    if (choice && typeof choice === 'object' && choice.action === 'import-selective') {
+                        applySharePointSelectiveImportLocally(
+                            e.remotePayload,
+                            choice.selectedIds || [],
+                            null,
+                            { reload: true }
+                        );
+                        return { applied: true, selective: true, reason: 'empty-push-recovered' };
+                    }
+                } catch {
+                    /* Dialog optional */
+                }
+                return { skipped: true, reason: 'refuse-empty-push' };
+            }
             if (isConflict && options.resolveConflict !== false) {
                 // pushInFlight freigeben, damit Resolve pushen/importieren darf
                 pushInFlight = null;
@@ -669,12 +749,17 @@ export function schedulePush(delayMs) {
         pushTimer = null;
     }
     setLocalDirty(true);
-    setLive({ message: '' });
+    // Kein Status-Broadcast bei jedem Debounce-Reset (Header-Flackern)
+    if (live && live.message) setLive({ message: '' });
     pushTimer = setTimeout(function () {
         pushTimer = null;
         runPush({ reason: 'debounce' }).then(function () {
             try {
-                window.dispatchEvent(new CustomEvent('ms365-spo-sync-status', { detail: getStatus() }));
+                const detail = getStatus();
+                const sig = liveStatusSig(detail);
+                if (sig === lastSpoStatusSig) return;
+                lastSpoStatusSig = sig;
+                window.dispatchEvent(new CustomEvent('ms365-spo-sync-status', { detail: detail }));
             } catch {
                 /* ignore */
             }

@@ -360,17 +360,11 @@ export async function submitDeleteUser() {
         host.appendLog('Benutzer gelöscht (DELETE): ' + (u.userPrincipalName || u.id), 'ok');
         host.toast('Dauerhaft gelöscht.');
         closeDeleteModal();
-        pv.selectedUserId = null;
         pv.cachedGroupsForSelection = null;
         pv.profileEditMode = false;
-        const hint = el('pvHint');
-        const detail = el('pvDetail');
-        if (hint) hint.style.display = '';
-        if (detail) detail.style.display = 'none';
-        host.updateDetailActionButtons();
+        host.selectUser(null);
         host.refreshDepartmentFilter();
         host.updateStatsPanel();
-        host.renderUserTree();
     } catch (e) {
         const msg = e && e.message ? e.message : String(e);
         host.appendLog((hard ? 'Löschen: ' : 'Deaktivieren: ') + msg, 'err');

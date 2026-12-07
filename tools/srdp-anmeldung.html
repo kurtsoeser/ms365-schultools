@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="../src/shared/system-admin-shell.css">
     <link rel="stylesheet" href="../src/tools/srdp-anmeldung/srdp-anmeldung.css?v=7">
     <link rel="stylesheet" href="../src/shared/planner-apps-theme.css">
+    <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css?v=6">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 /* ===== Welle 3 UI chrome (Schulwerkzeuge) ===== */
@@ -71,5 +72,9 @@ button.btn-success {
     <script src="../vendor/xlsx/xlsx.full.min.js" defer></script>
     <script src="../src/tools/sharepoint/spo-graph-shared.js"></script>
     <script type="module" src="../src/tools/srdp-anmeldung/srdp-anmeldung.js?v=20261202"></script>
+    <script type="module">
+        import { mountGuidedTours } from '../src/shared/guided-tour-runner.js';
+        mountGuidedTours({ page: 'srdp-anmeldung' });
+    </script>
 </body>
 </html>

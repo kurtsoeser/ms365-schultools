@@ -13,13 +13,19 @@
     <style>
         .bp-status{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0}
         .bp-pill{padding:6px 12px;border-radius:999px;font-size:.82em;font-weight:700;background:color-mix(in srgb,#f59e0b 14%,var(--card));color:#7a5000;border:1px solid color-mix(in srgb,#f59e0b 35%,var(--border))}
+        .bp-pill--ok{background:color-mix(in srgb,#0d8050 12%,var(--card));color:#0d5c3a;border-color:color-mix(in srgb,#0d8050 35%,var(--border))}
         .bp-timeline{display:grid;gap:12px;margin-top:14px}
         .bp-timeline-item{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start}
         .bp-timeline-item__n{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:.85em;background:color-mix(in srgb,var(--brand1,#0d6efd) 12%,var(--card));color:var(--heading)}
         .bp-timeline-item--done .bp-timeline-item__n{background:color-mix(in srgb,#0d8050 14%,var(--card));color:#0d5c3a}
         .bp-timeline-item h4{margin:0 0 4px;font-size:.98rem}
         .bp-timeline-item p{margin:0;color:var(--muted,#6c757d);font-size:.9em;line-height:1.45}
-        .bp-panel-disabled input,.bp-panel-disabled button{opacity:.55}
+        .bp-mode{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0 4px}
+        .bp-mode label{display:flex;gap:8px;align-items:center;font-size:.92em}
+        #bpSyncStatus{margin-top:12px;font-size:.92em}
+        #bpSyncStatus[data-tone="ok"]{color:#0d5c3a}
+        #bpSyncStatus[data-tone="error"]{color:#9b1c1c}
+        #bpPreviewSample{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:.85em;line-height:1.45;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--brand1,#0d6efd) 6%,var(--card));border:1px solid var(--border)}
     </style>
 </head>
 <body>
@@ -27,87 +33,91 @@
         <div class="header">
             <h1>MS365-Schul-Tools</h1>
             <div class="header-tool-indicator" aria-label="Aktuelles Werkzeug">
-                <span class="header-tool-indicator__label">Vorschau:</span>
+                <span class="header-tool-indicator__label">Demo:</span>
                 <span class="header-tool-indicator__name"><i class="bi bi-building"></i>Bildungsportal Stammdaten</span>
             </div>
-            <p>Direkte Stammdatenanbindung über die EdTech-Schnittstellen des Bildungsportals (BMB) – <strong>noch nicht produktiv</strong>, hier sehen Sie den geplanten Ablauf. Vertraglich an <strong>Bildungsportal / EdTech Hub</strong> (nicht an Sokrates direkt); technischer Abruf über <code>readorgdata</code> und <code>readuserdata_v3</code> – Microsoft&nbsp;365 bleibt schulseitig im Browser.</p>
-            <p class="header-help-row"><a href="../hilfe.html#tool-bildungsportal-stammdaten" class="header-help-link"><i class="bi bi-question-circle"></i>Hilfe</a></p>
-            <div class="toolbar">
+            <p>BMB-Stammdaten abgleichen – Demo mit Fixture-Daten, später live über den BIP-Proxy. Übernahme in die lokalen Stammdaten bzw. den Microsoft-365-Tenant der Schule.</p>
+            <div class="toolbar tm-act-rail">
                 <a class="btn" href="playbook-daten-import-verknuepfen.html"><i class="bi bi-arrow-left"></i>Playbook</a>
                 <a class="btn" href="stammdaten-quelle-waehlen.html"><i class="bi bi-signpost-split"></i>Quelle wählen</a>
-                <a class="btn" href="webuntis-stammdaten-import.html?from=playbook-daten-import"><i class="bi bi-box-arrow-in-down"></i>Datei-Import (heute)</a>
+                <a class="btn" href="webuntis-stammdaten-import.html?from=playbook-daten-import"><i class="bi bi-box-arrow-in-down"></i>Datei-Import</a>
             </div>
         </div>
         <div class="content">
-            <div class="bp-status" style="margin:0 0 14px;">
-                <span class="bp-pill"><i class="bi bi-tools" aria-hidden="true"></i> Entwicklung &amp; Einreichung laufen</span>
+            <div class="bp-status tm-status-rail">
+                <span class="bp-pill bp-pill--ok"><i class="bi bi-play-circle" aria-hidden="true"></i> Demo-Import bereit</span>
+                <span class="bp-pill"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Live-BIP nach BMB-Freigabe</span>
             </div>
 
             <section class="tm-panel">
                 <div class="tm-panel__head">
                     <i class="bi bi-list-ol" aria-hidden="true"></i>
-                    <div><h3>Geplanter Weg zur Live-Anbindung</h3><p class="muted" style="margin:0;">Orientierung für Schul-IT und Produkt – keine Fristen vom BMB.</p></div>
+                    <div><h3>Weg zur Live-Anbindung</h3><p class="muted" style="margin:0;">Demo jetzt · Vertrag/SSO beim BMB · Proxy mit fester IP · gleicher Knopf live</p></div>
                 </div>
                 <div class="bp-timeline">
                     <div class="bp-timeline-item bp-timeline-item--done">
                         <div class="bp-timeline-item__n"><i class="bi bi-check2" aria-hidden="true"></i></div>
                         <div>
-                            <h4>Heute: Datei-Import &amp; Playbook</h4>
-                            <p>WebUntis, Sokrates und andere Exporte in die Stammdaten – danach Gruppen in Microsoft&nbsp;365 verknüpfen (<a href="playbook-daten-import-verknuepfen.html">Playbook</a>).</p>
+                            <h4>Demo: Knopf → Vorschau → Stammdaten</h4>
+                            <p>Fixture-Daten wie <code>readorgdata</code> / <code>readuserdata_v3</code> → Review in den Stammdaten → Übernehmen.</p>
                         </div>
                     </div>
                     <div class="bp-timeline-item">
                         <div class="bp-timeline-item__n">2</div>
                         <div>
-                            <h4>Partnerschaft &amp; Freigaben (BMB)</h4>
-                            <p>Partnerschaftsvertrag, AVV, Freigaben in Anhang&nbsp;B – danach Q-Umgebung ohne Echtdaten.</p>
+                            <h4>Partnerschaft, SSO &amp; Freigaben (BMB)</h4>
+                            <p>Vertrag, AVV, Anhang&nbsp;E (SSO), Freigaben in Anhang&nbsp;B – danach Q-Umgebung.</p>
                         </div>
                     </div>
                     <div class="bp-timeline-item">
                         <div class="bp-timeline-item__n">3</div>
                         <div>
-                            <h4>Proxy-Backend &amp; Sync in der App</h4>
-                            <p>Serverseitiger Abruf (Partner-Key, feste IP) → Abgleich ins lokale Stammdaten → wie heute Graph-Verknüpfung.</p>
-                        </div>
-                    </div>
-                    <div class="bp-timeline-item">
-                        <div class="bp-timeline-item__n">4</div>
-                        <div>
-                            <h4>Schalter im Playbook</h4>
-                            <p>Statt Datei-Upload: „Aus Bildungsportal synchronisieren“ – gleiche Review- und Verknüpfungsschritte danach.</p>
+                            <h4>Proxy-Backend live</h4>
+                            <p>Serverseitiger Abruf (Partner-Key, feste IP) statt Demo-Fixtures – UI bleibt gleich.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <section class="tm-panel" aria-label="Geplante Konfiguration (Vorschau)">
+            <section class="tm-panel" aria-label="Bildungsportal Sync">
                 <div class="tm-panel__head">
-                    <i class="bi bi-sliders" aria-hidden="true"></i>
-                    <div><h3>Anbindung konfigurieren (Vorschau)</h3><p class="muted" style="margin:0;">Felder sind Platzhalter – Speichern und Verbindungstest folgen mit der Integration.</p></div>
+                    <i class="bi bi-cloud-download" aria-hidden="true"></i>
+                    <div><h3>Daten vom Bildungsportal importieren</h3><p class="muted" style="margin:0;">Schulkennzahl setzen, synchronisieren, Vorschau prüfen, in Stammdaten übernehmen.</p></div>
                 </div>
                 <div class="filter-section" style="margin-top:8px;">
                     <div class="filter-group">
-                        <label for="bpSchoolId">Schulkennzahl / Organisation (readorgdata)</label>
-                        <input type="text" id="bpSchoolId" disabled placeholder="z. B. aus Bildungsportal-Onboarding" autocomplete="off">
+                        <label for="bpSchoolId">Schulkennzahl / Organisation (orgids)</label>
+                        <input type="text" id="bpSchoolId" placeholder="z. B. 900001" autocomplete="off" value="900001">
+                    </div>
+                    <div class="bp-mode" role="radiogroup" aria-label="Datenquelle">
+                        <label><input type="radio" name="bpMode" value="demo" checked> Demo (Fixtures)</label>
+                        <label><input type="radio" name="bpMode" value="proxy"> Proxy (wenn konfiguriert)</label>
                     </div>
                     <div class="filter-group" style="margin-top:12px;">
-                        <label for="bpPartnerNote">Hinweis für Schul-IT</label>
-                        <textarea id="bpPartnerNote" rows="3" disabled placeholder="Partner-ID, Q-Umgebung, Ansprechpartner BMB …"></textarea>
+                        <label for="bpPartnerNote">Hinweis</label>
+                        <textarea id="bpPartnerNote" rows="2" placeholder="Partner-ID, Q-Umgebung, Ansprechpartner BMB …"></textarea>
                     </div>
-                    <p style="margin:16px 0 0;">
+                    <p style="margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px;">
                         <button type="button" class="btn" id="bpBtnConnect"><i class="bi bi-plug"></i>Verbindung testen</button>
-                        <button type="button" class="btn btn-success" id="bpBtnSync" style="margin-left:8px;"><i class="bi bi-arrow-repeat"></i>Stammdaten synchronisieren</button>
+                        <button type="button" class="btn btn-success" id="bpBtnSync"><i class="bi bi-arrow-repeat"></i>Stammdaten synchronisieren</button>
+                        <button type="button" class="btn btn-primary" id="bpBtnApply" disabled><i class="bi bi-box-arrow-in-down"></i>In Stammdaten übernehmen</button>
                     </p>
+                    <p id="bpSyncStatus" hidden role="status"></p>
+                </div>
+                <div id="bpPreview" hidden style="margin-top:16px;">
+                    <h4 style="margin:0 0 6px;font-size:1rem;">Vorschau</h4>
+                    <p id="bpPreviewCounts" class="muted" style="margin:0;"></p>
+                    <pre id="bpPreviewSample"></pre>
                 </div>
             </section>
 
             <section class="alert alert-info" style="margin-top:16px;">
-                <strong>Datensparsamkeit (Zielbild):</strong> Name, Rolle, Klasse, stabile IDs (<code>bpkbf</code> / <code>sokratesids</code>), schulische E-Mail falls freigegeben, Status – keine zentrale Cloud-Datenbank der App; Verarbeitung wie heute lokal bzw. über Microsoft Graph in Ihrem Mandanten.
+                <strong>Datenspeicher:</strong> Nach der Übernahme liegen Klassen-, Lehrer- und Schülerlisten in Ihren Stammdaten (Browser / IT-Sicherung / SharePoint Ihrer Schule). Es gibt keine zentrale Produkt-Datenbank beim Betreiber. Live-BIP liest nur ab und schreibt in diesen schulischen Bestand.
             </section>
         </div>
     </div>
     <script src="../src/shared/theme-toggle.js?v=5" defer></script>
     <script src="../src/shared/app-dialog.js" defer></script>
-    <script src="../src/pages/bildungsportal-stammdaten.js"></script>
+    <script type="module" src="../src/pages/bildungsportal-stammdaten.js"></script>
 </body>
 </html>

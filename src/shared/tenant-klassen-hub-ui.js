@@ -34,12 +34,18 @@ function writeView(v) {
 function applyViewMode(mode) {
     const hub = document.getElementById('tenantKlassenHub');
     const list = document.getElementById('tenantStudentsListWrap');
+    const filters = document.getElementById('tenantStudentsListFilters');
     const btnK = document.getElementById('tenantStudentsViewKlassen');
     const btnL = document.getElementById('tenantStudentsViewListe');
     const isKlassen = mode !== 'liste';
     if (hub) hub.hidden = !isKlassen;
     if (list) list.hidden = isKlassen;
     if (hub && isKlassen) hub.removeAttribute('hidden');
+    if (filters) {
+        filters.querySelectorAll('[data-students-list-only]').forEach(function (el) {
+            el.hidden = isKlassen;
+        });
+    }
     if (btnK) btnK.classList.toggle('is-active', isKlassen);
     if (btnL) btnL.classList.toggle('is-active', !isKlassen);
 }

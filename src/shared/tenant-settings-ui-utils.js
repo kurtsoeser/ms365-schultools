@@ -49,7 +49,14 @@ export {
     emailPatternFromLocalStorageFallback,
     emailFirstNameModeFromLocalStorageFallback,
     tenantSchoolEmailPatternId,
-    tenantSchoolEmailFirstNameMode
+    tenantSchoolEmailFirstNameMode,
+    tenantRoleEmailPatternId,
+    tenantRoleEmailFirstNameMode,
+    tenantTeachersEmailPatternId,
+    tenantTeachersEmailFirstNameMode,
+    tenantStudentsEmailPatternId,
+    tenantStudentsEmailFirstNameMode,
+    tenantEmailOptsBundle
 } from './tenant-settings-ui-utils-email-pattern.js';
 
 export {

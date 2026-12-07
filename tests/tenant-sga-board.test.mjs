@@ -61,6 +61,41 @@ describe('SGA board partition', () => {
         expect(out).toHaveLength(4);
         expect(out[0].scope).toBe('teacher');
         expect(out[3].email).toBe('extra@x.at');
-        expect(ctx.ms365TenantSettingsSgaScopeLabel('external')).toBe('Extern (Eltern)');
+        expect(ctx.ms365TenantSettingsSgaScopeLabel('teacher')).toBe('Lehrervertretung');
+        expect(ctx.ms365TenantSettingsSgaScopeLabel('student')).toBe('Schülervertretung');
+        expect(ctx.ms365TenantSettingsSgaScopeLabel('external')).toBe('Elternvertretung');
+    });
+
+    it('bewahrt Elternwahl mit leerem Namen und Komma im Namen', () => {
+        const ctx = loadCore(store);
+        const emptyName = ctx.ms365TenantSettingsParseSgaLines('Extern;;eltern@schule.at');
+        expect(emptyName).toEqual([
+            { scope: 'external', name: '', email: 'eltern@schule.at' }
+        ]);
+        const commaName = ctx.ms365TenantSettingsParseSgaLines('Extern;Muster, Eva;eva@schule.at');
+        expect(commaName).toEqual([
+            { scope: 'external', name: 'Muster, Eva', email: 'eva@schule.at' }
+        ]);
+        const legacy = ctx.ms365TenantSettingsParseSgaLines('Extern;eltern@schule.at;');
+        expect(legacy[0].email).toBe('eltern@schule.at');
+        expect(legacy[0].name).toBe('');
+    });
+});
+
+describe('SGA Funktion labels in UI wiring', () => {
+    it('nutzt Spalte Funktion und Listenwahl bei + Zeile', () => {
+        const html = readFileSync(join(projectRoot, 'tenant.html'), 'utf8');
+        const panel = readFileSync(join(projectRoot, 'src/shared/tenant-settings-ui-sga.js'), 'utf8');
+        const people = readFileSync(
+            join(projectRoot, 'src/shared/tenant-settings-ui-bind-events-people.js'),
+            'utf8'
+        );
+        expect(html).toContain('>Funktion</th>');
+        expect(html).not.toMatch(/title="Nach Herkunft sortieren/);
+        expect(panel).toContain('Lehrervertretung');
+        expect(panel).toContain('Elternvertretung');
+        expect(panel).toContain('collectSgaParentPickRows');
+        expect(panel).toContain('sgaPickRowsForScope');
+        expect(people).toContain('sgaTableFocusNewIdx');
     });
 });

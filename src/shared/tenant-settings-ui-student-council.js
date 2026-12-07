@@ -183,7 +183,7 @@ export function installTenantStudentCouncilPanel(ctx) {
                 const td = document.createElement('td');
                 td.colSpan = 5;
                 td.style.color = 'var(--muted)';
-                td.textContent = 'Noch keine Einträge – oben aus der Schülerliste wählen oder „+ Zeile“.';
+                td.textContent = 'Noch keine Einträge – „+ Zeile“ oder unten Plätze besetzen.';
                 tr.appendChild(td);
                 ctx.studentCouncilTbody.appendChild(tr);
                 return;
@@ -207,7 +207,22 @@ export function installTenantStudentCouncilPanel(ctx) {
                 });
                 const tdName = document.createElement('td');
                 tdName.textContent = presentText(row.name);
-                tdName.title = 'Doppelklick zum Bearbeiten';
+                tdName.title = 'Klick: Person in Microsoft 365 · Doppelklick: Bearbeiten';
+                if (
+                    typeof ctx.openStammdatenPersonDrawer === 'function' &&
+                    row.email &&
+                    String(row.email).includes('@')
+                ) {
+                    tdName.style.cursor = 'pointer';
+                    tdName.addEventListener('click', function (ev) {
+                        if (ev.detail > 1) return;
+                        const all = ctx.getStudentCouncilFromTextarea();
+                        void ctx.openStammdatenPersonDrawer(all[idx] || row, {
+                            role: 'Schülervertretung',
+                            sourceLabel: 'Stammdaten › Schülervertretung › ' + (row.name || row.email)
+                        });
+                    });
+                }
                 tdName.addEventListener('dblclick', () => {
                     ctx.startCellEdit(tdName, presentValue(row.name), (next, meta) => {
                         const all = ctx.getStudentCouncilFromTextarea();
@@ -241,6 +256,24 @@ export function installTenantStudentCouncilPanel(ctx) {
                 tdAction.className = 'action-cell';
                 const emSv = ctx.normStr(row.email || '').toLowerCase();
                 const dirSv = emSv && emSv.indexOf('@') !== -1 ? ctx.getDirectoryMatchByEmail(emSv) : null;
+                if (
+                    emSv &&
+                    emSv.indexOf('@') !== -1 &&
+                    typeof ctx.createPersonOpenButton === 'function' &&
+                    typeof ctx.openStammdatenPersonDrawer === 'function'
+                ) {
+                    const btnOpen = ctx.createPersonOpenButton({
+                        title: 'Person in Microsoft 365 verwalten'
+                    });
+                    btnOpen.addEventListener('click', function () {
+                        const all = ctx.getStudentCouncilFromTextarea();
+                        void ctx.openStammdatenPersonDrawer(all[idx] || row, {
+                            role: 'Schülervertretung',
+                            sourceLabel: 'Stammdaten › Schülervertretung › ' + (row.name || row.email)
+                        });
+                    });
+                    tdAction.appendChild(btnOpen);
+                }
                 const btnCheck = document.createElement('button');
                 btnCheck.type = 'button';
                 btnCheck.className = 'mini-btn';

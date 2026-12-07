@@ -9,8 +9,15 @@ import {
     listBelegungRowsForKlasse,
     patchBelegungRowAt,
     removeBelegungRowAt,
-    belegungSnapshotFromRows
+    belegungSnapshotFromRows,
+    belegungRowsToAoa,
+    downloadBelegungCsv
 } from './klassenlehrer-stammdaten-logic.js';
+import {
+    buildTeacherLookupFromList,
+    enrichBelegungRowsInPlace
+} from './unterrichtsbelegung-teacher-enrich-logic.js';
+import { applyTeamNamesToBelegungRows } from './unterrichtsbelegung-team-names.js';
 import { pickEntraUser } from './entra-user-picker.js';
 import { collapseActionCell } from './tenant-workbench-chrome.js';
 
@@ -78,10 +85,114 @@ export function mountKlassenlehrerPanel(opts) {
     const btnViewListe = document.getElementById('tenantKlassenlehrerViewListe');
     const wrapKlassen = document.getElementById('tenantKlassenlehrerKlassenWrap');
     const wrapListe = document.getElementById('tenantKlassenlehrerListeWrap');
+    const btnExportCsv = document.getElementById('tenantKlassenlehrerExportCsv');
+    const btnExportXlsx = document.getElementById('tenantKlassenlehrerExportXlsx');
+    const openChatsLink = document.getElementById('tenantKlassenlehrerOpenChats');
+
+    function syncKlassenChatsHref(klasse) {
+        if (!openChatsLink) return;
+        const code = normStr(klasse);
+        openChatsLink.href = code
+            ? 'tools/klassenchats.html?klasse=' + encodeURIComponent(code)
+            : 'tools/klassenchats.html';
+        openChatsLink.title = code
+            ? 'KlassenChat für „' + code + '“ anlegen oder pflegen'
+            : 'KlassenChats für Lehrkräfte einer Klasse anlegen';
+    }
 
     function toast(msg, kind) {
         if (typeof o.toast === 'function') o.toast(msg, kind);
         else if (typeof window.ms365Toast === 'function') window.ms365Toast(msg, kind);
+    }
+
+    function exportBelegung(kind) {
+        const rows = loadRows();
+        if (!rows.length) {
+            toast('Unterrichtsbelegung ist leer – nichts zu exportieren.', 'warn');
+            return;
+        }
+        if (kind === 'csv') {
+            if (!downloadBelegungCsv('Lehrer-je-Klasse.csv', rows)) {
+                toast('CSV-Export fehlgeschlagen.', 'warn');
+                return;
+            }
+            toast('Lehrer je Klasse als CSV exportiert (' + rows.length + ').', 'ok');
+            return;
+        }
+        let ok = false;
+        try {
+            const readyApi = window.ms365SubjectListImport || window.ms365ArgeListImport;
+            if (readyApi && typeof readyApi.isXlsxReady === 'function') readyApi.isXlsxReady();
+            if (window.XLSX && window.XLSX.utils && typeof window.XLSX.writeFile === 'function') {
+                const wb = window.XLSX.utils.book_new();
+                const ws = window.XLSX.utils.aoa_to_sheet(belegungRowsToAoa(rows));
+                window.XLSX.utils.book_append_sheet(wb, ws, 'Belegung');
+                window.XLSX.writeFile(wb, 'Lehrer-je-Klasse.xlsx');
+                ok = true;
+            }
+        } catch {
+            ok = false;
+        }
+        if (!ok) {
+            toast('XLSX-Export fehlgeschlagen – Seite neu laden.', 'warn');
+            return;
+        }
+        toast('Lehrer je Klasse als XLSX exportiert (' + rows.length + ').', 'ok');
+    }
+
+    if (btnExportCsv && !btnExportCsv.dataset.bound) {
+        btnExportCsv.dataset.bound = '1';
+        btnExportCsv.addEventListener('click', function () {
+            exportBelegung('csv');
+        });
+    }
+    if (btnExportXlsx && !btnExportXlsx.dataset.bound) {
+        btnExportXlsx.dataset.bound = '1';
+        btnExportXlsx.addEventListener('click', function () {
+            exportBelegung('xlsx');
+        });
+    }
+
+    function teachersList() {
+        return typeof o.getTeachers === 'function' ? o.getTeachers() || [] : [];
+    }
+
+    function teacherLookup() {
+        return buildTeacherLookupFromList(teachersList());
+    }
+
+    function enrichRows(rows) {
+        return enrichBelegungRowsInPlace(rows, teacherLookup());
+    }
+
+    function resolveTeacherByEmail(email) {
+        const em = normStr(email).toLowerCase();
+        if (!em || em.indexOf('@') === -1) return null;
+        return (
+            teachersList().find(function (t) {
+                return normStr(t && t.email).toLowerCase() === em;
+            }) || null
+        );
+    }
+
+    function yearPrefixFromApp() {
+        try {
+            const api = window.ms365AppDataV2;
+            if (!api || typeof api.getUnterrichtsbelegung !== 'function') return '';
+            const snap = api.getUnterrichtsbelegung();
+            if (snap && snap.yearPrefix) return normStr(snap.yearPrefix);
+            if (typeof api.getContainer === 'function') {
+                const y = api.getContainer()?.years?.current;
+                if (y) {
+                    const m = String(y).match(/(\d{2})\D+(\d{2})/);
+                    if (m) return 'SJ' + m[1] + '-' + m[2];
+                    return 'SJ' + String(y).replace(/\s+/g, '');
+                }
+            }
+        } catch {
+            /* ignore */
+        }
+        return '';
     }
 
     function loadRows() {
@@ -89,12 +200,73 @@ export function mountKlassenlehrerPanel(opts) {
         return snap && Array.isArray(snap.rows) ? snap.rows.slice() : [];
     }
 
-    function persistRows(rows) {
+    function persistRows(rows, opts) {
+        const skipRefresh = !!(opts && opts.skipRefresh);
+        const enriched = enrichRows(Array.isArray(rows) ? rows : []);
         const prev = typeof o.getBelegung === 'function' ? o.getBelegung() : null;
-        const snap = belegungSnapshotFromRows(rows, prev);
+        const snap = belegungSnapshotFromRows(enriched.rows, prev);
         if (typeof o.saveBelegung === 'function') o.saveBelegung(snap);
         if (typeof o.onChanged === 'function') o.onChanged();
-        refresh();
+        if (!skipRefresh) refresh();
+        return enriched;
+    }
+
+    /** Einmalig fehlende Kürzel/Namen aus Lehrerliste nachziehen. */
+    function syncEnrichFromTeachers() {
+        const raw = loadRows();
+        if (!raw.length) return { changed: 0 };
+        const enriched = enrichRows(raw);
+        if (!enriched.changed) return enriched;
+        const prev = typeof o.getBelegung === 'function' ? o.getBelegung() : null;
+        if (typeof o.saveBelegung === 'function') {
+            o.saveBelegung(belegungSnapshotFromRows(enriched.rows, prev));
+        }
+        if (typeof o.onChanged === 'function') o.onChanged();
+        return enriched;
+    }
+
+    function generateTeamNamesFromBelegung() {
+        const raw = loadRows();
+        if (!raw.length) {
+            toast('Noch keine Belegung – zuerst Lehrkräfte je Klasse zuordnen.', 'warn');
+            return;
+        }
+        const enriched = enrichRows(raw);
+        const named = applyTeamNamesToBelegungRows(enriched.rows, {
+            yearPrefix: yearPrefixFromApp(),
+            onlyMissing: true
+        });
+        if (!named.filled) {
+            toast(
+                named.skipped
+                    ? 'Keine neuen Teamnamen – Zeilen brauchen Klasse, Fach und Kürzel/E-Mail.'
+                    : 'Alle Zeilen haben bereits Teamnamen.',
+                'warn'
+            );
+            persistRows(enriched.rows);
+            return;
+        }
+        persistRows(named.rows);
+        toast(
+            named.filled +
+                ' Teamname' +
+                (named.filled === 1 ? '' : 'n') +
+                ' erzeugt – unter Unterrichtsteams sichtbar.',
+            'ok'
+        );
+    }
+
+    function openUnterrichtsteamsTab() {
+        try {
+            location.hash = 'unterrichtsteams';
+        } catch {
+            /* ignore */
+        }
+        const tab = document.getElementById('tabMainUnterrichtsteams');
+        if (tab) tab.click();
+        else if (typeof window.ms365TenantTabActivate === 'function') {
+            window.ms365TenantTabActivate('tabMainUnterrichtsteams');
+        }
     }
 
     function applyViewMode(mode) {
@@ -280,7 +452,7 @@ export function mountKlassenlehrerPanel(opts) {
 
         tr.appendChild(cellRead('lehrerName', 'text', row.lehrerName || '', 'Name'));
         tr.appendChild(cellRead('lehrerEmail', 'email', row.lehrerEmail || '', 'E-Mail'));
-        tr.appendChild(cellRead('lehrerCode', 'text', row.lehrerCode || '', 'Account / Kurzzeichen'));
+        tr.appendChild(cellRead('lehrerCode', 'text', row.lehrerCode || '', 'Kürzel'));
         tr.appendChild(cellRead('fach', 'text', row.fach || '', 'Fach'));
 
         const tdAction = document.createElement('td');
@@ -327,6 +499,7 @@ export function mountKlassenlehrerPanel(opts) {
         const selected = boards.find(function (b) {
             return b.klasse === selectedKey;
         });
+        syncKlassenChatsHref(selectedKey);
 
         let html = '<div class="ts-klassen-hub__layout">';
         html += '<aside class="ts-klassen-hub__classes" aria-label="Klassen">';
@@ -371,6 +544,11 @@ export function mountKlassenlehrerPanel(opts) {
                 ' Lehrkraft' +
                 (selected.teachers.length === 1 ? '' : 'kräfte') +
                 '</span>';
+            html +=
+                '<a class="btn fb-btn fb-btn--ghost btn-small ts-klassenlehrer-chats-link" href="tools/klassenchats.html?klasse=' +
+                encodeURIComponent(selected.klasse) +
+                '" title="KlassenChat für diese Klasse anlegen oder pflegen">' +
+                '<i class="bi bi-chat-dots" aria-hidden="true"></i> KlassenChat</a>';
             html += '</header>';
             if (selected.kvName || selected.kvEmail) {
                 html +=
@@ -382,7 +560,7 @@ export function mountKlassenlehrerPanel(opts) {
             html +=
                 '<div class="teachers-table-wrap"><table class="teachers-table ts-klassen-hub__table" aria-label="Unterrichtende Lehrkräfte"><thead><tr>';
             html +=
-                '<th>Name</th><th>E-Mail</th><th>Account</th><th>Fach</th><th class="action-cell"></th></tr></thead>';
+                '<th>Name</th><th>E-Mail</th><th>Kürzel</th><th>Fach</th><th class="action-cell"></th></tr></thead>';
             html += '<tbody id="tenantKlassenlehrerClassBody"></tbody></table></div>';
             html += '<div class="settings-actions ts-klassenlehrer-addbar" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">';
             html +=
@@ -490,10 +668,11 @@ export function mountKlassenlehrerPanel(opts) {
                     toast('Gewählte Person hat keine E-Mail.', 'warn');
                     return;
                 }
+                const fromList = resolveTeacherByEmail(mail);
                 addFromPick(
                     mail,
-                    normStr(picked.displayName) || mail,
-                    '',
+                    (fromList && fromList.name) || normStr(picked.displayName) || mail,
+                    (fromList && fromList.code) || '',
                     fachInp ? fachInp.value : ''
                 );
                 if (fachInp) fachInp.value = '';
@@ -502,6 +681,7 @@ export function mountKlassenlehrerPanel(opts) {
     }
 
     function refresh() {
+        syncEnrichFromTeachers();
         const mode = readView();
         applyViewMode(mode);
         if (mode === 'liste') renderGesamtliste();
@@ -531,6 +711,22 @@ export function mountKlassenlehrerPanel(opts) {
     if (searchEl && !searchEl.dataset.bound) {
         searchEl.dataset.bound = '1';
         searchEl.addEventListener('input', refresh);
+    }
+
+    const btnTeamNames = document.getElementById('tenantKlassenlehrerGenerateTeamNames');
+    if (btnTeamNames && !btnTeamNames.dataset.bound) {
+        btnTeamNames.dataset.bound = '1';
+        btnTeamNames.addEventListener('click', function () {
+            generateTeamNamesFromBelegung();
+        });
+    }
+    const btnOpenUtk = document.getElementById('tenantKlassenlehrerOpenUnterrichtsteams');
+    if (btnOpenUtk && !btnOpenUtk.dataset.bound) {
+        btnOpenUtk.dataset.bound = '1';
+        btnOpenUtk.addEventListener('click', function (ev) {
+            if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+            openUnterrichtsteamsTab();
+        });
     }
 
     refresh();

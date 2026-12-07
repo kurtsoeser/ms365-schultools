@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="../src/shared/system-admin-shell.css">
     <link rel="stylesheet" href="../src/shared/planner-apps-theme.css?v=4">
     <link rel="stylesheet" href="../src/tools/projektwochen/projektwochen.css?v=17">
+    <link rel="stylesheet" href="../src/shared/onboarding-empty-state.css?v=6">
     <link rel="stylesheet" href="../vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <style>
 .page-card.tm-page,
@@ -54,5 +55,9 @@
     <script src="../src/shared/tenant-settings-core.js" defer></script>
     <script src="../src/tools/sharepoint/spo-graph-shared.js"></script>
     <script type="module" src="../src/tools/projektwochen/projektwochen.js"></script>
+    <script type="module">
+        import { mountGuidedTours } from '../src/shared/guided-tour-runner.js';
+        mountGuidedTours({ page: 'projektwochen' });
+    </script>
 </body>
 </html>

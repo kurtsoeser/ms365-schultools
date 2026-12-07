@@ -12,6 +12,17 @@ const STORAGE_KEY = 'ms365-onboarding-overlay-open-v2';
 const PLAYBOOK_STORAGE_KEY = 'ms365-playbook-daten-import-verknuepfen-v3';
 const STEP_IDS = ['profile', 'consent', 'sharepoint', 'source', 'import', 'check', 'finish'];
 
+/**
+ * Text der zugeklappten Overlay-Pille (done/total).
+ * @param {number} done
+ * @param {number} [total]
+ */
+export function formatOnboardingCollapsedPill(done, total) {
+    const n = Math.max(0, Number(done) || 0);
+    const max = Math.max(1, Number(total) || STEP_IDS.length);
+    return 'Einrichtung · ' + n + '/' + max;
+}
+
 const STEPS = [
     {
         id: 'profile',
@@ -181,6 +192,47 @@ function hrefForStep(step) {
     })?.href || 'tools/playbook-daten-import-verknuepfen.html');
 }
 
+function completeListHref() {
+    return resolveRootHref('tools/playbook-daten-import-verknuepfen.html');
+}
+
+/**
+ * Soft-Nav in der IT-Arbeitsfläche, sonst harter Seitenwechsel.
+ * @param {string} href
+ * @returns {boolean} true wenn Navigation ausgelöst wurde
+ */
+function navigateSetupHref(href) {
+    let abs = String(href || '');
+    try {
+        abs = new URL(abs, location.href).href;
+    } catch {
+        /* abs bleibt relativ */
+    }
+    try {
+        const soft =
+            typeof window.ms365TrySoftItWorkspaceFrameNavigate === 'function'
+                ? window.ms365TrySoftItWorkspaceFrameNavigate
+                : null;
+        if (soft && soft(abs)) return true;
+    } catch {
+        /* ignore */
+    }
+    try {
+        if (window.parent && window.parent !== window) {
+            const parentSoft = window.parent.ms365TrySoftItWorkspaceFrameNavigate;
+            if (typeof parentSoft === 'function' && parentSoft(abs)) return true;
+        }
+    } catch {
+        /* cross-origin parent */
+    }
+    try {
+        location.assign(abs);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 function statusIcon(status) {
     if (status === 'ok') return 'bi-check-circle-fill';
     if (status === 'missing') return 'bi-exclamation-circle';
@@ -302,13 +354,29 @@ export function bootOnboardingOverlay() {
             '</ol>' +
             '<div class="ms365-onboarding-overlay__actions">' +
             '<button type="button" class="ms365-onboarding-overlay__check" data-onboarding-check><i class="bi bi-arrow-clockwise"></i>Status prüfen</button>' +
-            '<a class="ms365-onboarding-overlay__open" href="' +
-            resolveRootHref('tools/playbook-daten-import-verknuepfen.html') +
+            '<a class="ms365-onboarding-overlay__open" data-onboarding-complete-list href="' +
+            completeListHref() +
             '">Zur kompletten Liste</a>' +
             '</div>';
 
         root.querySelector('[data-onboarding-close]')?.addEventListener('click', function () {
             setOpen(false);
+        });
+        root.querySelector('[data-onboarding-complete-list]')?.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            const href =
+                this.getAttribute('href') || completeListHref();
+            if (navigateSetupHref(href)) {
+                setOpen(false);
+            }
+        });
+        root.querySelectorAll('.ms365-onboarding-overlay__step > a[href]').forEach(function (a) {
+            a.addEventListener('click', function (ev) {
+                const href = a.getAttribute('href');
+                if (!href) return;
+                ev.preventDefault();
+                navigateSetupHref(href);
+            });
         });
         root.querySelector('[data-onboarding-check]')?.addEventListener('click', function () {
             refresh();
@@ -339,13 +407,13 @@ export function bootOnboardingOverlay() {
         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
         toggle.innerHTML = open
             ? '<i class="bi bi-x-lg"></i><span>Einrichtung ausblenden</span>'
-            : '<i class="bi bi-signpost-2"></i><span>Einrichtung · ' +
+            : '<i class="bi bi-signpost-2"></i><span>' +
               (() => {
                   const state = loadPlaybookState(PLAYBOOK_STORAGE_KEY);
                   const n = STEP_IDS.filter(function (id) {
                       return !!state[id];
                   }).length;
-                  return n + '/6';
+                  return formatOnboardingCollapsedPill(n, STEP_IDS.length);
               })() +
               '</span>';
     }

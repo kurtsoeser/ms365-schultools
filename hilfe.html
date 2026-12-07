@@ -1188,24 +1188,19 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                         <h3 id="tool-intranet">Schul-Intranet <span class="pill">SharePoint</span></h3>
                         <p>
                             Kommunikationswebsite per Graph anlegen und als Hub registrieren.
-                            Danach: Starter-Checkliste für Lehrerliste, Termine, Bibliotheken Formulare/Medien und News-Zielgruppen.
+                            Danach: Starter-Checkliste für Stammdaten-Listen, Termine, Bibliotheken Formulare/Medien und News-Zielgruppen.
                             Die Hub-Registrierung kann im Browser an CORS scheitern – dann das generierte PowerShell verwenden.
                         </p>
                         <p class="help-open"><a href="tools/sharepoint-intranet-hub.html">→ Intranet &amp; Hub öffnen</a></p>
                     </article>
 
-                    <article class="help-article" data-help-article data-search="lehrerliste sharepoint liste stammdaten">
-                        <h3 id="tool-lehrerliste">Lehrerliste <span class="pill">SharePoint</span></h3>
-                        <p>Lehrkräfte aus den Stammdaten als SharePoint-Liste anlegen oder abgleichen – inkl. Textfelder E-Mail/UPN und optional Personenfeld <strong>Lehrkraft (Person)</strong> für den M365-Benutzer.</p>
-                        <p class="help-open"><a href="tools/sharepoint-liste-lehrer.html">→ Lehrerliste öffnen</a></p>
-                    </article>
-
-                    <article class="help-article" data-help-article data-search="schüler schueler fächer klassen stammdaten sharepoint liste intranet">
+                    <article class="help-article" data-help-article data-search="schüler schueler lehrerinnen lehrerliste fächer klassen stammdaten sharepoint liste intranet">
                         <h3 id="tool-stammdaten-listen">Stammdaten-Listen <span class="pill">SharePoint</span></h3>
-                        <p>
-                            Schülerinnen-, Fächer-, Fachgruppen-, ARGE- und optional Klassenliste auf einer SharePoint-Website
+                        <p id="tool-lehrerliste">
+                            Schülerinnen-, Lehrerinnen-, Fächer-, Fachgruppen-, ARGE- und optional Klassenliste auf einer SharePoint-Website
                             <strong>abgleichen</strong> (vorhandene Liste nach Name) oder neu anlegen. Zeilen werden ergänzt/aktualisiert;
                             optional werden Einträge entfernt, die nicht mehr in den Stammdaten stehen.
+                            Bei der <strong>Lehrerinnenliste</strong> optional Personenfeld „Lehrkraft (Person)“ (M365-Benutzer aus E-Mail/UPN).
                             Bei der <strong>Klassenliste</strong> optional Personenfeld „Schülerinnen“ (M365-Benutzer pro Klasse, aus Schüler-Stammdaten nach Klassen-Kürzel/Name).
                             <strong>Berechtigungen</strong> wie beim Schularbeiten-Planer über Entra-Gruppen (Schulleitung / Lehrkräfte / Schüler):
                             z. B. Klassen und Fächer für Schüler nur Lesen, Gesamt-Schülerliste ohne Schüler-Gruppe.
@@ -1896,7 +1891,7 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                     <details class="help-faq" data-help-faq data-search="graph oder powershell wann cmd skript">
                         <summary>Graph im Browser oder PowerShell – was soll ich nehmen?</summary>
                         <div class="faq-body">
-                            <p><strong>Graph im Browser:</strong> Gruppen matchen, Besitzer/Mitglieder pflegen, Personen suchen, Gäste, Archiv, Stammdaten schreiben.</p>
+                            <p><strong>Graph im Browser:</strong> Gruppen matchen, Besitzer/Mitglieder pflegen, Personen verwalten, Gäste, Archiv, Stammdaten schreiben.</p>
                             <p><strong>PowerShell / .cmd:</strong> Unterrichtsteams anlegen, Exchange-Objekte (Postfächer, Verteiler, Eltern-DLs), wenn Graph schreibgeschützt oder durch Microsoft eingeschränkt ist.</p>
                             <p>Wenn ein Werkzeug beide Wege anbietet und Graph scheitert: das erzeugte Skript ist der unterstützte Weg, kein Notbehelf.</p>
                         </div>

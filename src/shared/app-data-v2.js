@@ -293,6 +293,48 @@
         return String(prefix || 'x') + Math.abs(h >>> 0).toString(36);
     }
 
+    /**
+     * Kollisions-Suffixe (_2, _3, …) und runaway-Ketten (_2_2_2…) von lokalen Schüler-IDs entfernen.
+     * @param {string} rawId
+     */
+    function collapseStudentIdCollisionSuffixes(rawId) {
+        let id = String(rawId || '').trim();
+        if (!id) return '';
+        // Lokale Hash-IDs: s_<base36> ggf. mit angehängten _2_2_2…
+        const local = id.match(/^(s_[a-z0-9]+)(?:_\d+)*$/i);
+        if (local) return local[1];
+        // Andere IDs: nur offensichtliche runaway-Ketten kürzen
+        if (/(_\d+){3,}$/.test(id)) {
+            id = id.replace(/(_\d+)+$/, '');
+        }
+        return id;
+    }
+
+    /**
+     * Eindeutige Schüler-ID ohne verschachtelte _2_2_2-Suffixe.
+     * @param {string} rawId
+     * @param {string} klasse
+     * @param {string} email
+     * @param {string} name
+     * @param {Set<string>|null|undefined} usedIds
+     */
+    function allocateUniqueStudentId(rawId, klasse, email, name, usedIds) {
+        let base = collapseStudentIdCollisionSuffixes(rawId);
+        if (!base) {
+            base = stableLocalId('s_', [klasse, email || name].join('|').toLowerCase());
+        }
+        if (!usedIds) return base;
+        if (!usedIds.has(base)) {
+            usedIds.add(base);
+            return base;
+        }
+        let n = 2;
+        while (usedIds.has(base + '_' + n)) n++;
+        const next = base + '_' + n;
+        usedIds.add(next);
+        return next;
+    }
+
     function emptyYearBucket() {
         return {
             students: [],
@@ -548,14 +590,7 @@
         const name = String(r.name || '').trim();
         const email = normEmailKey(r.email);
         if (!klasse && !name && !email) return null;
-        let id = String(r.id || '').trim();
-        if (!id) id = stableLocalId('s_', [klasse, email || name].join('|').toLowerCase());
-        if (usedIds && usedIds.has(id)) {
-            let n = 2;
-            while (usedIds.has(id + '_' + n)) n++;
-            id = id + '_' + n;
-        }
-        if (usedIds) usedIds.add(id);
+        const id = allocateUniqueStudentId(r.id, klasse, email, name, usedIds);
         const guardianIds = [];
         const seenG = new Set();
         (Array.isArray(r.guardianIds) ? r.guardianIds : []).forEach(function (gid) {
@@ -564,7 +599,14 @@
             seenG.add(g);
             guardianIds.push(g);
         });
-        return { id: id, klasse: klasse, name: name, email: email, guardianIds: guardianIds, externalId: String(r.externalId || '').trim() };
+        return {
+            id: id,
+            klasse: klasse,
+            name: name,
+            email: email,
+            guardianIds: guardianIds,
+            externalId: String(r.externalId || '').trim()
+        };
     }
 
     function normalizeStudentCouncilRow(row) {
@@ -845,14 +887,17 @@
         const code = normCode(r.code);
         if (!code) return null;
         const mode = r.mode === 'created' || r.mode === 'matched' ? r.mode : '';
+        const graphGroupId = r.graphGroupId ? String(r.graphGroupId).trim() : '';
+        const groupKind = normalizeClassGroupKind(r.groupKind) || (graphGroupId ? 'unified' : '');
         return {
             kind: kind,
             code: code,
-            graphGroupId: r.graphGroupId ? String(r.graphGroupId).trim() : '',
+            graphGroupId: graphGroupId,
             displayName: String(r.displayName || '').trim(),
             mailNickname: String(r.mailNickname || '').trim(),
             mode: mode,
-            syncStatus: String(r.syncStatus || '').trim()
+            syncStatus: String(r.syncStatus || '').trim(),
+            groupKind: groupKind
         };
     }
 
@@ -995,7 +1040,17 @@
             if (!key) return;
             const v = cgmRaw[k];
             if (!v || typeof v !== 'object') return;
-            d.classGroupMatchByKey[key] = v;
+            const groupId = String(v.groupId || v.graphGroupId || '').trim();
+            const groupKind = normalizeClassGroupKind(v.groupKind) || (groupId ? 'unified' : '');
+            d.classGroupMatchByKey[key] = {
+                groupId: groupId,
+                displayName: String(v.displayName || '').trim(),
+                mailNickname: String(v.mailNickname || '').trim(),
+                mail: String(v.mail || '').trim(),
+                groupKind: groupKind,
+                notFound: !!v.notFound,
+                checkedAt: String(v.checkedAt || '').trim()
+            };
         });
         const filled = fillSammelgruppeGaps(d.matched, d.catalogLinks);
         d.matched = filled.matched;
@@ -1201,6 +1256,19 @@
             .slice(0, 60);
     }
 
+    function normalizeClassGroupKind(raw) {
+        const k = String(raw || '')
+            .trim()
+            .toLowerCase()
+            .replace(/[_-\s]+/g, '');
+        if (!k) return '';
+        if (k === 'unified' || k === 'm365' || k === 'microsoft365' || k === 'o365') return 'unified';
+        if (k === 'mailsecurity' || k === 'mesg' || k === 'mailenabledsecurity') return 'mailSecurity';
+        if (k === 'security' || k === 'sg' || k === 'securitygroup') return 'security';
+        if (k === 'distribution' || k === 'dl' || k === 'verteiler' || k === 'mailenabled') return 'distribution';
+        return '';
+    }
+
     function normalizeClassTeam(row) {
         const r = row && typeof row === 'object' ? row : {};
         let nick = classTeamIdentityNick(r.stableMailNickname);
@@ -1209,6 +1277,7 @@
         const y = String(r.abschlussJahr || r.year || '').trim();
         const abschlussJahr = /^\d{4}$/.test(y) ? y : '';
         const mailNickname = mailNicknamePrefixSanitize(r.mailNickname || r.graphMailNickname || '', 60);
+        const groupKind = normalizeClassGroupKind(r.groupKind) || 'unified';
         return {
             stableMailNickname: nick,
             mailNickname: mailNickname,
@@ -1217,7 +1286,8 @@
             displayName: String(r.displayName || r.name || '').trim(),
             abschlussJahr: abschlussJahr,
             mode: mode,
-            educationClassId: String(r.educationClassId || '').trim()
+            educationClassId: String(r.educationClassId || '').trim(),
+            groupKind: groupKind
         };
     }
 
@@ -1756,13 +1826,32 @@
         });
     }
 
+    function studentIdsNeedCollisionHeal(container) {
+        try {
+            const by = container && container.years && container.years.byLabel;
+            if (!by || typeof by !== 'object') return false;
+            const labels = Object.keys(by);
+            for (let i = 0; i < labels.length; i++) {
+                const students = (by[labels[i]] && by[labels[i]].students) || [];
+                for (let j = 0; j < students.length; j++) {
+                    const id = String((students[j] && students[j].id) || '');
+                    if (/(_\d+){2,}/.test(id) || (id.length > 64 && /^s_/i.test(id))) return true;
+                }
+            }
+        } catch {
+            /* ignore */
+        }
+        return false;
+    }
+
     function migrateFromV1IfNeeded() {
         const existing = loadV2Raw();
         if (existing && typeof existing === 'object') {
             const normalized = normalizeContainer(existing);
             const needsWrite =
                 existing.version !== VERSION ||
-                !(existing.setup && existing.setup._einrichtungWizardLayout === 11);
+                !(existing.setup && existing.setup._einrichtungWizardLayout === 11) ||
+                studentIdsNeedCollisionHeal(existing);
             if (needsWrite) {
                 try {
                     localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(normalized));
@@ -2726,6 +2815,8 @@
         normalizeYearBucket,
         normalizeGuardian,
         normalizeStudentRow,
+        collapseStudentIdCollisionSuffixes,
+        allocateUniqueStudentId,
         mergeStudentsImport,
         getYearBucket,
         saveYearBucket,

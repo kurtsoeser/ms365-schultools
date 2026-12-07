@@ -248,11 +248,11 @@ describe('it-workspace-shell & nav gating', () => {
     it('markiert auf fremden Werkzeugseiten (z. B. Elternbrief) keinen veralteten Bereich wie Mitgliedschaften', () => {
         const tree = [
             {
-                id: 'dashTaskGruppen',
-                label: 'Mitgliedschaften',
+                id: 'dashTaskImportVerknuepfen',
+                label: 'Stammdaten',
                 tools: [
                     { href: 'tools/verwaltung.html?kind=schulleitung', label: 'Schulleitung', icon: 'bi' },
-                    { href: 'tools/verwaltung.html?kind=verwaltung', label: 'Verwaltung (Personal)', icon: 'bi' }
+                    { href: 'tools/verwaltung.html?kind=verwaltung', label: 'Verwaltung (Werkzeug)', icon: 'bi' }
                 ]
             },
             {
@@ -264,8 +264,10 @@ describe('it-workspace-shell & nav gating', () => {
 
         expect(resolveActiveWorkspaceTaskId(tree, 'tools/elternbrief.html')).toBe('');
         expect(resolveActiveWorkspaceTaskId(tree, 'tools/schulaktivitaeten-planer.html')).toBe('dashTaskSchulApps');
-        expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html?kind=verwaltung')).toBe('dashTaskGruppen');
-        expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html')).toBe('dashTaskGruppen');
+        expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html?kind=verwaltung')).toBe(
+            'dashTaskImportVerknuepfen'
+        );
+        expect(resolveActiveWorkspaceTaskId(tree, 'tools/verwaltung.html')).toBe('dashTaskImportVerknuepfen');
     });
 
     it('hält laufende Apps aus dem IT-Menü und führt nur sRDP-Einrichtung dort', () => {
@@ -420,13 +422,16 @@ describe('it-workspace-shell & nav gating', () => {
         ]);
         expect(tools.filter((t) => !t.expert).map((t) => t.label)).toEqual([
             'Schulprofil',
+            'Schulleitung',
             'Verwaltung',
             'Fächer',
             'ARGE',
             'Klassen',
             'Lehrer je Klasse',
+            'Unterrichtsteams',
             'Lehrer',
             'Schüler',
+            'Eltern',
             'Schülervertretung',
             'SGA',
             'Datenlandkarte'
@@ -509,27 +514,27 @@ describe('it-workspace-shell & nav gating', () => {
         persistItWorkspaceNav(
             [
                 {
-                    id: 'dashTaskUnterricht',
+                    id: 'dashTaskSchuljahr',
                     label: 'Alt',
                     tools: [{ href: 'tools/kursteams.html', label: 'Nur eines', icon: 'bi bi-easel' }]
                 }
             ],
-            'dashTaskUnterricht'
+            'dashTaskSchuljahr'
         );
         const ready = ensureItWorkspaceNavReady();
-        const labels = ready.tree
-            .find((n) => n.id === 'dashTaskUnterricht')
-            .tools.map((t) => t.label);
-        expect(labels).toEqual(defaultItWorkspaceTree().find((n) => n.id === 'dashTaskUnterricht').tools.map((t) => t.label));
-        expect(labels).toEqual([
-            'Klassengruppen',
-            'Unterrichtsteams',
-            'Einzelne Unterrichtsteams',
-            'Playbook Unterrichtsteams',
-            'Unterrichtsteams-Katalog',
-            'Klassen zusammenlegen',
-            'OneNote-Inhalte verteilen'
-        ]);
+        expect(ready.tree.find((n) => n.id === 'dashTaskGruppen')).toBeUndefined();
+        const schuljahr = ready.tree.find((n) => n.id === 'dashTaskSchuljahr');
+        const labels = schuljahr.tools.map((t) => t.label);
+        expect(labels).toEqual(
+            defaultItWorkspaceTree().find((n) => n.id === 'dashTaskSchuljahr').tools.map((t) => t.label)
+        );
+        expect(schuljahr.label).toBe('Schuljahresstart');
+        expect(labels).toContain('Unterrichtsteams');
+        expect(labels).toContain('KlassenChats');
+        expect(labels).toContain('Playbook Unterrichtsteams');
+        expect(ready.tree.find((n) => n.id === 'dashTaskUnterricht')).toBeUndefined();
+        const stamm = ready.tree.find((n) => n.id === 'dashTaskImportVerknuepfen');
+        expect(stamm.tools.some((t) => /Klassengruppen \(Werkzeug\)/.test(t.label))).toBe(true);
     });
 
     it('mappt Sammelgruppen-Stubs auf schueler-lehrer-gruppen?kind=', () => {
@@ -593,17 +598,17 @@ describe('it-workspace-shell & nav gating', () => {
             readItNavGroupOpenState
         } = await import('../src/shared/it-nav-open-state.js');
         rememberItNavGroupOpen('dashTaskImportVerknuepfen', true);
-        rememberItNavGroupOpen('dashTaskUnterricht', true);
+        rememberItNavGroupOpen('dashTaskGruppen', true);
         rememberItNavGroupOpen('dashTaskOrdnung', false);
 
         const state = readItNavGroupOpenState();
         expect(itNavGroupShouldOpen(state, 'dashTaskImportVerknuepfen', false)).toBe(true);
-        expect(itNavGroupShouldOpen(state, 'dashTaskUnterricht', true)).toBe(true);
+        expect(itNavGroupShouldOpen(state, 'dashTaskGruppen', true)).toBe(true);
         expect(itNavGroupShouldOpen(state, 'dashTaskOrdnung', true)).toBe(false);
         expect(itNavGroupShouldOpen({}, 'dashTaskPersonen', true)).toBe(true);
         expect(itNavGroupShouldOpen({}, 'dashTaskPersonen', false)).toBe(false);
         expect(state.dashTaskImportVerknuepfen).toBe(true);
-        expect(state.dashTaskUnterricht).toBe(true);
+        expect(state.dashTaskGruppen).toBe(true);
     });
 
     it('zeigt die IT-Leiste auf der Startseite, wenn die Shell auf IT steht', () => {

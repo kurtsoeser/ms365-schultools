@@ -368,16 +368,34 @@ export async function createListIfMissing(ctx, listTitle, write) {
         return next;
     }
     if (write) write('Liste anlegen: ' + title);
-    const created = await G().graphJson(
-        'POST',
-        G().graphPathSite(ctx.siteId) + '/lists',
-        tok,
-        { displayName: title, list: { template: 'genericList' } },
-        'v1.0'
-    );
-    const id = created && created.id ? String(created.id) : '';
+    const g = G();
+    const siteWebUrl = ctx.webUrl || '';
+    let id = '';
+    let listWebUrl = '';
+    if (typeof g.createGenericListPreferGraph === 'function') {
+        const created = await g.createGenericListPreferGraph(
+            ctx.siteId,
+            siteWebUrl,
+            tok,
+            title,
+            '',
+            write
+        );
+        id = created && created.id ? String(created.id) : '';
+        listWebUrl = created && created.webUrl ? String(created.webUrl) : '';
+    } else {
+        const created = await g.graphJson(
+            'POST',
+            g.graphPathSite(ctx.siteId) + '/lists',
+            tok,
+            { displayName: title, list: { template: 'genericList' } },
+            'v1.0'
+        );
+        id = created && created.id ? String(created.id) : '';
+        listWebUrl = created && created.webUrl ? String(created.webUrl) : '';
+    }
     if (!id) throw new Error('Liste konnte nicht angelegt werden.');
-    const next = { ...ctx, list: { id, title, webUrl: created.webUrl || '' } };
+    const next = { ...ctx, list: { id, title, webUrl: listWebUrl } };
     await ensureListColumns(next, FOERDERKURSE_COLUMNS, write);
     return next;
 }

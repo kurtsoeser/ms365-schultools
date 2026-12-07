@@ -490,6 +490,57 @@ export function removeBelegungRowAt(belegungRows, index) {
  * @param {object|null|undefined} prevSnapshot
  * @returns {object}
  */
+/**
+ * Unterrichtsbelegung als AOA (CSV/XLSX).
+ * @param {Array<object>|null|undefined} belegungRows
+ * @returns {string[][]}
+ */
+export function belegungRowsToAoa(belegungRows) {
+    const aoa = [['Klasse', 'Name', 'E-Mail', 'Kürzel', 'Fach']];
+    (Array.isArray(belegungRows) ? belegungRows : []).forEach(function (r) {
+        const klasse = classKey(r && r.klasse) || normStr(r && r.klasse);
+        if (!klasse) return;
+        aoa.push([
+            klasse,
+            normStr(r && r.lehrerName),
+            normEmail(r && r.lehrerEmail),
+            normCode(r && r.lehrerCode),
+            normStr(r && r.fach)
+        ]);
+    });
+    return aoa;
+}
+
+function csvEscapeField(v) {
+    const s = String(v ?? '');
+    if (/[;"\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+}
+
+/** @param {string} filename @param {Array<object>} rows */
+export function downloadBelegungCsv(filename, rows) {
+    try {
+        const aoa = belegungRowsToAoa(rows);
+        const body = aoa.map(function (line) {
+            return line.map(csvEscapeField).join(';');
+        }).join('\r\n');
+        const blob = new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename || 'Lehrer-je-Klasse.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+            URL.revokeObjectURL(url);
+        }, 250);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export function belegungSnapshotFromRows(rows, prevSnapshot) {
     const prev = prevSnapshot && typeof prevSnapshot === 'object' ? prevSnapshot : {};
     const list = Array.isArray(rows) ? rows : [];

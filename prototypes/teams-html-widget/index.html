@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Testballon · Teams HTML Widget (Freistellung)</title>
+    <style>
+      :root {
+        --bg: #e8eef5;
+        --panel: #ffffff;
+        --ink: #1b1b1b;
+        --muted: #605e5c;
+        --accent: #0f6cbd;
+        --chat: #f3f2f1;
+        --bubble: #ffffff;
+        --agent: #e8f3ff;
+        --line: #d2d0ce;
+        --ok: #0b6a0b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 500px at 10% -10%, #c9dff7 0%, transparent 55%),
+          radial-gradient(900px 400px at 100% 0%, #d7ebe3 0%, transparent 50%),
+          var(--bg);
+      }
+      .page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+        display: grid;
+        gap: 20px;
+      }
+      @media (min-width: 960px) {
+        .page {
+          grid-template-columns: 1.15fr 0.85fr;
+          align-items: start;
+        }
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: clamp(1.35rem, 2.4vw, 1.8rem);
+        letter-spacing: -0.02em;
+      }
+      .lede {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.45;
+        max-width: 42rem;
+      }
+      .intro {
+        grid-column: 1 / -1;
+      }
+      .chat,
+      .side {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .chat-head,
+      .side-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        font-weight: 600;
+        background: #faf9f8;
+      }
+      .chat-body {
+        background: var(--chat);
+        padding: 16px;
+        min-height: 420px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .msg {
+        max-width: 92%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 14px;
+        line-height: 1.4;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+      }
+      .msg.user {
+        align-self: flex-end;
+        background: var(--bubble);
+        border: 1px solid var(--line);
+      }
+      .msg.agent {
+        align-self: flex-start;
+        background: var(--agent);
+        border: 1px solid #c7e0f4;
+        width: min(100%, 520px);
+        max-width: 100%;
+      }
+      .msg .who {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .widget-frame-wrap {
+        margin-top: 10px;
+        border: 1px solid #b4d6f3;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .widget-frame-wrap iframe {
+        display: block;
+        width: 100%;
+        border: 0;
+        height: 320px;
+        background: #faf9f8;
+      }
+      .side-body {
+        padding: 14px 16px 18px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink);
+      }
+      .side-body h2 {
+        margin: 14px 0 6px;
+        font-size: 13px;
+      }
+      .side-body h2:first-child {
+        margin-top: 0;
+      }
+      .side-body ul {
+        margin: 0;
+        padding-left: 1.15rem;
+      }
+      .side-body li {
+        margin: 0.25rem 0;
+      }
+      .pill {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--ok);
+        background: #dff6dd;
+        border-radius: 4px;
+        padding: 2px 7px;
+        margin-bottom: 8px;
+      }
+      code,
+      pre {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 11px;
+      }
+      pre {
+        margin: 8px 0 0;
+        padding: 10px;
+        background: #1b1b1b;
+        color: #f3f2f1;
+        border-radius: 8px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="intro">
+        <h1>Testballon: HTML Widget in Teams</h1>
+        <p class="lede">
+          So würde ein MS365-Schul-Tools-Agent in einem Teams-Chat antworten –
+          nicht mit der ganzen Freistellungs-App, sondern mit einer kleinen
+          Canvas, die SharePoint-Daten über Agent-Tools liest und Aktionen
+          zurückschreibt. Links die Chat-Simulation, rechts die Einordnung.
+        </p>
+      </header>
+
+      <section class="chat" aria-label="Chat-Simulation">
+        <div class="chat-head">Teams-Chat · Demo (kein Live-Agent)</div>
+        <div class="chat-body">
+          <div class="msg user">
+            <span class="who">Du</span>
+            Zeig mir bitte meine offenen Freistellungen.
+          </div>
+          <div class="msg agent">
+            <span class="who">Schul-Agent</span>
+            Hier die offenen Anträge aus der SharePoint-Liste
+            <strong>Freistellungen</strong>. Du kannst direkt genehmigen oder
+            ablehnen – das Widget ruft dafür Agent-Tools auf, die Graph
+            schreiben würden.
+            <div class="widget-frame-wrap">
+              <iframe
+                id="widget"
+                title="HTML Widget Freistellung"
+                src="./widget-freistellung.html"
+                sandbox="allow-scripts allow-same-origin"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="side-head">Was du hier siehst</div>
+        <div class="side-body">
+          <span class="pill">Dein Gedanke war nah dran</span>
+          <p>
+            Daten liegen schon in SharePoint – gut. Aber Copilot „baut“ das
+            Widget nicht einfach so. Es braucht einen
+            <strong>Teams-Agenten</strong>, der HTML mitschickt und Tools
+            bereitstellt. Das Widget selbst darf nur erlaubte Origins ansprechen
+            (Sandbox).
+          </p>
+
+          <h2>Richtig</h2>
+          <ul>
+            <li>Situative UI im Gespräch (Liste, Filter, Aktion)</li>
+            <li>SoR bleibt SharePoint der Schule</li>
+            <li>Update in place über <code>callTool</code></li>
+          </ul>
+
+          <h2>Falsch / zu früh</h2>
+          <ul>
+            <li>Gesamte Tool-SPA 1:1 in den Chat ziehen</li>
+            <li>Beliebiges JS gegen SharePoint ohne Agent</li>
+            <li>„Relativ schnell alle Tools rein“ ohne Bot & Policy</li>
+          </ul>
+
+          <h2>Agent-Nachricht (vereinfacht)</h2>
+          <pre id="payload-preview"></pre>
+
+          <p class="muted" style="margin-top: 12px">
+            Details:
+            <a href="../../docs/teams-html-widgets.md">docs/teams-html-widgets.md</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      const payload = {
+        type: "widget/mcp-ui",
+        name: "Offene Freistellungen",
+        domain: "https://schul-agent.example.com",
+        html: "<!doctype html>… (Inhalt von widget-freistellung.html) …",
+        securityPolicy: {
+          connectDomains: [],
+          resourceDomains: [],
+          frameDomains: [],
+          baseUriDomains: []
+        }
+      };
+
+      document.getElementById("payload-preview").textContent =
+        "```html-widget\n" +
+        JSON.stringify(payload, null, 2) +
+        "\n```";
+
+      const iframe = document.getElementById("widget");
+      window.addEventListener("message", (ev) => {
+        if (ev.data?.type === "html-widget/size" && typeof ev.data.height === "number") {
+          iframe.style.height = Math.max(280, ev.data.height + 8) + "px";
+        }
+      });
+      iframe.addEventListener("load", () => {
+        iframe.contentWindow.postMessage({ type: "html-widget/host-ready" }, "*");
+      });
+    </script>
+  </body>
+</html>

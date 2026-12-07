@@ -73,11 +73,22 @@ async function paint() {
     const more = fresh.length > 1 ? ' · ' + fresh.length + ' neue Einträge' : '';
     text.textContent = (first.title || 'Neuer Eintrag') + more;
     if (link) {
-        link.textContent = 'Neuigkeiten lesen';
-        link.onclick = function () {
+        const guideId = String((first && first.guideId) || '').trim();
+        const hasGuide =
+            !!guideId &&
+            window.ms365GuidedTours &&
+            typeof window.ms365GuidedTours.has === 'function' &&
+            window.ms365GuidedTours.has(guideId);
+        link.textContent = hasGuide ? 'In der App zeigen' : 'Neuigkeiten lesen';
+        link.onclick = function (ev) {
             const latest = latestNoteAt(fresh);
             if (latest) setLastSeenAt(latest, localStorage, viewer);
             setStripVisible(strip, false);
+            if (hasGuide && window.ms365GuidedTours && typeof window.ms365GuidedTours.startFromReleaseNote === 'function') {
+                if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+                window.ms365GuidedTours.startFromReleaseNote(guideId);
+                return false;
+            }
         };
     }
 }

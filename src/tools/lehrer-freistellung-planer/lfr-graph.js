@@ -503,21 +503,38 @@ export async function createListIfMissing(ctx, listTitle, write) {
         return next;
     }
     if (write) write('Liste anlegen: ' + title);
-    const created = await G().graphJson(
-        'POST',
-        G().graphPathSite(ctx.siteId) + '/lists',
-        tok,
-        {
-            displayName: title,
-            list: { template: 'genericList' }
-        },
-        'v1.0'
-    );
-    const id = created && created.id ? String(created.id) : '';
+    let id = '';
+    let webUrl = '';
+    const api = G();
+    if (typeof api.createGenericListPreferGraph === 'function') {
+        const created = await api.createGenericListPreferGraph(
+            ctx.siteId,
+            ctx.webUrl || '',
+            tok,
+            title,
+            '',
+            write
+        );
+        id = created && created.id ? String(created.id) : '';
+        webUrl = created && created.webUrl ? String(created.webUrl) : '';
+    } else {
+        const created = await api.graphJson(
+            'POST',
+            api.graphPathSite(ctx.siteId) + '/lists',
+            tok,
+            {
+                displayName: title,
+                list: { template: 'genericList' }
+            },
+            'v1.0'
+        );
+        id = created && created.id ? String(created.id) : '';
+        webUrl = created && created.webUrl ? String(created.webUrl) : '';
+    }
     if (!id) throw new Error('Liste konnte nicht angelegt werden.');
     const next = {
         ...ctx,
-        list: { id, title, webUrl: created.webUrl || '' }
+        list: { id, title, webUrl }
     };
     const { LFR_COLUMNS } = await import('./lfr-schema.js');
     await ensureListColumns(next, LFR_COLUMNS, write);
