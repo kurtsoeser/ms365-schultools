@@ -65,6 +65,8 @@
                 'ms365-onboarding-org-consent-verified-v1',
                 'ms365-org-consent-portal-v1',
                 'ms365-org-consent-it-v1',
+                'ms365-org-consent-last-tenant-v1',
+                'ms365-org-consent-last-app-v1',
                 'ms365-onboarding-sharepoint-verified-v1',
                 'ms365-onboarding-import-verified-v1',
                 'ms365-onboarding-check-verified-v1',

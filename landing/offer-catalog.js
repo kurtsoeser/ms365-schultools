@@ -4,7 +4,7 @@
  * Neu erzeugen: node scripts/sync-landing-offer-catalog.mjs
  */
 window.MS365_OFFER_CATALOG = {
-  "generatedAt": "2026-12-05T17:42:26.293Z",
+  "generatedAt": "2026-12-07T09:48:48.230Z",
   "contactMail": "kontakt@ms365.schule",
   "bundles": [
     {
@@ -322,7 +322,7 @@ window.MS365_OFFER_CATALOG = {
       "requires": [],
       "highlights": [
         "Schuljahr wechseln",
-        "Bildungsportal (Vorschau)",
+        "Bildungsportal (Demo)",
         "Klassen umbenennen",
         "WebUntis-Sync-Monitor",
         "Daten importieren"
@@ -342,7 +342,7 @@ window.MS365_OFFER_CATALOG = {
         },
         {
           "id": "bildungsportal-stammdaten",
-          "label": "Bildungsportal (Vorschau)",
+          "label": "Bildungsportal (Demo)",
           "blurb": "",
           "setup": false
         },
@@ -377,7 +377,7 @@ window.MS365_OFFER_CATALOG = {
           "setup": false
         }
       ],
-      "searchText": "schuljahr import, schuljahreswechsel und cleanup. playbook schuljahresstart erste einrichtung (blaupause) bildungsportal (vorschau) schuljahr wechseln klassen umbenennen webuntis-sync-monitor daten importieren cleanup zum schuljahr playbook schuljahresstart playbook daten import verknuepfen bildungsportal stammdaten organisations assistent klassen umbenennen webuntis sync monitor webuntis stammdaten import cleanup playbook schuljahr"
+      "searchText": "schuljahr import, schuljahreswechsel und cleanup. playbook schuljahresstart erste einrichtung (blaupause) bildungsportal (demo) schuljahr wechseln klassen umbenennen webuntis-sync-monitor daten importieren cleanup zum schuljahr playbook schuljahresstart playbook daten import verknuepfen bildungsportal stammdaten organisations assistent klassen umbenennen webuntis sync monitor webuntis stammdaten import cleanup playbook schuljahr"
     },
     {
       "id": "unterricht",

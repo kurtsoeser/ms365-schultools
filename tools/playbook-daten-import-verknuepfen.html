@@ -86,8 +86,12 @@
                                         <li><strong>Später bei Bedarf:</strong> SharePoint-Vollzugriff für Listenrechte/Hub – nach der Site-Wahl, wenn ein IT-Assistent das anfordert. Zusätzlich muss das ausführende Konto Websitebesitzer der Tool-Site sein.</li>
                                     </ul>
                                     <p class="muted">Zwei kurze Microsoft-Dialoge hintereinander (Portal, dann IT) – immer im Hauptfenster, nicht im iframe. Schuldaten bleiben im Schul-Tenant.</p>
+                                    <p class="muted">Erwartung nach dem Klick: Login <strong>und</strong> eine lange Rechte-Liste („Für Ihre Organisation überprüfen“). In der Adresszeile steht <code>/adminconsent</code>. Nur Login ohne Rechte-Liste → Konto ist oft kein Global/Application Admin, oder die Freigabe existiert schon (dann Lehrkonto testen).</p>
+                                    <p class="muted">Kontrolle nur unter <strong>Unternehmensanwendungen</strong> in <em>Ihrem</em> Schul-Tenant (Suche: <code>ms365-schooltool</code> / <code>ms365-schultools-it</code>). Links zu App-Registrierungen aus einem anderen Tenant zeigen „App gibt es nicht“ – das ist normal, die Registrierung liegt beim Herausgeber.</p>
                                     <p class="muted">Wenn Lehrkräfte sich schon ohne „Administratorgenehmigung“ anmelden können, die Rückkehr aber abgebrochen war: zuerst hart neu laden, Freigabe erneut durchklicken (beide Dialoge) oder unten „Als erledigt markieren“.</p>
-                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p><label class="pb-check"><input type="checkbox" data-cp-check="consent"> Erledigt</label>
+                                    <p class="pb-step__ready" data-cp-ready-hint hidden></p>
+                                    <p class="pb-step__ready muted" data-cp-consent-diag hidden></p>
+                                    <label class="pb-check"><input type="checkbox" data-cp-check="consent"> Erledigt</label>
                                 </div>
                                 <div class="pb-step__actions">
                                     <button type="button" class="btn btn-primary" id="cpOrgConsentStart">
@@ -96,6 +100,12 @@
                                     <button type="button" class="btn" id="cpOrgConsentItOnly" title="Nur den zweiten Dialog (IT-App), wenn Portal schon freigegeben ist">
                                         <i class="bi bi-shield"></i>IT-App nachholen
                                     </button>
+                                    <button type="button" class="btn" id="cpOrgConsentCopyUrl" title="Admin-Consent-URL kopieren – Adresse muss /adminconsent enthalten">
+                                        <i class="bi bi-clipboard"></i>Consent-URL kopieren
+                                    </button>
+                                    <a class="btn" id="cpOrgConsentEntraLink" href="https://entra.microsoft.com/#view/Microsoft_AAD_IAM/StartboardApplicationsMenuBlade/~/AppAppsPreview" target="_blank" rel="noopener" title="Unternehmensanwendungen im eigenen Schul-Tenant öffnen">
+                                        <i class="bi bi-box-arrow-up-right"></i>Entra: Unternehmensanwendungen
+                                    </a>
                                     <button type="button" class="btn" id="cpOrgConsentRefresh" title="Status nach Rückkehr aktualisieren">
                                         <i class="bi bi-arrow-clockwise"></i>Status prüfen
                                     </button>
@@ -211,10 +221,15 @@
             verifyBlaupauseFromCounts
         } from '../src/shared/playbook-blaupause-ready.js';
         import {
+            buildOrgAdminConsentUrl,
             getOrgAdminConsentStatus,
+            getOrgConsentLastReturn,
             startOrgAdminConsentFlow,
             isOrgAdminConsentComplete,
-            markOrgAdminConsentComplete
+            markOrgAdminConsentComplete,
+            orgConsentStartUserHint,
+            resolveOrgConsentAppMeta,
+            ENTRA_ENTERPRISE_APPS_URL
         } from '../src/shared/org-admin-consent.js';
 
         function loadTenantSettings() {
@@ -254,8 +269,61 @@
                         'Noch offen: einmal als Global Admin freigeben (zwei Microsoft-Dialoge).';
                 }
             }
+            const diag = document.querySelector('[data-cp-consent-diag]');
+            if (diag) {
+                const last = getOrgConsentLastReturn();
+                const portalMeta = resolveOrgConsentAppMeta('portal');
+                const itMeta = resolveOrgConsentAppMeta('it');
+                const parts = [];
+                if (last.tenant) {
+                    parts.push(
+                        'Letzte Microsoft-Rückkehr: Tenant ' +
+                            last.tenant +
+                            (last.app === 'it' ? ' (IT-App)' : last.app === 'portal' ? ' (Portal-App)' : '') +
+                            '.'
+                    );
+                }
+                if (portalMeta.clientId || itMeta.clientId) {
+                    parts.push(
+                        'Suche in Entra (Unternehmensanwendungen): ' +
+                            (portalMeta.displayName || 'Portal') +
+                            (itMeta.displayName ? ' / ' + itMeta.displayName : '') +
+                            '.'
+                    );
+                }
+                if (parts.length) {
+                    diag.hidden = false;
+                    diag.textContent = parts.join(' ');
+                } else {
+                    diag.hidden = true;
+                    diag.textContent = '';
+                }
+            }
+            const entraLink = document.getElementById('cpOrgConsentEntraLink');
+            if (entraLink) {
+                const itMeta = resolveOrgConsentAppMeta('it');
+                entraLink.href = itMeta.permissionsUrl || ENTRA_ENTERPRISE_APPS_URL;
+            }
             const check = document.querySelector('[data-cp-check="consent"]');
             if (check && status.complete) check.checked = true;
+        }
+
+        async function copyText(text) {
+            const value = String(text || '');
+            if (!value) throw new Error('Keine URL zum Kopieren.');
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(value);
+                return;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = value;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
         }
 
         wirePlaybookPage({
@@ -293,6 +361,8 @@
         if (startBtn) {
             startBtn.addEventListener('click', function () {
                 try {
+                    const ok = window.confirm(orgConsentStartUserHint('portal') + '\n\nJetzt Microsoft-Freigabe öffnen?');
+                    if (!ok) return;
                     startOrgAdminConsentFlow({
                         chainIt: true,
                         returnHref: 'tools/playbook-daten-import-verknuepfen.html#consent'
@@ -307,6 +377,8 @@
         if (itOnlyBtn) {
             itOnlyBtn.addEventListener('click', function () {
                 try {
+                    const ok = window.confirm(orgConsentStartUserHint('it') + '\n\nJetzt IT-App-Freigabe öffnen?');
+                    if (!ok) return;
                     startOrgAdminConsentFlow({
                         app: 'it',
                         chainIt: false,
@@ -314,6 +386,31 @@
                     });
                 } catch (e) {
                     toastConsent(e && e.message ? e.message : String(e || 'IT-Consent-Start fehlgeschlagen'), 'error');
+                }
+            });
+        }
+
+        const copyUrlBtn = document.getElementById('cpOrgConsentCopyUrl');
+        if (copyUrlBtn) {
+            copyUrlBtn.addEventListener('click', function () {
+                try {
+                    const status = getOrgAdminConsentStatus();
+                    const app = status.portal && !status.it ? 'it' : 'portal';
+                    const url = buildOrgAdminConsentUrl({ app });
+                    copyText(url)
+                        .then(function () {
+                            toastConsent(
+                                'Consent-URL kopiert (' +
+                                    (app === 'it' ? 'IT-App' : 'Portal-App') +
+                                    '). Muss /adminconsent enthalten – im Browser des Global Admins öffnen.',
+                                'success'
+                            );
+                        })
+                        .catch(function (e) {
+                            toastConsent(e && e.message ? e.message : String(e || 'Kopieren fehlgeschlagen'), 'error');
+                        });
+                } catch (e) {
+                    toastConsent(e && e.message ? e.message : String(e || 'URL-Bau fehlgeschlagen'), 'error');
                 }
             });
         }
@@ -336,16 +433,25 @@
             refreshConsent.addEventListener('click', function () {
                 bumpConsentReady();
                 const status = getOrgAdminConsentStatus();
+                const last = getOrgConsentLastReturn();
+                const tenantHint = last.tenant ? ' Letzte Rückkehr-Tenant: ' + last.tenant + '.' : '';
                 if (status.complete) {
-                    toastConsent('Organisations-Freigabe erkannt (Portal + IT).', 'success');
+                    toastConsent(
+                        'Organisations-Freigabe erkannt (Portal + IT).' +
+                            tenantHint +
+                            ' Sicherer Test: Lehrkonto ohne „Administratorgenehmigung“.',
+                        'success'
+                    );
                 } else if (status.portal && !status.it) {
                     toastConsent(
-                        'Portal freigegeben – IT-App fehlt noch. Button „IT-App nachholen“ oder Freigabe erneut.',
+                        'Portal freigegeben – IT-App fehlt noch. „IT-App nachholen“, Consent-URL kopieren oder Freigabe erneut.' +
+                            tenantHint,
                         'info'
                     );
                 } else {
                     toastConsent(
-                        'Freigabe noch offen – Button „App für die ganze Schule freigeben“ (beide Dialoge) oder „Als erledigt markieren“, wenn Lehrkräfte schon können.',
+                        'Freigabe noch offen – „App für die ganze Schule freigeben“ (beide Dialoge), Consent-URL prüfen (/adminconsent) oder „Als erledigt markieren“, wenn Lehrkräfte schon können.' +
+                            tenantHint,
                         'info'
                     );
                 }

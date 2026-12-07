@@ -8,9 +8,19 @@ export const ORG_CONSENT_PORTAL_KEY = 'ms365-org-consent-portal-v1';
 export const ORG_CONSENT_IT_KEY = 'ms365-org-consent-it-v1';
 export const ORG_CONSENT_CHAIN_KEY = 'ms365-org-consent-chain-v1';
 export const ORG_CONSENT_RETURN_KEY = 'ms365-org-consent-return-v1';
+export const ORG_CONSENT_LAST_TENANT_KEY = 'ms365-org-consent-last-tenant-v1';
+export const ORG_CONSENT_LAST_APP_KEY = 'ms365-org-consent-last-app-v1';
 export const ORG_CONSENT_STATE_PREFIX = 'ms365_org_consent:';
 
 export const PLAYBOOK_CONSENT_HREF = 'tools/playbook-daten-import-verknuepfen.html#consent';
+
+/** Anzeigenamen der Multi-Tenant-Apps (Suche in Unternehmensanwendungen). */
+export const ORG_CONSENT_PORTAL_APP_NAME = 'ms365-schooltool';
+export const ORG_CONSENT_IT_APP_NAME = 'ms365-schultools-it';
+
+/** Entra: Unternehmensanwendungen (nicht App-Registrierungen des Herausgebers). */
+export const ENTRA_ENTERPRISE_APPS_URL =
+    'https://entra.microsoft.com/#view/Microsoft_AAD_IAM/StartboardApplicationsMenuBlade/~/AppAppsPreview';
 
 /**
  * @param {Storage|null|undefined} [storage]
@@ -154,6 +164,90 @@ export function parseOrgConsentState(state) {
     if (which === 'it') return 'it';
     if (which === 'portal') return 'portal';
     return null;
+}
+
+/**
+ * Unternehmensanwendung im Schul-Tenant (Permissions-Blade).
+ * Nicht mit App-Registrierungen im Herausgeber-Tenant verwechseln –
+ * dort sehen andere Schulen „App gibt es nicht“.
+ * @param {string} appId
+ */
+export function buildEnterpriseAppPermissionsUrl(appId) {
+    const id = String(appId || '').trim();
+    if (!id) return ENTRA_ENTERPRISE_APPS_URL;
+    return (
+        'https://entra.microsoft.com/#view/Microsoft_AAD_IAM/ManagedAppMenuBlade/~/Permissions/appId/' +
+        encodeURIComponent(id)
+    );
+}
+
+/**
+ * @param {'portal'|'it'} app
+ * @param {{ MS365_MSAL_CONFIG?: { clientId?: string, itClientId?: string }, document?: Document }} [env]
+ */
+export function resolveOrgConsentAppMeta(app, env) {
+    const which = app === 'it' ? 'it' : 'portal';
+    const clientId =
+        which === 'it' ? resolveItClientIdForConsent(env) : resolvePortalClientId(env);
+    const displayName = which === 'it' ? ORG_CONSENT_IT_APP_NAME : ORG_CONSENT_PORTAL_APP_NAME;
+    return {
+        app: which,
+        clientId,
+        displayName,
+        enterpriseAppsUrl: ENTRA_ENTERPRISE_APPS_URL,
+        permissionsUrl: buildEnterpriseAppPermissionsUrl(clientId)
+    };
+}
+
+/**
+ * Kurzer Hinweis vor dem Microsoft-Dialog.
+ * @param {'portal'|'it'} [app]
+ */
+export function orgConsentStartUserHint(app) {
+    const which = app === 'it' ? 'IT-App' : 'Portal- und IT-App';
+    return (
+        'Als Global Admin (oder Application Admin) anmelden. Es muss eine lange Rechte-Liste erscheinen ' +
+        '(„Für Ihre Organisation überprüfen“), nicht nur der Login. ' +
+        'In der Adresszeile steht /adminconsent. Danach prüfen: Lehrkonto ohne „Administratorgenehmigung“. ' +
+        'Entra-Kontrolle nur unter Unternehmensanwendungen in Ihrem Schul-Tenant – nicht unter App-Registrierungen eines anderen Tenants (' +
+        which +
+        ').'
+    );
+}
+
+/**
+ * @param {Storage|null|undefined} [storage]
+ */
+export function getOrgConsentLastReturn(storage) {
+    const store = storeOf(storage);
+    if (!store) return { tenant: '', app: null };
+    try {
+        const tenant = String(store.getItem(ORG_CONSENT_LAST_TENANT_KEY) || '').trim();
+        const raw = String(store.getItem(ORG_CONSENT_LAST_APP_KEY) || '').trim().toLowerCase();
+        const app = raw === 'it' || raw === 'portal' ? raw : null;
+        return { tenant, app };
+    } catch {
+        return { tenant: '', app: null };
+    }
+}
+
+/**
+ * @param {{ tenant?: string, app?: 'portal'|'it'|null }} info
+ * @param {Storage|null|undefined} [storage]
+ */
+function writeOrgConsentLastReturn(info, storage) {
+    const store = storeOf(storage);
+    if (!store) return;
+    try {
+        const tenant = String((info && info.tenant) || '').trim();
+        const app = info && (info.app === 'it' || info.app === 'portal') ? info.app : '';
+        if (tenant) store.setItem(ORG_CONSENT_LAST_TENANT_KEY, tenant);
+        else store.removeItem(ORG_CONSENT_LAST_TENANT_KEY);
+        if (app) store.setItem(ORG_CONSENT_LAST_APP_KEY, app);
+        else store.removeItem(ORG_CONSENT_LAST_APP_KEY);
+    } catch {
+        /* ignore */
+    }
 }
 
 /**
@@ -338,6 +432,7 @@ export function consumeOrgAdminConsentReturn(opts) {
     const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
     const stateApp = parseOrgConsentState(params.get('state') || '');
     const adminConsent = String(params.get('admin_consent') || '').toLowerCase();
+    const tenant = String(params.get('tenant') || '').trim();
     const error = String(params.get('error') || '').trim();
     const errorDescription = String(params.get('error_description') || '').trim();
 
@@ -349,6 +444,7 @@ export function consumeOrgAdminConsentReturn(opts) {
             app: null,
             ok: false,
             nextUrl: '',
+            tenant: '',
             status: getOrgAdminConsentStatus(storage),
             error: ''
         };
@@ -358,6 +454,7 @@ export function consumeOrgAdminConsentReturn(opts) {
     const ok = !error && adminConsent !== 'false';
     let status = getOrgAdminConsentStatus(storage);
     if (ok) status = markOrgAdminConsentApp(app, storage);
+    if (ok || tenant) writeOrgConsentLastReturn({ tenant, app }, storage);
 
     let chain = true;
     let returnHref = PLAYBOOK_CONSENT_HREF;
@@ -381,6 +478,7 @@ export function consumeOrgAdminConsentReturn(opts) {
                 app,
                 ok: false,
                 nextUrl,
+                tenant,
                 status,
                 error: e && e.message ? String(e.message) : String(e || 'IT-Consent-URL fehlgeschlagen')
             };
@@ -417,6 +515,7 @@ export function consumeOrgAdminConsentReturn(opts) {
         app,
         ok,
         nextUrl,
+        tenant,
         status: getOrgAdminConsentStatus(storage),
         error: ok ? '' : errorDescription || error || 'Zustimmung abgebrochen oder verweigert'
     };
@@ -433,15 +532,22 @@ export function bootOrgAdminConsentReturn(opts) {
 if (typeof window !== 'undefined') {
     window.ms365OrgAdminConsent = {
         buildOrgAdminConsentUrl,
+        buildEnterpriseAppPermissionsUrl,
+        resolveOrgConsentAppMeta,
+        orgConsentStartUserHint,
         startOrgAdminConsentFlow,
         consumeOrgAdminConsentReturn,
         getOrgAdminConsentStatus,
+        getOrgConsentLastReturn,
         isOrgAdminConsentComplete,
         markOrgAdminConsentApp,
         markOrgAdminConsentComplete,
         isAdminConsentRequiredError,
         teacherAdminConsentHint,
         resolvePlaybookConsentHref,
-        PLAYBOOK_CONSENT_HREF
+        PLAYBOOK_CONSENT_HREF,
+        ENTRA_ENTERPRISE_APPS_URL,
+        ORG_CONSENT_PORTAL_APP_NAME,
+        ORG_CONSENT_IT_APP_NAME
     };
 }

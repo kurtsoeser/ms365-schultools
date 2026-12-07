@@ -584,11 +584,14 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                             <strong>Praxis:</strong> In der <a href="tools/playbook-daten-import-verknuepfen.html#consent">Blaupause → App für die ganze Schule freigeben</a>
                             einmal als Global Admin die Portal- und IT-App freigeben. Persönlich „Zustimmen“ beim eigenen Login reicht nicht –
                             sonst sehen Lehrkräfte „Administratorgenehmigung erforderlich“.
+                            Nach dem Klick müssen Login <em>und</em> eine lange Rechte-Liste erscheinen; in der Adresszeile steht <code>/adminconsent</code>.
                         </div>
                         <p>
                             Welche Graph-Berechtigungen die App anfordert, steht in <code>ms365-config.example.js</code>
                             (Vorlage zur Entra-App). Schul-Admins legen in der Regel <em>keine</em> eigene App an:
                             sie öffnen die vorhandene URL und nutzen den Freigabe-Button in der Blaupause.
+                            Kontrolle in Entra nur unter <strong>Unternehmensanwendungen</strong> im <em>eigenen</em> Schul-Tenant
+                            (Suche <code>ms365-schooltool</code> / <code>ms365-schultools-it</code>) – nicht unter App-Registrierungen eines anderen Tenants.
                         </p>
                     </article>
 
@@ -1971,6 +1974,19 @@ Die Listen Ihrer Schule in dieser App: Domain, Fächer, Lehrkräfte, Klassen, Sc
                         <summary>Die Anmeldung klappt, Schreiben aber nicht (403 / Consent).</summary>
                         <div class="faq-body">
                             <p>Zuerst in der <a href="tools/playbook-daten-import-verknuepfen.html#consent">Blaupause</a> prüfen, ob die App für die Organisation freigegeben ist (Portal + IT). Persönliche Admin-Zustimmung reicht oft nicht. Danach das Konto: Websitebesitzer auf der Tool-Site bzw. Rechte für Gruppen/Benutzer? Nach Freigabe einmal ab- und wieder anmelden.</p>
+                        </div>
+                    </details>
+
+                    <details class="help-faq" data-help-faq data-search="consent adminconsent rechte liste global admin unternehmensanwendungen app registrierung">
+                        <summary>Consent: nur Login, keine Rechte-Liste – oder „App gibt es nicht“ in Entra.</summary>
+                        <div class="faq-body">
+                            <p>
+                                Der Freigabe-Button muss auf <code>/adminconsent</code> gehen und als Global/Application Admin
+                                eine lange Rechte-Liste zeigen. Nur Login ohne Liste: Rolle prüfen, Consent-URL kopieren, oder Freigabe existiert schon
+                                (Lehrkonto testen). „App gibt es nicht“ entsteht oft durch Links zu <em>App-Registrierungen</em> im Herausgeber-Tenant –
+                                Schulen prüfen <strong>Unternehmensanwendungen</strong> im eigenen Tenant
+                                (<code>ms365-schooltool</code> / <code>ms365-schultools-it</code>).
+                            </p>
                         </div>
                     </details>
 

@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
+    ENTRA_ENTERPRISE_APPS_URL,
+    ORG_CONSENT_IT_APP_NAME,
     ORG_CONSENT_IT_KEY,
+    ORG_CONSENT_PORTAL_APP_NAME,
     ORG_CONSENT_PORTAL_KEY,
     ORG_CONSENT_STORAGE_KEY,
+    buildEnterpriseAppPermissionsUrl,
     buildOrgAdminConsentUrl,
     consumeOrgAdminConsentReturn,
     encodeOrgConsentState,
     getOrgAdminConsentStatus,
+    getOrgConsentLastReturn,
     isAdminConsentRequiredError,
     isOrgAdminConsentComplete,
     markOrgAdminConsentApp,
     markOrgAdminConsentComplete,
     orgConsentScopesForApp,
+    orgConsentStartUserHint,
     parseOrgConsentState,
+    resolveOrgConsentAppMeta,
     resolvePlaybookConsentHref,
     startOrgAdminConsentFlow,
     teacherAdminConsentHint
@@ -170,5 +177,40 @@ describe('org-admin-consent', () => {
             'playbook-daten-import-verknuepfen.html#consent'
         );
         expect(teacherAdminConsentHint('/index.html').message).toMatch(/Administratorgenehmigung/);
+    });
+
+    it('liefert Unternehmensanwendungs-Links statt Herausgeber-App-Registrierung', () => {
+        expect(buildEnterpriseAppPermissionsUrl('')).toBe(ENTRA_ENTERPRISE_APPS_URL);
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).toContain('ManagedAppMenuBlade');
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).toContain('it-client-id');
+        expect(buildEnterpriseAppPermissionsUrl('it-client-id')).not.toContain('RegisteredApps');
+        const meta = resolveOrgConsentAppMeta('it', env);
+        expect(meta.displayName).toBe(ORG_CONSENT_IT_APP_NAME);
+        expect(meta.clientId).toBe('it-client-id');
+        expect(meta.permissionsUrl).toContain('ManagedAppMenuBlade');
+        expect(resolveOrgConsentAppMeta('portal', env).displayName).toBe(ORG_CONSENT_PORTAL_APP_NAME);
+        expect(orgConsentStartUserHint('portal')).toMatch(/adminconsent/i);
+        expect(orgConsentStartUserHint('it')).toMatch(/Unternehmensanwendungen/);
+    });
+
+    it('merkt Tenant und App nach erfolgreicher Consent-Rückkehr', () => {
+        const storage = memoryStorage();
+        const session = memoryStorage({
+            'ms365-org-consent-chain-v1': '0',
+            'ms365-org-consent-return-v1': 'tools/playbook-daten-import-verknuepfen.html#consent'
+        });
+        const result = consumeOrgAdminConsentReturn({
+            search:
+                '?admin_consent=True&tenant=tenant-guid-123&state=' + encodeOrgConsentState('it'),
+            storage,
+            session,
+            env
+        });
+        expect(result.ok).toBe(true);
+        expect(result.tenant).toBe('tenant-guid-123');
+        expect(getOrgConsentLastReturn(storage)).toEqual({
+            tenant: 'tenant-guid-123',
+            app: 'it'
+        });
     });
 });
