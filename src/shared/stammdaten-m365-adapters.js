@@ -191,7 +191,8 @@ export function openArgeM365Drawer(ctx, row) {
     return openDrawer({
         title: name,
         sourceLabel: 'Stammdaten › ARGE › ' + (code || name),
-        features: { syncMembers: false, matchUi: true, linkNonUnified: true },
+        features: { syncMembers: false, importMembers: true, matchUi: true, linkNonUnified: true },
+        importKind: 'lehrer',
         getGroupId: () => normStr(getLink() && getLink().graphGroupId),
         persistMatch: (g, mode) => {
             if (typeof ctx.upsertArgeCatalogLink === 'function') ctx.upsertArgeCatalogLink(code, g, '');
@@ -250,7 +251,8 @@ export function openSubjectM365Drawer(ctx, row) {
     return openDrawer({
         title: name,
         sourceLabel: 'Stammdaten › Fächer › ' + (code || name),
-        features: { syncMembers: false, matchUi: true, linkNonUnified: true },
+        features: { syncMembers: false, importMembers: true, matchUi: true, linkNonUnified: true },
+        importKind: 'lehrer',
         getGroupId: () => normStr(getLink() && getLink().graphGroupId),
         persistMatch: (g, mode) => {
             if (typeof ctx.upsertSubjectCatalogLink === 'function') ctx.upsertSubjectCatalogLink(code, g);
@@ -289,7 +291,8 @@ export function openClassM365Drawer(ctx, row) {
     return openDrawer({
         title: name,
         sourceLabel: 'Stammdaten › Klassen › ' + (key || name),
-        features: { syncMembers: true, matchUi: true, membershipReview: false },
+        features: { syncMembers: true, importMembers: true, matchUi: true, membershipReview: true },
+        importKind: 'schueler',
         getGroupId: () => {
             const m = getMatch();
             return normStr((m && (m.groupId || m.graphGroupId)) || '');
@@ -391,7 +394,8 @@ export function openSammelgruppeM365Drawer(ctx, kind) {
     return openDrawer({
         title: label + '-Sammelgruppe',
         sourceLabel: 'Stammdaten › ' + tabLabel + ' › Sammelgruppe',
-        features: { syncMembers: true, membershipReview: true, matchUi: true },
+        features: { syncMembers: true, membershipReview: true, importMembers: true, matchUi: true },
+        importKind: k === 'schueler' ? 'schueler' : 'lehrer',
         getGroupId: getId,
         persistMatch: (g, mode) => {
             if (k === 'lehrer' && typeof ctx.patchLehrerSammelGroupId === 'function') {
@@ -480,7 +484,8 @@ export function openSchoolWideM365Drawer(ctx, kind) {
     return openDrawer({
         title: label,
         sourceLabel: source,
-        features: { syncMembers: true, membershipReview: true, matchUi: true },
+        features: { syncMembers: true, membershipReview: true, importMembers: true, matchUi: true },
+        importKind: 'schueler',
         getGroupId: getId,
         persistMatch: (g, mode) => {
             if (typeof ctx.patchMatchedGroupId === 'function') ctx.patchMatchedGroupId(kind, g);
@@ -517,7 +522,8 @@ export function openAudienceM365Drawer(ctx, group, opts) {
     return openDrawer({
         title: label,
         sourceLabel: 'Stammdaten › Verwaltung › ' + label,
-        features: { syncMembers: true, membershipReview: true, matchUi: true },
+        features: { syncMembers: true, membershipReview: true, importMembers: true, matchUi: true },
+        importKind: 'verwaltung',
         getGroupId: () => getAudienceGroupGraphId(g.id),
         persistMatch: (graphGroup, mode) => {
             patchAudienceGroupGraphId(g.id, Object.assign({}, graphGroup, { mode: mode || 'matched' }));
@@ -569,7 +575,8 @@ export function openUnterrichtsteamM365Drawer(ctx, row) {
     return openDrawer({
         title: title,
         sourceLabel: 'Stammdaten › Unterrichtsteams',
-        features: { syncMembers: true, membershipReview: true, matchUi: true },
+        features: { syncMembers: true, membershipReview: true, importMembers: true, matchUi: true },
+        importKind: 'lehrer',
         getGroupId: () => normStr(liveRow().graphGroupId),
         persistMatch: (g) => {
             if (katalog && typeof katalog.applyDrawerMatch === 'function') {

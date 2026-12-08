@@ -628,6 +628,15 @@
     border-radius: 10px;
     background: color-mix(in srgb, var(--heading) 2%, var(--card));
 }
+.gd-sync-card--top {
+    margin-top: 0;
+    margin-bottom: 16px;
+    border-color: color-mix(in srgb, var(--brand1) 28%, var(--border));
+    background: color-mix(in srgb, var(--brand1) 6%, var(--card));
+}
+.gd-sync-card--top .gd-sync-card__title {
+    color: color-mix(in srgb, var(--brand1) 55%, var(--muted));
+}
 .gd-sync-card__title {
     margin: 0 0 6px;
     font-size: 0.72rem;

@@ -3,6 +3,7 @@
  * Orchestriert group-detail; Adapter liefern IDs / Persistenz / erwartete Mitglieder.
  */
 import './stammdaten-m365-drawer.css';
+import { createDrawerSyncController } from './stammdaten-m365-drawer-sync.js';
 
 (function (global) {
     'use strict';
@@ -30,6 +31,8 @@ import './stammdaten-m365-drawer.css';
     let pendingHide = null;
     /** @type {number} */
     let ignoreBackdropUntil = 0;
+    /** @type {ReturnType<typeof createDrawerSyncController> | null} */
+    let syncController = null;
 
     function ensureCss() {
         if (document.getElementById(STYLE_ID)) return;
@@ -207,9 +210,11 @@ import './stammdaten-m365-drawer.css';
 
     function defaultFeatures(adapter) {
         const f = (adapter && adapter.features) || {};
+        const hasImportKind = !!String(adapter && adapter.importKind ? adapter.importKind : '').trim();
         return {
             syncMembers: f.syncMembers !== false,
             membershipReview: !!f.membershipReview,
+            importMembers: f.importMembers === true || hasImportKind || !!f.membershipReview,
             matchUi: f.matchUi !== false,
             openEntra: f.openEntra !== false,
             deleteGroup: !!f.deleteGroup,
@@ -286,8 +291,22 @@ import './stammdaten-m365-drawer.css';
             typeof adapter.suggestDisplayName === 'function' ? String(adapter.suggestDisplayName() || '') : '';
 
         clearHost(shell.host);
+        if (syncController && typeof syncController.dispose === 'function') {
+            syncController.dispose();
+        }
+        syncController = null;
 
         try {
+            syncController = createDrawerSyncController({
+                adapter: adapter,
+                host: shell.host,
+                toast: toast,
+                dlgConfirm: dlgConfirm,
+                getGroupId: function () {
+                    return activeGroupId || '';
+                }
+            });
+
             gd.mount(shell.host, {
                 title,
                 subtitle: adapter.subtitle || 'Gruppe matchen oder anlegen',
@@ -305,6 +324,32 @@ import './stammdaten-m365-drawer.css';
                                   return adapter.ensureDirektionOwners(token, gid);
                               }
                             : undefined,
+                    onImportMembers: function () {
+                        if (typeof adapter.onImportMembers === 'function') {
+                            return adapter.onImportMembers();
+                        }
+                        return syncController && syncController.onImportMembers
+                            ? syncController.onImportMembers()
+                            : undefined;
+                    },
+                    onSyncPreview: function () {
+                        return syncController && syncController.onSyncPreview
+                            ? syncController.onSyncPreview()
+                            : undefined;
+                    },
+                    onSyncApply: function () {
+                        return syncController && syncController.onSyncApply
+                            ? syncController.onSyncApply()
+                            : undefined;
+                    },
+                    onSyncCancel: function () {
+                        if (syncController && syncController.onSyncCancel) syncController.onSyncCancel();
+                    },
+                    onMembershipReview: function () {
+                        return syncController && syncController.onMembershipReview
+                            ? syncController.onMembershipReview()
+                            : undefined;
+                    },
                     onUnmatched: function () {
                         activeGroupId = '';
                         if (typeof adapter.onUnmatched === 'function') adapter.onUnmatched();
@@ -390,6 +435,10 @@ import './stammdaten-m365-drawer.css';
         const shell = ui;
         const closeEpoch = drawerEpoch;
         clearHost(shell.host);
+        if (syncController && typeof syncController.dispose === 'function') {
+            syncController.dispose();
+        }
+        syncController = null;
 
         shell.el.classList.remove('is-open');
         shell.backdrop.classList.remove('is-open');

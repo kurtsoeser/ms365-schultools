@@ -59,6 +59,11 @@ describe('Zentrale Gruppen-Detailansicht', () => {
         expect(js).toContain('Änderungen speichern');
         expect(js).toContain('Änderungen prüfen');
         expect(js).toContain('Änderungen übernehmen');
+        expect(js).toContain('Microsoft 365-Abgleich');
+        expect(js).not.toContain('Microsoft\\u201065\\u2011Abgleich');
+        expect(js).toContain('gd-sync-card--top');
+        expect(js).toContain('onSyncPreview');
+        expect(js).toContain('onMembershipReview');
         expect(js).toContain('paintMasterMemberSyncCounts');
         expect(js).toContain('Direktion als Besitzer hinzufügen');
         expect(js).toContain('M365-Verknüpfung lösen');
@@ -68,6 +73,11 @@ describe('Zentrale Gruppen-Detailansicht', () => {
         expect(js).toContain('gd-sync-preview');
         expect(js).not.toContain('Nur Vorschau (Dry-Run)');
         expect(js).not.toContain('shouldSetSpoSiteReadOnlyForMembers');
+        // Sync-Karte steht vor der Mitgliederliste
+        const syncIdx = js.indexOf('gd-sync-card--top');
+        const membersIdx = js.indexOf('id="slgMembersList"');
+        expect(syncIdx).toBeGreaterThan(-1);
+        expect(membersIdx).toBeGreaterThan(syncIdx);
         const css = read('src/shared/group-detail/group-detail.css');
         expect(css).toContain('.field-editable');
         expect(css).toContain('.jg-team-status');
@@ -80,6 +90,7 @@ describe('Zentrale Gruppen-Detailansicht', () => {
         expect(css).toContain('.gd-btn-danger');
         expect(css).toContain('.gd-selection-bar');
         expect(css).toContain('.gd-sync-badge');
+        expect(css).toContain('.gd-sync-card--top');
         expect(css).toContain('.gd-meta');
         expect(css).toContain('max-width: 1120px');
         expect(css).toContain('.gd-person-row');

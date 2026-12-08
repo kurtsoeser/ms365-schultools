@@ -111,8 +111,6 @@ export function createMembershipReview(cfg) {
 
     async function loadReview(reviewKey) {
         const gid = typeof c.getGroupId === 'function' ? c.getGroupId(reviewKey) : '';
-        const localEmails =
-            typeof c.getLocalEmails === 'function' ? c.getLocalEmails(reviewKey) : [];
         const panel = el('panel', 'slgDeviationPanel');
         const body = el('body', 'slgDeviationBody');
         const titleEl = el('title', 'slgDeviationTitle');
@@ -135,6 +133,9 @@ export function createMembershipReview(cfg) {
         panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
         try {
+            const localRaw =
+                typeof c.getLocalEmails === 'function' ? await Promise.resolve(c.getLocalEmails(reviewKey)) : [];
+            const localEmails = Array.isArray(localRaw) ? localRaw : [];
             const token = await c.getGraphToken();
             const mem = await gug().fetchGroupMembers(token, gid);
             const graphEmails = (mem.items || [])
@@ -146,8 +147,11 @@ export function createMembershipReview(cfg) {
                 });
             let diff;
             if (c.mode === 'class') {
-                const allStudents =
-                    typeof c.getAllStudentEmails === 'function' ? c.getAllStudentEmails() : [];
+                const allStudentsRaw =
+                    typeof c.getAllStudentEmails === 'function'
+                        ? await Promise.resolve(c.getAllStudentEmails())
+                        : [];
+                const allStudents = Array.isArray(allStudentsRaw) ? allStudentsRaw : [];
                 diff = diffClassMemberships(localEmails, allStudents, graphEmails);
             } else {
                 diff = diffMemberships(localEmails, graphEmails);

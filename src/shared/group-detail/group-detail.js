@@ -529,37 +529,19 @@
         html +=
             '<div id="slgMembersMatched"' +
             (f.matchUi ? ' style="display:none;"' : '') +
-            '>' +
-            '<div class="gd-people-head">' +
-            '<h3 class="gd-people-head__title">MITGLIEDER</h3>' +
-            '<span class="gd-people-head__count" id="slgMembersHeadCount">\u2013</span>' +
-            '</div>' +
-            '<p class="muted gd-member-target" id="slgMemberTarget" hidden></p>' +
-            '<div class="gd-people-toolbar">' +
-            '<div class="field">' +
-            '<label class="visually-hidden" for="slgMemberSearch">Mitglieder suchen oder hinzufügen</label>' +
-            '<input type="text" id="slgMemberSearch" placeholder="Mitglieder suchen oder hinzufügen …" autocomplete="off">' +
-            '</div>' +
-            '<button type="button" class="btn btn-success" id="slgMemberAddBtn"><i class="bi bi-plus-lg"></i>Hinzufügen</button>' +
-            '</div>' +
-            '<button type="button" class="btn btn-ghost visually-hidden" id="slgMemberSearchBtn" tabindex="-1">Suchen</button>' +
-            '<div id="slgMemberSearchResults" class="slg-user-checklist gd-people-results" aria-label="Treffer"></div>' +
-            '<div class="detail-actions" style="margin:0 0 10px;">' +
-            '<button type="button" class="btn btn-ghost" id="slgMembersReloadBtn"><i class="bi bi-arrow-clockwise"></i>Aktualisieren</button>' +
-            '</div>' +
-            '<div id="slgMembersList" class="slg-owner-member-box" data-child="gd-person-row" aria-label="Mitglieder-Liste"></div>';
+            '>';
 
-        /* Sync / Import card */
+        /* Sync / Import card – oben, vor der Mitgliederliste (Drawer/UX) */
         if (f.syncMembers || f.importMembers) {
             html +=
-                '<div class="gd-sync-card" id="slgSyncTrustHost">' +
-                '<div class="gd-sync-card__title" id="slgSyncCardTitle">Microsoft\u201065\u2011Abgleich</div>' +
+                '<div class="gd-sync-card gd-sync-card--top" id="slgSyncTrustHost">' +
+                '<div class="gd-sync-card__title" id="slgSyncCardTitle">Microsoft 365-Abgleich</div>' +
                 '<p class="gd-sync-card__status" id="slgSyncStatusLine">Mitglieder mit Stammdaten abgleichen.</p>' +
                 '<div class="gd-sync-card__actions">' +
                 '<button type="button" class="btn btn-success" id="slgBtnImportMembers"' +
                 (f.importMembers ? '' : ' hidden') +
                 '><i class="bi bi-download"></i>Mitglieder einlesen</button>' +
-                '<button type="button" class="btn" id="slgBtnSync"' +
+                '<button type="button" class="btn btn-success" id="slgBtnSync"' +
                 (f.syncMembers ? '' : ' hidden') +
                 '><i class="bi bi-search"></i>Änderungen prüfen</button>';
             if (f.membershipReview) {
@@ -599,6 +581,26 @@
                 '<div id="slgSyncLog" class="slg-sync-log"></div>' +
                 '</div></div>';
         }
+
+        html +=
+            '<div class="gd-people-head">' +
+            '<h3 class="gd-people-head__title">MITGLIEDER</h3>' +
+            '<span class="gd-people-head__count" id="slgMembersHeadCount">\u2013</span>' +
+            '</div>' +
+            '<p class="muted gd-member-target" id="slgMemberTarget" hidden></p>' +
+            '<div class="gd-people-toolbar">' +
+            '<div class="field">' +
+            '<label class="visually-hidden" for="slgMemberSearch">Mitglieder suchen oder hinzufügen</label>' +
+            '<input type="text" id="slgMemberSearch" placeholder="Mitglieder suchen oder hinzufügen …" autocomplete="off">' +
+            '</div>' +
+            '<button type="button" class="btn btn-success" id="slgMemberAddBtn"><i class="bi bi-plus-lg"></i>Hinzufügen</button>' +
+            '</div>' +
+            '<button type="button" class="btn btn-ghost visually-hidden" id="slgMemberSearchBtn" tabindex="-1">Suchen</button>' +
+            '<div id="slgMemberSearchResults" class="slg-user-checklist gd-people-results" aria-label="Treffer"></div>' +
+            '<div class="detail-actions" style="margin:0 0 10px;">' +
+            '<button type="button" class="btn btn-ghost" id="slgMembersReloadBtn"><i class="bi bi-arrow-clockwise"></i>Aktualisieren</button>' +
+            '</div>' +
+            '<div id="slgMembersList" class="slg-owner-member-box" data-child="gd-person-row" aria-label="Mitglieder-Liste"></div>';
 
         html += '</div></div></div></div>';
         return html;
@@ -1059,6 +1061,40 @@
         onClick('slgBtnImportMembers', function () {
             if (session && session.live && typeof session.live.onImportMembers === 'function') {
                 void session.live.onImportMembers();
+            } else {
+                toast('Mitglieder einlesen ist hier nicht verfügbar.');
+            }
+        });
+        onClick('slgBtnSync', function () {
+            if (session && session.live && typeof session.live.onSyncPreview === 'function') {
+                void session.live.onSyncPreview();
+            } else if (session && session.live && typeof session.live.onSync === 'function') {
+                void session.live.onSync();
+            }
+        });
+        onClick('slgBtnSyncApply', function () {
+            if (session && session.live && typeof session.live.onSyncApply === 'function') {
+                void session.live.onSyncApply();
+            }
+        });
+        onClick('slgBtnSyncCancel', function () {
+            if (session && session.live && typeof session.live.onSyncCancel === 'function') {
+                session.live.onSyncCancel();
+            } else {
+                setSyncPreviewVisible(false);
+            }
+        });
+        onClick('slgBtnShowSyncLog', function () {
+            const ov = document.getElementById('slgSyncOverflow');
+            if (ov) ov.open = false;
+            setSyncLogVisible(true);
+            if (session && session.live && typeof session.live.onShowSyncLog === 'function') {
+                session.live.onShowSyncLog();
+            }
+        });
+        onClick('slgBtnMembershipReview', function () {
+            if (session && session.live && typeof session.live.onMembershipReview === 'function') {
+                void session.live.onMembershipReview();
             }
         });
         onClick('slgBtnUnmatch', runUnmatch);
