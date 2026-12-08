@@ -542,6 +542,43 @@ export function installTenantStudentsPanel(ctx) {
                 frag.appendChild(tr);
             });
             ctx.studentsTbody.replaceChildren(frag);
+            if (ctx.studentsTableEditFocus) {
+                const focus = ctx.studentsTableEditFocus;
+                ctx.studentsTableEditFocus = null;
+                const rowIdx = focus.rowIdx;
+                requestAnimationFrame(function () {
+                    const visibleIdx = visible.findIndex(function (v) {
+                        return v.idx === rowIdx;
+                    });
+                    const tr =
+                        ctx.studentsTbody &&
+                        ctx.studentsTbody.children[visibleIdx >= 0 ? visibleIdx : rowIdx];
+                    if (!tr) return;
+                    tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    const fieldMap = { klasse: 0, name: 1, email: 2 };
+                    const field = fieldMap[focus.field] != null ? fieldMap[focus.field] : 0;
+                    const td = tr.children[field];
+                    if (td && typeof ctx.startCellEdit === 'function') {
+                        const all = ctx.getStudentsFromTextarea();
+                        const row = all[rowIdx] || {};
+                        const initial =
+                            field === 1
+                                ? presentValue(row.name)
+                                : field === 2
+                                  ? presentValue(row.email)
+                                  : presentValue(row.klasse);
+                        ctx.startCellEdit(td, initial, function (next, meta) {
+                            ctx.commitStudentCellEdit(
+                                rowIdx,
+                                field === 1 ? 'name' : field === 2 ? 'email' : 'klasse',
+                                next,
+                                meta,
+                                td
+                            );
+                        });
+                    }
+                });
+            }
             if (typeof ctx.renderElternPanel === 'function') {
                 try {
                     ctx.renderElternPanel();

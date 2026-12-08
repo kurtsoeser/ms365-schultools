@@ -311,8 +311,9 @@
                     ctx.url,
                     ctx.spoToken,
                     ctx.digest,
-                    titleForSpo || listId,
-                    d
+                    titleForSpo || '',
+                    d,
+                    listId
                 );
             }
             have[key] = true;

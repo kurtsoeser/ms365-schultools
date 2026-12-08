@@ -425,6 +425,37 @@ export function installTenantTeachersTable(ctx) {
             tr.append(tdCode, tdName, tdEmail, tdMs, tdAction);
             ctx.teachersTbody.appendChild(tr);
         });
+
+        if (ctx.teachersTableEditFocus) {
+            const focus = ctx.teachersTableEditFocus;
+            ctx.teachersTableEditFocus = null;
+            const rowIdx = focus.rowIdx;
+            requestAnimationFrame(function () {
+                const tr = ctx.teachersTbody && ctx.teachersTbody.children[rowIdx];
+                if (!tr) return;
+                tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                const field = focus.field === 'name' ? 1 : focus.field === 'email' ? 2 : 0;
+                const td = tr.children[field];
+                if (td && typeof ctx.startCellEdit === 'function') {
+                    const all = ctx.getTeachersFromTextarea();
+                    const row = all[rowIdx] || {};
+                    const initial =
+                        field === 1 ? presentValue(row.name) : field === 2 ? presentValue(row.email) : presentValue(row.code);
+                    ctx.startCellEdit(td, initial, function (next, meta) {
+                        const live = ctx.getTeachersFromTextarea();
+                        if (!live[rowIdx]) return ctx.renderTeachersTableFromTextarea();
+                        if (!(meta && meta.cancelled)) {
+                            if (field === 1) live[rowIdx].name = ctx.normStr(next);
+                            else if (field === 2) live[rowIdx].email = ctx.normStr(next).toLowerCase();
+                            else live[rowIdx].code = ctx.normCode(next);
+                        }
+                        ctx.setTeachersTextareaFromRows(live);
+                        ctx.renderTeachersTableFromTextarea();
+                        ctx.scheduleAutoSave();
+                    });
+                }
+            });
+        }
     }
 
 }

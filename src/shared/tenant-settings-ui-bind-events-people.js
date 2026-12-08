@@ -255,6 +255,10 @@ export function installTenantBindEventsPeople(ctx) {
             const prevRows = ctx.getStudentsFromTextarea();
             const all = prevRows.slice();
             all.push({ klasse: '', name: '', email: '' });
+            // Filter zurücksetzen, sonst bleibt die leere Neu-Zeile unsichtbar.
+            if (ctx.studentsClassFilter) ctx.studentsClassFilter.value = '';
+            if (ctx.studentsTextFilter) ctx.studentsTextFilter.value = '';
+            ctx.studentsTableEditFocus = { rowIdx: all.length - 1, field: 'klasse' };
             ctx.setStudentsTextareaFromRows(all);
             ctx.renderStudentsTableFromTextarea();
             ctx.renderStudentSammelLifecyclePanel(prevRows, all);

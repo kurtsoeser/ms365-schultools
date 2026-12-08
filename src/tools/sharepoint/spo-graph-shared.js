@@ -965,22 +965,48 @@
 
     /**
      * Spalte per SPO REST anlegen (Fallback wenn Graph columns accessDenied).
+     * Options 25 = AddToDefaultContentType (1) + AddFieldInternalNameHint (8) + AddToDefaultView (16).
+     * Ohne Hint 8 vergibt SharePoint oft einen anderen InternalName (z. B. DisplayName „E-Mail“ → E_x002d_Mail),
+     * und Graph-Item-Writes scheitern mit „Field 'EMail' is not recognized“.
+     * Verbose + __metadata: sonst ignorieren manche Tenants Options.
+     * @param {string} [listId] bevorzugt GUID statt Titel
      */
-    async function spoCreateListFieldFromGraphDef(siteWebUrl, spoToken, digest, listTitle, def) {
+    async function spoCreateListFieldFromGraphDef(siteWebUrl, spoToken, digest, listTitle, def, listId) {
         const schemaXml = spoFieldSchemaXmlFromGraphColumnDef(def);
         if (!schemaXml) throw new Error('Spalten-Definition ungültig.');
         const listName = String(listTitle || '').trim();
-        if (!listName) throw new Error('Listenname fehlt.');
-        const res = await spoRestFetch(
-            siteWebUrl,
-            spoToken,
-            digest,
-            'POST',
-            "/_api/web/lists/getbytitle('" + listName.replace(/'/g, "''") + "')/fields/createfieldasxml",
-            { parameters: { SchemaXml: schemaXml } }
-        );
+        const id = String(listId || '').trim();
+        if (!listName && !id) throw new Error('Listenname oder Listen-ID fehlt.');
+        const segment = spoListApiSegment(listName, id);
+        const origin = String(siteWebUrl || '').replace(/\/+$/, '');
+        const url = origin + '/_api/web' + segment + '/fields/createfieldasxml';
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json;odata=verbose',
+                Authorization: 'Bearer ' + spoToken,
+                'X-RequestDigest': digest,
+                'Content-Type': 'application/json;odata=verbose;charset=utf-8'
+            },
+            body: JSON.stringify({
+                parameters: {
+                    __metadata: { type: 'SP.XmlSchemaFieldCreationInformation' },
+                    SchemaXml: schemaXml,
+                    // 1+8+16: ContentType + InternalNameHint + DefaultView
+                    Options: 25
+                }
+            })
+        });
+        const text = await res.text();
+        let data = null;
+        if (text) {
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = { raw: text };
+            }
+        }
         if (!res.ok) {
-            const text = String(res.text || '');
             if (/already exists|bereits vorhanden|duplicate/i.test(text)) {
                 return { ok: true, existed: true };
             }
@@ -991,7 +1017,10 @@
                     (res.status + ' ' + text).slice(0, 500)
             );
         }
-        return { ok: true, existed: false };
+        const d = (data && data.d) || data || {};
+        const internal =
+            String(d.InternalName || d.EntityPropertyName || d.StaticName || (def && def.name) || '').trim();
+        return { ok: true, existed: false, internalName: internal };
     }
 
     async function spoGetListByTitle(siteWebUrl, spoToken, digest, title) {
@@ -1083,17 +1112,42 @@
         };
     }
 
-    function spoListFieldApiPath(listTitle, fieldInternalName) {
-        const listName = String(listTitle || '').trim();
+    function spoListFieldApiPath(listTitle, fieldInternalName, listId) {
         const field = String(fieldInternalName || '').trim();
-        if (!listName || !field) throw new Error('Liste oder Feldname fehlt.');
+        if (!field) throw new Error('Feldname fehlt.');
+        const segment = spoListApiSegment(listTitle, listId);
         return (
-            "/_api/web/lists/getbytitle('" +
-            listName.replace(/'/g, "''") +
-            "')/fields/getbyinternalnameortitle('" +
+            '/_api/web' +
+            segment +
+            "/fields/getbyinternalnameortitle('" +
             field.replace(/'/g, "''") +
             "')"
         );
+    }
+
+    /**
+     * Listenfeld löschen (z. B. falsch vergebener InternalName ohne Options:8).
+     */
+    async function spoDeleteListField(siteWebUrl, spoToken, digest, listTitle, fieldInternalName, listId) {
+        const field = String(fieldInternalName || '').trim();
+        if (!field) throw new Error('Feldname fehlt.');
+        const origin = String(siteWebUrl || '').replace(/\/+$/, '');
+        const api = spoListFieldApiPath(listTitle, field, listId);
+        const res = await fetch(origin + api, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json;odata=nometadata',
+                Authorization: 'Bearer ' + spoToken,
+                'X-RequestDigest': digest,
+                'X-HTTP-Method': 'DELETE',
+                'IF-MATCH': '*'
+            }
+        });
+        if (!res.ok && res.status !== 204) {
+            const text = await res.text();
+            throw new Error('Feld „' + field + '“ löschen: ' + res.status + ' ' + text.slice(0, 400));
+        }
+        return true;
     }
 
     /**
@@ -1608,6 +1662,7 @@
         spoCreateGenericList: spoCreateGenericList,
         createGenericListPreferGraph: createGenericListPreferGraph,
         spoCreateListFieldFromGraphDef: spoCreateListFieldFromGraphDef,
+        spoDeleteListField: spoDeleteListField,
         spoGetListByTitle: spoGetListByTitle,
         spoEnsureListView: spoEnsureListView,
         spoPatchTitleField: spoPatchTitleField,

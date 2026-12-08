@@ -2,12 +2,19 @@
  * Zentraler M365-Drawer für Stammdaten.
  * Orchestriert group-detail; Adapter liefern IDs / Persistenz / erwartete Mitglieder.
  */
+import './stammdaten-m365-drawer.css';
+
 (function (global) {
     'use strict';
 
     const STYLE_ID = 'sd-m365-drawer-style';
-    const CSS_HREF = new URL('./stammdaten-m365-drawer.css', import.meta.url).href;
     const ATTR_MOUNTED = 'data-gd-mounted';
+    let CSS_HREF = '';
+    try {
+        CSS_HREF = new URL('./stammdaten-m365-drawer.css', import.meta.url).href;
+    } catch {
+        CSS_HREF = 'src/shared/stammdaten-m365-drawer.css';
+    }
 
     /** @type {{ el: HTMLElement, backdrop: HTMLElement, titleEl: HTMLElement, sourceEl: HTMLElement, host: HTMLElement, closeBtn: HTMLElement } | null} */
     let ui = null;
@@ -26,11 +33,36 @@
 
     function ensureCss() {
         if (document.getElementById(STYLE_ID)) return;
+        // Fallback, falls HTML-Link / Vite-Import nicht greifen (Drawer sonst als Vollseite).
         const link = document.createElement('link');
         link.id = STYLE_ID;
         link.rel = 'stylesheet';
-        link.href = CSS_HREF;
+        link.href = CSS_HREF || 'src/shared/stammdaten-m365-drawer.css';
         document.head.appendChild(link);
+    }
+
+    /** Kritische Shell-Styles – unabhängig vom Stylesheet laden. */
+    function applyDrawerShellInline(drawer, backdrop) {
+        if (backdrop) {
+            backdrop.style.position = 'fixed';
+            backdrop.style.inset = '0';
+            backdrop.style.zIndex = '1200';
+            backdrop.style.background = 'color-mix(in srgb, var(--ink, #0f172a) 38%, transparent)';
+        }
+        if (drawer) {
+            drawer.style.position = 'fixed';
+            drawer.style.top = '0';
+            drawer.style.right = '0';
+            drawer.style.zIndex = '1210';
+            drawer.style.width = 'min(920px, 96vw)';
+            drawer.style.maxWidth = '100%';
+            drawer.style.height = '100%';
+            drawer.style.display = 'flex';
+            drawer.style.flexDirection = 'column';
+            drawer.style.background = 'var(--card, #fff)';
+            drawer.style.borderLeft = '1px solid var(--border, #e2e8f0)';
+            drawer.style.boxShadow = '-12px 0 40px color-mix(in srgb, var(--ink, #000) 16%, transparent)';
+        }
     }
 
     function dlgConfirm(msg, opts) {
@@ -85,6 +117,10 @@
             '</div>'
         ].join('');
 
+        applyDrawerShellInline(drawer, backdrop);
+        backdrop.style.opacity = '0';
+        backdrop.style.pointerEvents = 'none';
+        drawer.style.transform = 'translateX(100%)';
         document.body.appendChild(backdrop);
         document.body.appendChild(drawer);
 
@@ -227,6 +263,9 @@
         void shell.el.offsetWidth;
         shell.el.classList.add('is-open');
         shell.backdrop.classList.add('is-open');
+        shell.el.style.transform = 'translateX(0)';
+        shell.backdrop.style.opacity = '1';
+        shell.backdrop.style.pointerEvents = 'auto';
         ignoreBackdropUntil = Date.now() + 400;
         bindEsc(true);
         shell.el.addEventListener('keydown', trapFocus);
@@ -354,6 +393,9 @@
 
         shell.el.classList.remove('is-open');
         shell.backdrop.classList.remove('is-open');
+        shell.el.style.transform = 'translateX(100%)';
+        shell.backdrop.style.opacity = '0';
+        shell.backdrop.style.pointerEvents = 'none';
         shell.backdrop.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('sd-m365-drawer-open');
         bindEsc(false);

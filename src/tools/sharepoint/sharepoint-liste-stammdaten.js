@@ -162,10 +162,38 @@
         return ((data && data.value) || [])[0] || null;
     }
 
-    async function createGenericList(siteId, listTitle, token, write) {
+    async function createGenericList(siteId, listTitle, token, write, siteWebUrl) {
         const title = String(listTitle || '').trim();
         if (!title) throw new Error('Listenname fehlt.');
         write('Erstelle neue Liste „' + title + '" …');
+        // Graph POST /lists liefert in vielen Schul-Tenants accessDenied trotz Site-Besitzer –
+        // createGenericListPreferGraph nutzt zuerst SharePoint REST (AllSites.FullControl).
+        if (typeof G.createGenericListPreferGraph === 'function') {
+            const created = await withAccessDeniedRetry(
+                'Liste anlegen',
+                function () {
+                    return G.createGenericListPreferGraph(
+                        siteId,
+                        siteWebUrl || '',
+                        token,
+                        title,
+                        '',
+                        write
+                    );
+                },
+                write
+            );
+            const listId = created && created.id ? String(created.id) : '';
+            if (!listId) throw new Error('Listen-ID fehlt in der Antwort.');
+            write(
+                'Liste angelegt' +
+                    (created.via ? ' (' + created.via + ')' : '') +
+                    ', ID: ' +
+                    listId
+            );
+            const listWeb = created && created.webUrl ? String(created.webUrl) : '';
+            return { listId: listId, webUrl: listWeb, created: true };
+        }
         const created = await withAccessDeniedRetry(
             'Liste anlegen',
             function () {
@@ -189,10 +217,10 @@
         return { listId: listId, webUrl: listWeb, created: true };
     }
 
-    async function ensureOrCreateList(siteId, listTitle, token, write, syncMode) {
+    async function ensureOrCreateList(siteId, listTitle, token, write, syncMode, siteWebUrl) {
         const title = String(listTitle || '').trim();
         if (!syncMode) {
-            return await createGenericList(siteId, title, token, write);
+            return await createGenericList(siteId, title, token, write, siteWebUrl);
         }
         const existing = await withAccessDeniedRetry(
             'Liste suchen',
@@ -209,24 +237,156 @@
                 created: false
             };
         }
-        return await createGenericList(siteId, title, token, write);
+        return await createGenericList(siteId, title, token, write, siteWebUrl);
     }
 
-    async function addMissingColumns(siteId, listId, token, defs) {
+    async function addMissingColumns(siteId, listId, token, defs, siteWebUrl, listTitle, write) {
         const colsPath = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
         const colsData = await G.graphJson('GET', colsPath, token, undefined, 'v1.0');
-        const existing = new Set(
-            ((colsData && colsData.value) || [])
-                .map(function (c) {
-                    return String((c && c.name) || '').trim();
-                })
-                .filter(Boolean)
-        );
+        /** @type {Map<string, { name: string, displayName: string }>} */
+        const byName = new Map();
+        /** @type {Map<string, { name: string, displayName: string }>} */
+        const byDisplay = new Map();
+        ((colsData && colsData.value) || []).forEach(function (c) {
+            const name = String((c && c.name) || '').trim();
+            const displayName = String((c && c.displayName) || '').trim();
+            if (!name) return;
+            const row = { name: name, displayName: displayName };
+            byName.set(name, row);
+            if (displayName) byDisplay.set(displayName.toLowerCase(), row);
+        });
         const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+        let spoCtx = null;
+        let graphColumnsOk = true;
+        const log = typeof write === 'function' ? write : function () {};
+        const titleForSpo = String(listTitle || '').trim();
+
+        async function ensureSpoCtx() {
+            if (spoCtx) return spoCtx;
+            const url = String(siteWebUrl || '').trim();
+            if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+            let host = '';
+            try {
+                host = new URL(url).hostname;
+            } catch {
+                host = '';
+            }
+            if (!host) throw new Error('Site-URL ungültig für SharePoint-REST.');
+            const spoToken = await G.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+            const digest = await G.getSpoRequestDigest(url, spoToken);
+            spoCtx = { url: url, spoToken: spoToken, digest: digest };
+            return spoCtx;
+        }
+
+        async function waitUntilGraphSees(fieldName) {
+            for (let attempt = 0; attempt < 5; attempt++) {
+                await G.sleep(300 + attempt * 200);
+                const check = await G.graphJson('GET', colsPath, token, undefined, 'v1.0');
+                const names = new Set(
+                    ((check && check.value) || [])
+                        .map(function (c) {
+                            return String((c && c.name) || '').trim();
+                        })
+                        .filter(Boolean)
+                );
+                if (names.has(fieldName)) return true;
+            }
+            return false;
+        }
+
         for (let i = 0; i < defs.length; i++) {
             const def = defs[i];
-            if (existing.has(def.name)) continue;
-            await G.graphJson('POST', base, token, defs[i], 'v1.0');
+            if (byName.has(def.name)) continue;
+
+            // Vorheriger Lauf ohne Options:8 → DisplayName „E-Mail“, InternalName z. B. E_x002d_Mail
+            const wantedDisplay = String(def.displayName || def.name || '').trim();
+            const collision =
+                wantedDisplay && byDisplay.get(wantedDisplay.toLowerCase())
+                    ? byDisplay.get(wantedDisplay.toLowerCase())
+                    : null;
+            if (collision && collision.name && collision.name !== def.name) {
+                log(
+                    '  ~ Spalte „' +
+                        wantedDisplay +
+                        '“ hat falschen InternalName „' +
+                        collision.name +
+                        '“ – lösche und lege „' +
+                        def.name +
+                        '“ neu an …'
+                );
+                const ctx = await ensureSpoCtx();
+                if (typeof G.spoDeleteListField !== 'function') {
+                    throw new Error(
+                        'Spalte „' +
+                            def.name +
+                            '“: falscher InternalName „' +
+                            collision.name +
+                            '“. Bitte in SharePoint löschen und Sync erneut starten.'
+                    );
+                }
+                await G.spoDeleteListField(
+                    ctx.url,
+                    ctx.spoToken,
+                    ctx.digest,
+                    titleForSpo,
+                    collision.name,
+                    listId
+                );
+                byName.delete(collision.name);
+                byDisplay.delete(wantedDisplay.toLowerCase());
+                await G.sleep(250);
+            }
+
+            let created = false;
+            if (graphColumnsOk) {
+                try {
+                    await G.graphJson('POST', base, token, defs[i], 'v1.0');
+                    created = true;
+                } catch (e) {
+                    const msg = String((e && e.message) || e || '');
+                    if (!/access denied|accessdenied|403|forbidden/i.test(msg)) throw e;
+                    log('  Graph accessDenied für Spalte „' + def.name + '“ – SharePoint REST …');
+                    graphColumnsOk = false;
+                }
+            }
+            if (!created) {
+                if (typeof G.spoCreateListFieldFromGraphDef !== 'function') {
+                    throw new Error(
+                        'Spalte „' +
+                            def.name +
+                            '“: Graph accessDenied und kein SPO-Feld-Helper geladen (Seite neu laden).'
+                    );
+                }
+                const ctx = await ensureSpoCtx();
+                const spoRes = await G.spoCreateListFieldFromGraphDef(
+                    ctx.url,
+                    ctx.spoToken,
+                    ctx.digest,
+                    titleForSpo,
+                    def,
+                    listId
+                );
+                const internal = spoRes && spoRes.internalName ? String(spoRes.internalName) : def.name;
+                log(
+                    '  + Spalte „' +
+                        def.name +
+                        '“ per SharePoint REST' +
+                        (spoRes && spoRes.existed ? ' (war schon da)' : '') +
+                        (internal && internal !== def.name ? ' → InternalName ' + internal : '')
+                );
+                if (!(await waitUntilGraphSees(def.name))) {
+                    throw new Error(
+                        'Spalte „' +
+                            def.name +
+                            '“ wurde per SharePoint REST angelegt, ist für Graph aber nicht sichtbar ' +
+                            '(InternalName ggf. „' +
+                            internal +
+                            '“). Bitte Liste prüfen oder erneut versuchen.'
+                    );
+                }
+            }
+            byName.set(def.name, { name: def.name, displayName: wantedDisplay });
+            if (wantedDisplay) byDisplay.set(wantedDisplay.toLowerCase(), { name: def.name, displayName: wantedDisplay });
             await G.sleep(120);
         }
     }
@@ -850,9 +1010,9 @@
         const syncMode = runOpts && runOpts.syncMode !== false;
         const removeOrphans = !(runOpts && runOpts.removeOrphans === false);
 
-        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode);
+        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode, url);
         write('Prüfe Spalten …');
-        await addMissingColumns(siteId, listMeta.listId, token, columnDefs);
+        await addMissingColumns(siteId, listMeta.listId, token, columnDefs, url, title, write);
 
         if (syncMode) {
             await syncRowsToList({
@@ -903,9 +1063,9 @@
         const syncMode = ro.syncMode !== false;
         const removeOrphans = ro.removeOrphans !== false;
 
-        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode);
+        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode, url);
         write('Prüfe Spalten (Vorname, Nachname, Personenfeld Schüler, …) …');
-        await addMissingColumns(siteId, listMeta.listId, token, COL_SCHUELER);
+        await addMissingColumns(siteId, listMeta.listId, token, COL_SCHUELER, url, title, write);
 
         let resolver = null;
         if (typeof G.createSitePersonResolver === 'function') {
@@ -1130,10 +1290,10 @@
         const syncMode = ro.syncMode !== false;
         const removeOrphans = ro.removeOrphans !== false;
 
-        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode);
+        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode, url);
         const columnDefs = withPersons ? COL_KLASSE_PERSON : COL_KLASSE;
         write('Prüfe Spalten …');
-        await addMissingColumns(siteId, listMeta.listId, token, columnDefs);
+        await addMissingColumns(siteId, listMeta.listId, token, columnDefs, url, title, write);
 
         let resolver = null;
         if (withPersons && typeof G.createSitePersonResolver === 'function') {
@@ -1658,7 +1818,7 @@
             write('Optional: Fächer-Lookup (' + faecherIdx.size + ' Einträge)');
         }
 
-        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode);
+        const listMeta = await ensureOrCreateList(siteId, title, token, write, syncMode, url);
         const textCols = [
             {
                 name: 'KlassenCode',
@@ -1718,7 +1878,15 @@
             });
         }
         write('Prüfe Spalten (Text + Lookups) …');
-        await addMissingColumns(siteId, listMeta.listId, token, textCols.concat(lookupCols));
+        await addMissingColumns(
+            siteId,
+            listMeta.listId,
+            token,
+            textCols.concat(lookupCols),
+            url,
+            title,
+            write
+        );
 
         function resolveLehrerItemId(row) {
             const email = String(row.lehrerEmail || '')

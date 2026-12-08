@@ -96,7 +96,7 @@
         return { vorname: parts[0], nachname: parts.slice(1).join(' ') };
     }
 
-    async function addColumnsLehrer(siteId, listId, token, withPerson) {
+    async function addColumnsLehrer(siteId, listId, token, withPerson, siteWebUrl, listTitle, write) {
         const defs = [
             {
                 name: 'Vorname',
@@ -141,9 +141,94 @@
                 .filter(Boolean)
         );
         const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+        let spoCtx = null;
+        let graphColumnsOk = true;
+        const log = typeof write === 'function' ? write : function () {};
+
+        async function ensureSpoCtx() {
+            if (spoCtx) return spoCtx;
+            const url = String(siteWebUrl || '').trim();
+            if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+            let host = '';
+            try {
+                host = new URL(url).hostname;
+            } catch {
+                host = '';
+            }
+            if (!host) throw new Error('Site-URL ungültig für SharePoint-REST.');
+            const spoToken = await G.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+            const digest = await G.getSpoRequestDigest(url, spoToken);
+            spoCtx = { url: url, spoToken: spoToken, digest: digest };
+            return spoCtx;
+        }
+
         for (let i = 0; i < defs.length; i++) {
             if (existing.has(defs[i].name)) continue;
-            await G.graphJson('POST', base, token, defs[i], 'v1.0');
+            let created = false;
+            if (graphColumnsOk) {
+                try {
+                    await G.graphJson('POST', base, token, defs[i], 'v1.0');
+                    created = true;
+                } catch (e) {
+                    const msg = String((e && e.message) || e || '');
+                    if (!/access denied|accessdenied|403|forbidden/i.test(msg)) throw e;
+                    log('  Graph accessDenied für Spalte „' + defs[i].name + '“ – SharePoint REST …');
+                    graphColumnsOk = false;
+                }
+            }
+            if (!created) {
+                if (typeof G.spoCreateListFieldFromGraphDef !== 'function') {
+                    throw new Error(
+                        'Spalte „' +
+                            defs[i].name +
+                            '“: Graph accessDenied und kein SPO-Feld-Helper geladen (Seite neu laden).'
+                    );
+                }
+                const ctx = await ensureSpoCtx();
+                const spoRes = await G.spoCreateListFieldFromGraphDef(
+                    ctx.url,
+                    ctx.spoToken,
+                    ctx.digest,
+                    String(listTitle || '').trim(),
+                    defs[i],
+                    listId
+                );
+                const internal = spoRes && spoRes.internalName ? String(spoRes.internalName) : defs[i].name;
+                log(
+                    '  + Spalte „' +
+                        defs[i].name +
+                        '“ per SharePoint REST' +
+                        (spoRes && spoRes.existed ? ' (war schon da)' : '') +
+                        (internal && internal !== defs[i].name ? ' → InternalName ' + internal : '')
+                );
+                let visible = false;
+                for (let attempt = 0; attempt < 5; attempt++) {
+                    await G.sleep(300 + attempt * 200);
+                    const check = await G.graphJson('GET', colsPath, token, undefined, 'v1.0');
+                    const names = new Set(
+                        ((check && check.value) || [])
+                            .map(function (c) {
+                                return String((c && c.name) || '').trim();
+                            })
+                            .filter(Boolean)
+                    );
+                    if (names.has(defs[i].name)) {
+                        visible = true;
+                        break;
+                    }
+                }
+                if (!visible) {
+                    throw new Error(
+                        'Spalte „' +
+                            defs[i].name +
+                            '“ wurde per SharePoint REST angelegt, ist für Graph aber nicht sichtbar ' +
+                            '(InternalName ggf. „' +
+                            internal +
+                            '“). Bitte Liste prüfen oder erneut versuchen.'
+                    );
+                }
+            }
+            existing.add(defs[i].name);
             await G.sleep(120);
         }
     }
@@ -257,28 +342,30 @@
 
         let listId = '';
         let listWeb = '';
-        if (ro.syncMode) {
-            const existing = await findListByDisplayName(token, siteId, title);
-            if (existing && existing.id) {
-                listId = String(existing.id);
-                listWeb = existing.webUrl ? String(existing.webUrl) : '';
-                write('Liste „' + title + '" vorhanden – Abgleich.');
-            } else {
-                write('Erstelle Liste „' + title + '" …');
-                const created = await G.graphJson(
-                    'POST',
-                    G.graphPathSite(siteId) + '/lists',
+
+        async function createListPreferSpo() {
+            write('Erstelle neue Liste „' + title + '" …');
+            // Graph POST /lists oft accessDenied trotz Site-Besitzer → SPO REST zuerst.
+            if (typeof G.createGenericListPreferGraph === 'function') {
+                const created = await G.createGenericListPreferGraph(
+                    siteId,
+                    url,
                     token,
-                    { displayName: title, list: { template: 'genericList' } },
-                    'v1.0'
+                    title,
+                    '',
+                    write
                 );
                 listId = created && created.id ? String(created.id) : '';
                 listWeb = created && created.webUrl ? String(created.webUrl) : '';
                 if (!listId) throw new Error('Listen-ID fehlt in der Antwort.');
-                write('Liste angelegt, ID: ' + listId);
+                write(
+                    'Liste angelegt' +
+                        (created.via ? ' (' + created.via + ')' : '') +
+                        ', ID: ' +
+                        listId
+                );
+                return;
             }
-        } else {
-            write('Erstelle neue Liste „' + title + '" …');
             const created = await G.graphJson(
                 'POST',
                 G.graphPathSite(siteId) + '/lists',
@@ -292,12 +379,25 @@
             write('Liste angelegt, ID: ' + listId);
         }
 
+        if (ro.syncMode) {
+            const existing = await findListByDisplayName(token, siteId, title);
+            if (existing && existing.id) {
+                listId = String(existing.id);
+                listWeb = existing.webUrl ? String(existing.webUrl) : '';
+                write('Liste „' + title + '" vorhanden – Abgleich.');
+            } else {
+                await createListPreferSpo();
+            }
+        } else {
+            await createListPreferSpo();
+        }
+
         write(
             'Prüfe Spalten (Vorname, Nachname, Kürzel, E-Mail, UPN' +
                 (withPerson ? ', Personenfeld Lehrkraft' : '') +
                 ') …'
         );
-        await addColumnsLehrer(siteId, listId, token, withPerson);
+        await addColumnsLehrer(siteId, listId, token, withPerson, url, title, write);
 
         let resolver = null;
         if (withPerson && typeof G.createSitePersonResolver === 'function') {

@@ -1017,24 +1017,47 @@
 
     function parseLinesToSubjects(text) {
         const out = [];
-        parseDelimitedLines(text).forEach((parts) => {
-            const code = normCode(parts[0] || '');
-            const name = normStr(parts.slice(1).join(' '));
-            if (!code) return;
-            out.push({ code, name });
-        });
+        // Eigenes Parsing: Platzhalter nach „+ Fach“ behalten („;“ / leere Zeilenfelder).
+        String(text || '')
+            .split(/\r\n|\n|\r/)
+            .forEach((line) => {
+                const t = normStr(line);
+                if (!t || t.startsWith('#')) return;
+                const parts = t.split(/[;\t|]/).map((x) => normStr(x));
+                while (parts.length < 2) parts.push('');
+                const code = normCode(parts[0] || '');
+                const name = normStr(parts.slice(1).join(' '));
+                if (!code && !name) {
+                    out.push({ code: '', name: '' });
+                    return;
+                }
+                if (!code) return;
+                out.push({ code, name });
+            });
         return out;
     }
 
     function parseLinesToTeachers(text) {
         const out = [];
-        parseDelimitedLines(text).forEach((parts) => {
-            const code = normCode(parts[0] || '');
-            const name = normStr(parts[1] || '');
-            const email = normStr(parts[2] || '').toLowerCase();
-            if (!code) return;
-            out.push({ code, name, email });
-        });
+        // Eigenes Parsing: leere Felder behalten (Platzhalter nach „+ Lehrkraft“).
+        // parseDelimitedLines filtert leere Teile und verwirft damit „;;“.
+        String(text || '')
+            .split(/\r\n|\n|\r/)
+            .forEach((line) => {
+                const t = normStr(line);
+                if (!t || t.startsWith('#')) return;
+                const parts = t.split(/[;\t|]/).map((x) => normStr(x));
+                while (parts.length < 3) parts.push('');
+                const code = normCode(parts[0] || '');
+                const name = normStr(parts[1] || '');
+                const email = normStr(parts[2] || '').toLowerCase();
+                if (!code && !name && !email) {
+                    // Platzhalterzeile (z. B. nach „+ Lehrkraft“ in den Stammdaten)
+                    out.push({ code: '', name: '', email: '' });
+                    return;
+                }
+                out.push({ code, name, email });
+            });
         return out;
     }
 
@@ -1054,7 +1077,11 @@
                 const klasse = parts[0] || '';
                 const name = parts[1] || '';
                 const email = (parts[2] || '').toLowerCase();
-                if (!klasse && !name && !email) return;
+                if (!klasse && !name && !email) {
+                    // Platzhalterzeile (z. B. nach „+ Schüler:in“ in den Stammdaten)
+                    out.push({ klasse: '', name: '', email: '' });
+                    return;
+                }
                 const row = { klasse, name, email };
                 let externalId = '';
                 for (let i = 3; i < parts.length; i++) {

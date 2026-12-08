@@ -305,6 +305,7 @@ export function installTenantBindEventsCatalog(ctx) {
         ctx.btnAddTeacherRow.addEventListener('click', () => {
             const all = ctx.getTeachersFromTextarea();
             all.push({ code: '', name: '', email: '' });
+            ctx.teachersTableEditFocus = { rowIdx: all.length - 1, field: 'code' };
             ctx.setTeachersTextareaFromRows(all);
             ctx.renderTeachersTableFromTextarea();
             ctx.scheduleAutoSave();
