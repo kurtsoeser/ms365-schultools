@@ -835,6 +835,171 @@
     }
 
     /**
+     * Spalten ergänzen: Graph POST zuerst, bei accessDenied SharePoint REST.
+     * Optional Choice-Werte per Graph PATCH nachziehen (Fehler werden geloggt, nicht geworfen).
+     *
+     * @param {{
+     *   siteId: string,
+     *   listId: string,
+     *   graphToken: string,
+     *   defs: object[],
+     *   siteWebUrl?: string,
+     *   listTitle?: string,
+     *   write?: (msg: string) => void,
+     *   toBody?: (def: object) => object,
+     *   updateChoices?: boolean,
+     *   skipTitleIfExists?: boolean
+     * }} opts
+     * @returns {Promise<{ added: number, updated: number }>}
+     */
+    async function addMissingColumnsPreferSpo(opts) {
+        const o = opts && typeof opts === 'object' ? opts : {};
+        const siteId = String(o.siteId || '').trim();
+        const listId = String(o.listId || '').trim();
+        const graphToken = o.graphToken;
+        const defs = Array.isArray(o.defs) ? o.defs : [];
+        const write = typeof o.write === 'function' ? o.write : function () {};
+        const toBody = typeof o.toBody === 'function' ? o.toBody : function (d) {
+            return d;
+        };
+        const updateChoices = o.updateChoices !== false;
+        const skipTitleIfExists = o.skipTitleIfExists !== false;
+        if (!siteId || !listId || !graphToken) {
+            throw new Error('addMissingColumnsPreferSpo: siteId/listId/graphToken fehlen.');
+        }
+
+        const colsPath = graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
+        const colsData = await graphJson('GET', colsPath, graphToken, undefined, 'v1.0');
+        const existingCols = (colsData && colsData.value) || [];
+        const byName = new Map(
+            existingCols
+                .map(function (c) {
+                    return [String((c && c.name) || '').trim(), c];
+                })
+                .filter(function (pair) {
+                    return pair[0];
+                })
+        );
+        const base = graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+        const titleForSpo = String(o.listTitle || '').trim();
+        let graphColumnsOk = true;
+        let spoCtx = null;
+
+        async function ensureSpoCtx() {
+            if (spoCtx) return spoCtx;
+            const url = String(o.siteWebUrl || '').trim();
+            if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+            let host = '';
+            try {
+                host = new URL(url).hostname;
+            } catch {
+                host = '';
+            }
+            if (!host) throw new Error('Site-URL ungültig für SharePoint-REST.');
+            const spoToken = await getGraphToken(['https://' + host + '/AllSites.FullControl']);
+            const digest = await getSpoRequestDigest(url, spoToken);
+            spoCtx = { url: url, spoToken: spoToken, digest: digest };
+            return spoCtx;
+        }
+
+        function sameChoiceSet(a, b) {
+            const left = (Array.isArray(a) ? a : []).map(function (x) {
+                return String(x);
+            }).sort();
+            const right = (Array.isArray(b) ? b : []).map(function (x) {
+                return String(x);
+            }).sort();
+            if (left.length !== right.length) return false;
+            return left.every(function (v, i) {
+                return v === right[i];
+            });
+        }
+
+        let added = 0;
+        let updated = 0;
+        for (let i = 0; i < defs.length; i++) {
+            const def = defs[i];
+            if (!def || !def.name) continue;
+            if (skipTitleIfExists && String(def.name) === 'Title' && byName.has('Title')) continue;
+            const existing = byName.get(def.name);
+            if (!existing) {
+                const body = toBody(def);
+                let created = false;
+                if (graphColumnsOk) {
+                    try {
+                        await graphJson('POST', base, graphToken, body, 'v1.0');
+                        created = true;
+                    } catch (e) {
+                        const msg = String((e && e.message) || e || '');
+                        if (!/access denied|accessdenied|403|forbidden/i.test(msg)) throw e;
+                        write('  Graph accessDenied für Spalte „' + def.name + '“ – SharePoint REST …');
+                        graphColumnsOk = false;
+                    }
+                }
+                if (!created) {
+                    const ctx = await ensureSpoCtx();
+                    const spoRes = await spoCreateListFieldFromGraphDef(
+                        ctx.url,
+                        ctx.spoToken,
+                        ctx.digest,
+                        titleForSpo,
+                        body,
+                        listId
+                    );
+                    write(
+                        '  + Spalte ' +
+                            def.name +
+                            ' per SharePoint REST' +
+                            (spoRes && spoRes.existed ? ' (war schon da)' : '')
+                    );
+                } else {
+                    write('  + Spalte ' + def.name);
+                }
+                byName.set(def.name, { name: def.name });
+                added++;
+                await sleep(120);
+                continue;
+            }
+            if (
+                updateChoices &&
+                def.choice &&
+                existing.id &&
+                Array.isArray(def.choice.choices)
+            ) {
+                const current = (existing.choice && existing.choice.choices) || [];
+                const wanted = def.choice.choices || [];
+                if (!sameChoiceSet(current, wanted)) {
+                    try {
+                        await graphJson(
+                            'PATCH',
+                            base + '/' + encodeURIComponent(existing.id),
+                            graphToken,
+                            {
+                                choice: {
+                                    allowTextEntry: !!def.choice.allowTextEntry,
+                                    choices: wanted.slice()
+                                }
+                            },
+                            'v1.0'
+                        );
+                        updated++;
+                        write('  ~ Choice-Spalte ' + def.name + ' aktualisiert');
+                        await sleep(120);
+                    } catch (e) {
+                        write(
+                            '  ! Choice-Spalte ' +
+                                def.name +
+                                ': ' +
+                                (e && e.message ? e.message : e)
+                        );
+                    }
+                }
+            }
+        }
+        return { added: added, updated: updated };
+    }
+
+    /**
      * Graph-Spaltendefinition → SchemaXml für SPO createfieldasxml
      * (zuverlässiger als FieldTypeKind + DisplayFormat auf SP.Field).
      * @param {object} def
@@ -1661,6 +1826,7 @@
         spoCreateDocumentLibrary: spoCreateDocumentLibrary,
         spoCreateGenericList: spoCreateGenericList,
         createGenericListPreferGraph: createGenericListPreferGraph,
+        addMissingColumnsPreferSpo: addMissingColumnsPreferSpo,
         spoCreateListFieldFromGraphDef: spoCreateListFieldFromGraphDef,
         spoDeleteListField: spoDeleteListField,
         spoGetListByTitle: spoGetListByTitle,

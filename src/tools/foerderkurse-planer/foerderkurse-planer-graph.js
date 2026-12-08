@@ -332,10 +332,26 @@ export async function updateItem(ctx, itemId, row) {
 
 export async function ensureListColumns(ctx, columnDefs, write) {
     const tok = await token();
+    const g = G();
     const listId = ctx.list.id;
-    const existing = await G().graphJson(
+    const defs = columnDefs || FOERDERKURSE_COLUMNS;
+    if (typeof g.addMissingColumnsPreferSpo === 'function') {
+        return g.addMissingColumnsPreferSpo({
+            siteId: ctx.siteId,
+            listId,
+            graphToken: tok,
+            defs,
+            siteWebUrl: ctx.webUrl || '',
+            listTitle: (ctx.list && ctx.list.title) || '',
+            write: write || function () {},
+            toBody: toGraphColumnBody,
+            updateChoices: false,
+            skipTitleIfExists: true
+        });
+    }
+    const existing = await g.graphJson(
         'GET',
-        G().graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
+        g.graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
         tok,
         undefined,
         'v1.0'
@@ -343,13 +359,13 @@ export async function ensureListColumns(ctx, columnDefs, write) {
     const names = new Set(
         ((existing && existing.value) || []).map((c) => String(c.name || '').toLowerCase())
     );
-    for (const col of columnDefs || FOERDERKURSE_COLUMNS) {
+    for (const col of defs) {
         const n = String(col.name || '').toLowerCase();
         if (!n || names.has(n)) continue;
         if (write) write('Spalte: ' + col.displayName);
-        await G().graphJson(
+        await g.graphJson(
             'POST',
-            G().graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
+            g.graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
             tok,
             toGraphColumnBody(col),
             'v1.0'

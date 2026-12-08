@@ -192,14 +192,7 @@
         return null;
     }
 
-    async function ensureColumns(siteId, listId, token, write) {
-        const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
-        const existing = await G.graphJson('GET', base + '?$select=name,displayName&$top=200', token, undefined, 'v1.0');
-        const have = {};
-        ((existing && existing.value) || []).forEach(function (c) {
-            if (c && c.name) have[String(c.name).toLowerCase()] = true;
-        });
-
+    async function ensureColumns(siteId, listId, token, write, siteUrl, listTitle) {
         const choices = (cfg().statusChoices || ['trial', 'active', 'expired', 'blocked']).slice();
         const defs = [
             {
@@ -291,6 +284,36 @@
             { name: 'OffenePunkte', displayName: 'Offene Punkte', text: { allowMultipleLines: true } }
         ];
 
+        if (typeof G.addMissingColumnsPreferSpo === 'function') {
+            return G.addMissingColumnsPreferSpo({
+                siteId,
+                listId,
+                graphToken: token,
+                defs,
+                siteWebUrl: siteUrl || '',
+                listTitle: listTitle || '',
+                write,
+                toBody: function (d) {
+                    return d;
+                },
+                updateChoices: true,
+                skipTitleIfExists: true
+            });
+        }
+
+        const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+        const existing = await G.graphJson(
+            'GET',
+            base + '?$select=name,displayName&$top=200',
+            token,
+            undefined,
+            'v1.0'
+        );
+        const have = {};
+        ((existing && existing.value) || []).forEach(function (c) {
+            if (c && c.name) have[String(c.name).toLowerCase()] = true;
+        });
+
         for (let i = 0; i < defs.length; i++) {
             const d = defs[i];
             const key = String(d.name).toLowerCase();
@@ -343,23 +366,41 @@
             log('Liste existiert bereits: ' + listTitle + ' (' + list.id + ')');
         } else {
             log('Erstelle Liste „' + listTitle + '“ …');
-            list = await G.graphJson(
-                'POST',
-                G.graphPathSite(siteId) + '/lists',
-                token,
-                {
+            const listDesc =
+                'Schul-Lizenzen / Tenant-Freischaltung für MS365-Schultools (Betreiber).';
+            if (typeof G.createGenericListPreferGraph === 'function') {
+                const created = await G.createGenericListPreferGraph(
+                    siteId,
+                    siteUrl,
+                    token,
+                    listTitle,
+                    listDesc,
+                    log
+                );
+                list = {
+                    id: created && created.id ? String(created.id) : '',
                     displayName: listTitle,
-                    description: 'Schul-Lizenzen / Tenant-Freischaltung für MS365-Schultools (Betreiber).',
-                    list: { template: 'genericList' }
-                },
-                'v1.0'
-            );
+                    webUrl: created && created.webUrl ? String(created.webUrl) : ''
+                };
+            } else {
+                list = await G.graphJson(
+                    'POST',
+                    G.graphPathSite(siteId) + '/lists',
+                    token,
+                    {
+                        displayName: listTitle,
+                        description: listDesc,
+                        list: { template: 'genericList' }
+                    },
+                    'v1.0'
+                );
+            }
             if (!list || !list.id) throw new Error('Listen-ID fehlt in der Antwort.');
             log('Liste angelegt, ID: ' + list.id);
         }
 
         log('Prüfe / ergänze Spalten …');
-        await ensureColumns(siteId, list.id, token, log);
+        await ensureColumns(siteId, list.id, token, log, siteUrl, listTitle);
         log('Fertig.');
 
         const webUrl = (list && list.webUrl) || siteUrl + '/Lists/' + encodeURIComponent(listTitle);

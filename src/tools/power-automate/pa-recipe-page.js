@@ -257,12 +257,29 @@
         return ((data && data.value) || [])[0] || null;
     }
 
-    async function addColumns(siteId, listId, token, columns) {
+    async function addColumns(siteId, listId, token, columns, siteUrl, listName) {
+        if (typeof G.addMissingColumnsPreferSpo === 'function') {
+            return G.addMissingColumnsPreferSpo({
+                siteId,
+                listId,
+                graphToken: token,
+                defs: columns || [],
+                siteWebUrl: siteUrl || '',
+                listTitle: listName || '',
+                write: log,
+                toBody: function (d) {
+                    return d;
+                },
+                updateChoices: false,
+                skipTitleIfExists: true
+            });
+        }
         const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
         for (let i = 0; i < columns.length; i++) {
             await G.graphJson('POST', base, token, columns[i], 'v1.0');
             await G.sleep(140);
         }
+        return { added: (columns || []).length, updated: 0 };
     }
 
     async function createList(recipe, cfg) {
@@ -318,7 +335,7 @@
         if (!listId) throw new Error('Listen-ID fehlt.');
         log('Liste angelegt: ' + listId);
         log('Füge Spalten hinzu …');
-        await addColumns(siteId, listId, token, recipe.list.columns || []);
+        await addColumns(siteId, listId, token, recipe.list.columns || [], siteUrl, listName);
         log('Fertig.' + (created.webUrl ? ' URL: ' + created.webUrl : ''));
 
         if (window.ms365ActionLog && typeof window.ms365ActionLog.append === 'function') {

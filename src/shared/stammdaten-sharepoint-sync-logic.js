@@ -334,8 +334,26 @@ export function entraGroupLogonName(groupObjectId) {
 }
 
 /**
+ * E-Mail aus Picker-Label ziehen, z. B. „5AH (5ah@bbs-kirchdorf.at) · Sicherheit, Mail“.
+ * @param {string} mailOrLabel
+ * @returns {string}
+ */
+export function extractEntraGroupMail(mailOrLabel) {
+    const raw = String(mailOrLabel || '').trim();
+    if (!raw || raw.indexOf('@') < 0) return '';
+    if (/^[^\s<>()]+@[^\s<>()]+\.[^\s<>()]+$/.test(raw)) return raw.toLowerCase();
+    const paren = raw.match(/\(([^\s<>()]+@[^\s<>()]+\.[^\s<>()]+)\)/);
+    if (paren && paren[1]) return String(paren[1]).trim().toLowerCase();
+    const angle = raw.match(/<([^\s<>()]+@[^\s<>()]+\.[^\s<>()]+)>/);
+    if (angle && angle[1]) return String(angle[1]).trim().toLowerCase();
+    const any = raw.match(/[^\s<>()]+@[^\s<>()]+\.[^\s<>()]+/);
+    return any && any[0] ? String(any[0]).trim().toLowerCase() : '';
+}
+
+/**
  * Mehrere SharePoint-Logon-Formate für Entra-Gruppen (Security / M365 / Tenant).
  * `c:0o.c|…` scheitert in manchen Schul-Tenants; dann oft `c:0t.c|tenant|…` oder Mail.
+ * Mail-aktivierte Sicherheitsgruppen sind für Listenrechte geeignet – reine Verteiler nicht.
  * @param {string} groupObjectId
  * @param {string} [mailOrLabel]
  * @returns {string[]}
@@ -343,6 +361,7 @@ export function entraGroupLogonName(groupObjectId) {
 export function entraGroupLogonNameCandidates(groupObjectId, mailOrLabel) {
     const id = String(groupObjectId || '').trim();
     const label = String(mailOrLabel || '').trim();
+    const mail = extractEntraGroupMail(label);
     /** @type {string[]} */
     const out = [];
     const push = function (v) {
@@ -355,9 +374,9 @@ export function entraGroupLogonNameCandidates(groupObjectId, mailOrLabel) {
         push(entraGroupLogonName(id));
         push('c:0t.c|tenant|' + id);
     }
-    if (label && label.indexOf('@') >= 0) {
-        push(label);
-        push('i:0#.f|membership|' + label.toLowerCase());
+    if (mail) {
+        push(mail);
+        push('i:0#.f|membership|' + mail);
     }
     return out;
 }
@@ -1328,6 +1347,7 @@ export default {
     describeRemoteBackup,
     isBroadSiteAudience,
     entraGroupLogonName,
+    extractEntraGroupMail,
     entraGroupLogonNameCandidates,
     buildItLibraryPlan,
     isItLibraryConfigured,

@@ -109,10 +109,11 @@ async function fetchAllItems(tok, siteId, listId) {
     return out;
 }
 
-async function addMissingColumns(tok, siteId, listId, defs) {
-    const existing = await G().graphJson(
+async function addMissingColumns(tok, siteId, listId, defs, siteWebUrl, listTitle) {
+    const g = G();
+    const existing = await g.graphJson(
         'GET',
-        G().graphPathSite(siteId) +
+        g.graphPathSite(siteId) +
             '/lists/' +
             encodeURIComponent(listId) +
             '/columns?$select=name,displayName&$top=200',
@@ -123,17 +124,62 @@ async function addMissingColumns(tok, siteId, listId, defs) {
     const have = new Set(
         ((existing && existing.value) || []).map((c) => String(c.name || '').toLowerCase())
     );
+    const base = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const titleForSpo = String(listTitle || '').trim();
+    let graphColumnsOk = true;
+    let spoCtx = null;
+
+    async function ensureSpoCtx() {
+        if (spoCtx) return spoCtx;
+        const url = String(siteWebUrl || '').trim();
+        if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+        let host = '';
+        try {
+            host = new URL(url).hostname;
+        } catch {
+            host = '';
+        }
+        if (!host) throw new Error('Site-URL ungültig für SharePoint-REST.');
+        const spoToken = await g.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+        const digest = await g.getSpoRequestDigest(url, spoToken);
+        spoCtx = { url: url, spoToken: spoToken, digest: digest };
+        return spoCtx;
+    }
+
     let added = 0;
     for (let i = 0; i < defs.length; i++) {
         const def = defs[i];
         if (have.has(String(def.name || '').toLowerCase())) continue;
-        await G().graphJson(
-            'POST',
-            G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
-            tok,
-            toGraphColumnBody(def),
-            'v1.0'
-        );
+        let created = false;
+        if (graphColumnsOk) {
+            try {
+                await g.graphJson('POST', base, tok, toGraphColumnBody(def), 'v1.0');
+                created = true;
+            } catch (e) {
+                const msg = String((e && e.message) || e || '');
+                if (!/access denied|accessdenied|403|forbidden/i.test(msg)) throw e;
+                graphColumnsOk = false;
+            }
+        }
+        if (!created) {
+            if (typeof g.spoCreateListFieldFromGraphDef !== 'function') {
+                throw new Error(
+                    'Spalte „' +
+                        def.name +
+                        '“: Graph accessDenied und kein SPO-Feld-Helper geladen (Seite neu laden).'
+                );
+            }
+            const ctx = await ensureSpoCtx();
+            await g.spoCreateListFieldFromGraphDef(
+                ctx.url,
+                ctx.spoToken,
+                ctx.digest,
+                titleForSpo,
+                toGraphColumnBody(def),
+                listId
+            );
+        }
+        have.add(String(def.name || '').toLowerCase());
         added += 1;
     }
     return added;
@@ -162,29 +208,56 @@ export async function ensureAbschlussarbeitenList(webUrl, opts) {
         if (list) break;
     }
     if (!list) {
-        const created = await G().graphJson(
-            'POST',
-            G().graphPathSite(siteId) + '/lists',
-            tok,
-            {
+        // Graph POST /lists oft accessDenied trotz Site-Besitzer → SPO REST zuerst.
+        const description =
+            'Abschlussarbeiten aus ABA-Portal-Export für ' +
+            profileId.toUpperCase() +
+            ' ' +
+            jahr +
+            '.';
+        const g = G();
+        if (typeof g.createGenericListPreferGraph === 'function') {
+            const created = await g.createGenericListPreferGraph(
+                siteId,
+                url,
+                tok,
+                title,
+                description
+            );
+            const listId = created && created.id ? String(created.id) : '';
+            if (!listId) throw new Error('Listen-ID fehlt.');
+            list = {
+                id: listId,
                 displayName: title,
-                description:
-                    'Abschlussarbeiten aus ABA-Portal-Export für ' +
-                    profileId.toUpperCase() +
-                    ' ' +
-                    jahr +
-                    '.',
-                list: { template: 'genericList' }
-            },
-            'v1.0'
-        );
-        list = {
-            id: String(created.id),
-            displayName: title,
-            webUrl: created.webUrl || ''
-        };
+                webUrl: created.webUrl || ''
+            };
+        } else {
+            const created = await g.graphJson(
+                'POST',
+                g.graphPathSite(siteId) + '/lists',
+                tok,
+                {
+                    displayName: title,
+                    description,
+                    list: { template: 'genericList' }
+                },
+                'v1.0'
+            );
+            list = {
+                id: String(created.id),
+                displayName: title,
+                webUrl: created.webUrl || ''
+            };
+        }
     }
-    await addMissingColumns(tok, siteId, list.id, buildAbschlussarbeitenColumns());
+    await addMissingColumns(
+        tok,
+        siteId,
+        list.id,
+        buildAbschlussarbeitenColumns(),
+        url,
+        list.displayName || title
+    );
     return {
         webUrl: url,
         siteId,

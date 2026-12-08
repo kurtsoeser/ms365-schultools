@@ -22,6 +22,8 @@ import {
     describeRemoteBackup,
     isBroadSiteAudience,
     entraGroupLogonName,
+    extractEntraGroupMail,
+    entraGroupLogonNameCandidates,
     buildItLibraryPlan,
     isItLibraryConfigured,
     resolveItLibraryBrowserHref,
@@ -177,6 +179,19 @@ describe('stammdaten-sharepoint-sync-logic', () => {
         const ok = buildItLibraryPlan({ itGroupId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee' });
         expect(ok.ok).toBe(true);
         expect(ok.roleDefId).toBe(SPO_ROLE.contribute);
+    });
+
+    it('zieht Gruppen-Mail aus Picker-Label und baut EnsureUser-Kandidaten', () => {
+        expect(extractEntraGroupMail('5AH (5ah@bbs-kirchdorf.at) · Sicherheit, Mail')).toBe(
+            '5ah@bbs-kirchdorf.at'
+        );
+        expect(extractEntraGroupMail('5ah@bbs-kirchdorf.at')).toBe('5ah@bbs-kirchdorf.at');
+        const id = 'afc202fc-c3fe-4e04-92ab-a1f6e144504b';
+        const cands = entraGroupLogonNameCandidates(id, '5AH (5ah@bbs-kirchdorf.at) · Sicherheit, Mail');
+        expect(cands[0]).toBe(entraGroupLogonName(id));
+        expect(cands).toContain('c:0t.c|tenant|' + id);
+        expect(cands).toContain('5ah@bbs-kirchdorf.at');
+        expect(cands).toContain('i:0#.f|membership|5ah@bbs-kirchdorf.at');
     });
 
     it('erkennt eingerichtete IT-Bibliothek', () => {

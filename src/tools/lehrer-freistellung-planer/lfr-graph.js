@@ -466,10 +466,26 @@ export async function ensureListColumns(ctx, columnDefs, write) {
     const tok = await token();
     const { toGraphColumnBody } = await import('../freistellung-planer/freistellung-planer-schema.js');
     const toBody = toGraphColumnBody || ((col) => col);
+    const api = G();
     const listId = ctx.list.id;
-    const existing = await G().graphJson(
+    const defs = columnDefs || [];
+    if (typeof api.addMissingColumnsPreferSpo === 'function') {
+        return api.addMissingColumnsPreferSpo({
+            siteId: ctx.siteId,
+            listId,
+            graphToken: tok,
+            defs,
+            siteWebUrl: ctx.webUrl || '',
+            listTitle: (ctx.list && ctx.list.title) || '',
+            write: write || function () {},
+            toBody,
+            updateChoices: false,
+            skipTitleIfExists: true
+        });
+    }
+    const existing = await api.graphJson(
         'GET',
-        G().graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
+        api.graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
         tok,
         undefined,
         'v1.0'
@@ -477,13 +493,13 @@ export async function ensureListColumns(ctx, columnDefs, write) {
     const names = new Set(
         ((existing && existing.value) || []).map((c) => String(c.name || '').toLowerCase())
     );
-    for (const col of columnDefs || []) {
+    for (const col of defs) {
         const n = String(col.name || '').toLowerCase();
         if (!n || names.has(n)) continue;
         if (write) write('Spalte: ' + col.displayName);
-        await G().graphJson(
+        await api.graphJson(
             'POST',
-            G().graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
+            api.graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns',
             tok,
             toBody(col),
             'v1.0'

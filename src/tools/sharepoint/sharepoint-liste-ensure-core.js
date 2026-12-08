@@ -47,9 +47,25 @@ export function createListEnsureHelpers(toGraphColumnBody) {
      * @param {string} token
      * @param {object[]} defs
      * @param {(msg: string) => void} write
+     * @param {string} [siteWebUrl]
+     * @param {string} [listTitle]
      */
-    async function addMissingColumns(siteId, listId, token, defs, write) {
+    async function addMissingColumns(siteId, listId, token, defs, write, siteWebUrl, listTitle) {
         const g = G();
+        if (typeof g.addMissingColumnsPreferSpo === 'function') {
+            return g.addMissingColumnsPreferSpo({
+                siteId,
+                listId,
+                graphToken: token,
+                defs,
+                siteWebUrl: siteWebUrl || '',
+                listTitle: listTitle || '',
+                write,
+                toBody: toGraphColumnBody,
+                updateChoices: true,
+                skipTitleIfExists: true
+            });
+        }
         const colsPath =
             g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
         const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
@@ -143,7 +159,15 @@ export function createListEnsureHelpers(toGraphColumnBody) {
             write('Liste „' + title + '" bereits vorhanden.');
         }
         write('Prüfe Spalten für „' + title + '" …');
-        const result = await addMissingColumns(siteId, list.id, token, columnDefs, write);
+        const result = await addMissingColumns(
+            siteId,
+            list.id,
+            token,
+            columnDefs,
+            write,
+            siteWebUrl || '',
+            title
+        );
         const parts = [];
         if (result.added) parts.push(result.added + ' Spalte(n) ergänzt');
         if (result.updated) parts.push(result.updated + ' Choice-Spalte(n) aktualisiert');

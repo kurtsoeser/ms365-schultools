@@ -55,15 +55,56 @@ async function findListByTitle(token, siteId, listTitle) {
     return list[0] || null;
 }
 
-async function addMissingColumns(siteId, listId, token, defs, write) {
-    const colsPath = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
-    const colsData = await G().graphJson('GET', colsPath, token, undefined, 'v1.0');
+async function addMissingColumns(siteId, listId, token, defs, write, siteWebUrl, listTitle) {
+    const g = G();
+    if (typeof g.addMissingColumnsPreferSpo === 'function') {
+        let useDefs = defs;
+        try {
+            const colsPath =
+                g.graphPathSite(siteId) +
+                '/lists/' +
+                encodeURIComponent(listId) +
+                '/columns?$select=name&$top=200';
+            const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
+            const existing = new Set(
+                ((colsData && colsData.value) || [])
+                    .map((c) => String((c && c.name) || '').trim())
+                    .filter(Boolean)
+            );
+            if (existing.has('Tag')) {
+                useDefs = defs.filter((def) => {
+                    if (def.name === 'Wochentag') {
+                        write('  · Spalte Tag vorhanden (Legacy) – Wochentag übersprungen.');
+                        return false;
+                    }
+                    return true;
+                });
+            }
+        } catch {
+            /* Helper liest Spalten selbst */
+        }
+        const result = await g.addMissingColumnsPreferSpo({
+            siteId,
+            listId,
+            graphToken: token,
+            defs: useDefs,
+            siteWebUrl: siteWebUrl || '',
+            listTitle: listTitle || '',
+            write,
+            toBody: toGraphColumnBody,
+            updateChoices: false,
+            skipTitleIfExists: true
+        });
+        return result && result.added ? result.added : 0;
+    }
+    const colsPath = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
+    const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
     const existing = new Set(
         ((colsData && colsData.value) || [])
             .map((c) => String((c && c.name) || '').trim())
             .filter(Boolean)
     );
-    const base = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const base = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
     let added = 0;
     for (let i = 0; i < defs.length; i++) {
         const def = defs[i];
@@ -74,7 +115,7 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
             continue;
         }
         try {
-            await G().graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
+            await g.graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
             added++;
             existing.add(def.name);
             write('  + Spalte ' + def.name);
@@ -83,7 +124,7 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
             write('  ! Spalte „' + def.name + '" fehlgeschlagen: ' + msg);
             throw new Error('Spalte „' + def.name + '" konnte nicht angelegt werden: ' + msg);
         }
-        await G().sleep(120);
+        await g.sleep(120);
     }
     return added;
 }
@@ -124,7 +165,15 @@ async function ensureList(token, siteId, title, columnDefs, write, siteWebUrl) {
         write('Liste „' + title + '" bereits vorhanden.');
     }
     write('Prüfe Spalten für „' + title + '" …');
-    const added = await addMissingColumns(siteId, list.id, token, columnDefs, write);
+    const added = await addMissingColumns(
+        siteId,
+        list.id,
+        token,
+        columnDefs,
+        write,
+        siteWebUrl || '',
+        title
+    );
     write(added ? added + ' Spalte(n) ergänzt.' : 'Spalten vollständig.');
     return list;
 }

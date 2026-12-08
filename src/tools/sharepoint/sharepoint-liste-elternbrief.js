@@ -76,16 +76,31 @@ function sameChoiceSet(a, b) {
     return left.every((v, i) => v === right[i]);
 }
 
-async function addMissingColumns(siteId, listId, token, defs, write) {
-    const colsPath = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
-    const colsData = await G().graphJson('GET', colsPath, token, undefined, 'v1.0');
+async function addMissingColumns(siteId, listId, token, defs, write, siteWebUrl, listTitle) {
+    const g = G();
+    if (typeof g.addMissingColumnsPreferSpo === 'function') {
+        return g.addMissingColumnsPreferSpo({
+            siteId,
+            listId,
+            graphToken: token,
+            defs,
+            siteWebUrl: siteWebUrl || '',
+            listTitle: listTitle || '',
+            write,
+            toBody: toGraphColumnBody,
+            updateChoices: true,
+            skipTitleIfExists: true
+        });
+    }
+    const colsPath = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
+    const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
     const existingCols = (colsData && colsData.value) || [];
     const byName = new Map(
         existingCols
             .map((c) => [String((c && c.name) || '').trim(), c])
             .filter((pair) => pair[0])
     );
-    const base = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const base = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
     let added = 0;
     let updated = 0;
     for (let i = 0; i < defs.length; i++) {
@@ -93,21 +108,21 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
         const existing = byName.get(def.name);
         if (!existing) {
             try {
-                await G().graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
+                await g.graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
             } catch (err) {
                 const detail = err && err.message ? err.message : String(err);
                 throw new Error('Spalte „' + def.name + '“: ' + detail);
             }
             added++;
             write('  + Spalte ' + def.name);
-            await G().sleep(120);
+            await g.sleep(120);
             continue;
         }
         if (def.choice && existing.id) {
             const current = (existing.choice && existing.choice.choices) || [];
             const wanted = def.choice.choices || [];
             if (!sameChoiceSet(current, wanted)) {
-                await G().graphJson(
+                await g.graphJson(
                     'PATCH',
                     base + '/' + encodeURIComponent(existing.id),
                     token,
@@ -116,7 +131,7 @@ async function addMissingColumns(siteId, listId, token, defs, write) {
                 );
                 updated++;
                 write('  ~ Choice-Spalte ' + def.name + ' aktualisiert');
-                await G().sleep(120);
+                await g.sleep(120);
             }
         }
     }
@@ -159,7 +174,15 @@ async function ensureList(token, siteId, title, columnDefs, write, siteWebUrl) {
         write('Liste „' + title + '" bereits vorhanden.');
     }
     write('Prüfe Spalten für „' + title + '" …');
-    const result = await addMissingColumns(siteId, list.id, token, columnDefs, write);
+    const result = await addMissingColumns(
+        siteId,
+        list.id,
+        token,
+        columnDefs,
+        write,
+        siteWebUrl || '',
+        title
+    );
     const parts = [];
     if (result.added) parts.push(result.added + ' Spalte(n) ergänzt');
     if (result.updated) parts.push(result.updated + ' Choice-Spalte(n) aktualisiert');

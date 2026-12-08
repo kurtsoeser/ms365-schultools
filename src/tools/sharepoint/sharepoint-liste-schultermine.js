@@ -98,13 +98,31 @@
         ];
     }
 
-    async function addColumns(siteId, listId, token) {
-        const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    async function addColumns(siteId, listId, token, siteWebUrl, listTitle, write) {
         const defs = columnDefsSchultermine();
+        const logFn = typeof write === 'function' ? write : log;
+        if (typeof G.addMissingColumnsPreferSpo === 'function') {
+            return G.addMissingColumnsPreferSpo({
+                siteId,
+                listId,
+                graphToken: token,
+                defs,
+                siteWebUrl: siteWebUrl || '',
+                listTitle: listTitle || '',
+                write: logFn,
+                toBody: function (d) {
+                    return d;
+                },
+                updateChoices: false,
+                skipTitleIfExists: true
+            });
+        }
+        const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
         for (let i = 0; i < defs.length; i++) {
             await G.graphJson('POST', base, token, defs[i], 'v1.0');
             await G.sleep(120);
         }
+        return { added: defs.length, updated: 0 };
     }
 
     async function createSchultermineList(webUrl, listTitle, logFn) {
@@ -122,22 +140,34 @@
         write('Site: ' + (siteTitle || siteId));
 
         write('Erstelle leere Liste „' + title + '" …');
-        const created = await G.graphJson(
-            'POST',
-            G.graphPathSite(siteId) + '/lists',
-            token,
-            {
-                displayName: title,
-                list: { template: 'genericList' }
-            },
-            'v1.0'
-        );
+        let created;
+        if (typeof G.createGenericListPreferGraph === 'function') {
+            created = await G.createGenericListPreferGraph(
+                siteId,
+                url,
+                token,
+                title,
+                '',
+                write
+            );
+        } else {
+            created = await G.graphJson(
+                'POST',
+                G.graphPathSite(siteId) + '/lists',
+                token,
+                {
+                    displayName: title,
+                    list: { template: 'genericList' }
+                },
+                'v1.0'
+            );
+        }
         const listId = created && created.id ? String(created.id) : '';
         if (!listId) throw new Error('Listen-ID fehlt in der Antwort.');
         write('Liste angelegt, ID: ' + listId);
 
         write('Füge Spalten hinzu (Beginn, Ende, Kategorie, OutlookEventID, Info, ZeitraumText, AllDay, SyncStatus, SyncError, LastSync) …');
-        await addColumns(siteId, listId, token);
+        await addColumns(siteId, listId, token, url, title, write);
         write('Fertig – keine Zeilen angelegt (Sync z. B. per Power Automate).');
         write('Tipp: Spalten SyncStatus / SyncError / LastSync für Flow-Überwachung nutzen.');
         const listWeb = created && created.webUrl ? String(created.webUrl) : '';

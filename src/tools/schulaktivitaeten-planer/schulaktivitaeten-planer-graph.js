@@ -262,32 +262,55 @@ export async function resolveAktContext(webUrl) {
  */
 export async function ensureAktListColumns(ctx, tok) {
     const accessToken = tok || (await token());
-    const ensure = async (listId, defs) => {
+    const g = G();
+    const ensure = async (listId, defs, listTitle) => {
         if (!listId) return { added: 0 };
+        if (typeof g.addMissingColumnsPreferSpo === 'function') {
+            return g.addMissingColumnsPreferSpo({
+                siteId: ctx.siteId,
+                listId,
+                graphToken: accessToken,
+                defs: defs || [],
+                siteWebUrl: ctx.webUrl || '',
+                listTitle: listTitle || '',
+                write: function () {},
+                toBody: toGraphColumnBody,
+                updateChoices: false,
+                skipTitleIfExists: true
+            });
+        }
         const colsPath =
-            G().graphPathSite(ctx.siteId) +
+            g.graphPathSite(ctx.siteId) +
             '/lists/' +
             encodeURIComponent(listId) +
             '/columns?$top=200';
-        const colsData = await G().graphJson('GET', colsPath, accessToken, undefined, 'v1.0');
+        const colsData = await g.graphJson('GET', colsPath, accessToken, undefined, 'v1.0');
         const byName = new Set(
             ((colsData && colsData.value) || [])
                 .map((c) => String((c && c.name) || '').trim())
                 .filter(Boolean)
         );
         const base =
-            G().graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+            g.graphPathSite(ctx.siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
         let added = 0;
         for (const def of defs || []) {
             if (!def || !def.name || byName.has(def.name)) continue;
-            await G().graphJson('POST', base, accessToken, toGraphColumnBody(def), 'v1.0');
+            await g.graphJson('POST', base, accessToken, toGraphColumnBody(def), 'v1.0');
             byName.add(def.name);
             added += 1;
         }
         return { added };
     };
-    const a = await ensure(ctx.lists && ctx.lists.aktivitaeten && ctx.lists.aktivitaeten.id, AKTIVITAETEN_COLUMNS);
-    const r = await ensure(ctx.lists && ctx.lists.regelwerk && ctx.lists.regelwerk.id, REGELWERK_COLUMNS);
+    const a = await ensure(
+        ctx.lists && ctx.lists.aktivitaeten && ctx.lists.aktivitaeten.id,
+        AKTIVITAETEN_COLUMNS,
+        LIST_TITLES.aktivitaeten
+    );
+    const r = await ensure(
+        ctx.lists && ctx.lists.regelwerk && ctx.lists.regelwerk.id,
+        REGELWERK_COLUMNS,
+        LIST_TITLES.regelwerk
+    );
     return { aktivitaeten: a, regelwerk: r };
 }
 

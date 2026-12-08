@@ -4,7 +4,7 @@
  */
 import {
     SPO_ROLE,
-    entraGroupLogonName,
+    entraGroupLogonNameCandidates,
     isBroadSiteAudience
 } from '../../shared/stammdaten-sharepoint-sync-logic.js';
 import { acquireSpoContext, roleDefIdForLevel } from '../schularbeiten-planer/schularbeiten-planer-permissions.js';
@@ -93,9 +93,30 @@ export async function applyFoerderkurseListPermissions(siteWebUrl, listTitle, op
     async function grantGroup(gid, glabel, roleId, label) {
         const id = String(gid || '').trim();
         const name = String(glabel || '').trim();
-        const logon = id ? entraGroupLogonName(id) : name;
-        if (!logon) return;
-        const principal = await G().spoEnsureUser(ctx.url, ctx.spoToken, ctx.digest, logon);
+        const logons = entraGroupLogonNameCandidates(id, name);
+        if (!logons.length) return;
+        let principal = null;
+        let lastEnsureErr = '';
+        for (let li = 0; li < logons.length; li++) {
+            try {
+                principal = await G().spoEnsureUser(ctx.url, ctx.spoToken, ctx.digest, logons[li]);
+                break;
+            } catch (ensureErr) {
+                lastEnsureErr =
+                    ensureErr && ensureErr.message ? String(ensureErr.message) : String(ensureErr);
+            }
+        }
+        if (!principal || !principal.id) {
+            write(
+                '  ! ' +
+                    label +
+                    ' → Gruppe ' +
+                    (name || id || '?') +
+                    ' in SharePoint nicht auflösbar. ' +
+                    (lastEnsureErr || '')
+            );
+            return;
+        }
         await G().spoAddRoleAssignment(
             ctx.url,
             ctx.spoToken,
@@ -110,7 +131,7 @@ export async function applyFoerderkurseListPermissions(siteWebUrl, listTitle, op
                 ' → Gruppe ' +
                 (name || id) +
                 ' (' +
-                (principal.title || logon) +
+                (principal.title || logons[0]) +
                 ')'
         );
     }
@@ -248,9 +269,32 @@ export async function grantFoerderkurseStammdatenCatalogRead(siteWebUrl, opts, l
     async function grantGroup(gid, glabel, roleId, listTitle, label) {
         const id = String(gid || '').trim();
         const name = String(glabel || '').trim();
-        const logon = id ? entraGroupLogonName(id) : name;
-        if (!logon) return;
-        const principal = await G().spoEnsureUser(ctx.url, ctx.spoToken, ctx.digest, logon);
+        const logons = entraGroupLogonNameCandidates(id, name);
+        if (!logons.length) return;
+        let principal = null;
+        let lastEnsureErr = '';
+        for (let li = 0; li < logons.length; li++) {
+            try {
+                principal = await G().spoEnsureUser(ctx.url, ctx.spoToken, ctx.digest, logons[li]);
+                break;
+            } catch (ensureErr) {
+                lastEnsureErr =
+                    ensureErr && ensureErr.message ? String(ensureErr.message) : String(ensureErr);
+            }
+        }
+        if (!principal || !principal.id) {
+            write(
+                '  ! Lesen „' +
+                    listTitle +
+                    '“ → ' +
+                    label +
+                    ' ' +
+                    (name || id || '?') +
+                    ' nicht auflösbar. ' +
+                    (lastEnsureErr || '')
+            );
+            return;
+        }
         await G().spoAddRoleAssignment(
             ctx.url,
             ctx.spoToken,

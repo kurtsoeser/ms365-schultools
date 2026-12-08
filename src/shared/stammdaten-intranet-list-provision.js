@@ -83,13 +83,24 @@ export async function createEmptyIntranetLists(webUrl, titles, graphApi) {
 
         let created;
         try {
-            created = await graph.graphJson(
-                'POST',
-                graph.graphPathSite(siteId) + '/lists',
-                token,
-                { displayName: list.title, list: { template: 'genericList' } },
-                'v1.0'
-            );
+            if (typeof graph.createGenericListPreferGraph === 'function') {
+                created = await graph.createGenericListPreferGraph(
+                    siteId,
+                    url,
+                    token,
+                    list.title,
+                    '',
+                    function () {}
+                );
+            } else {
+                created = await graph.graphJson(
+                    'POST',
+                    graph.graphPathSite(siteId) + '/lists',
+                    token,
+                    { displayName: list.title, list: { template: 'genericList' } },
+                    'v1.0'
+                );
+            }
         } catch (error) {
             const alreadyCreated = results.filter(function (result) {
                 return result.created;

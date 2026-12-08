@@ -472,6 +472,7 @@ export function stammdatenColumnToGraphBody(def) {
  * @param {{
  *   token: string,
  *   siteId: string,
+ *   siteWebUrl?: string,
  *   graph: { graphPathSite: Function, graphJson: Function, sleep?: Function },
  *   write?: (msg: string) => void,
  *   titles?: { lehrer?: string, klassen?: string, faecher?: string }
@@ -483,6 +484,7 @@ export async function ensureSchoolStammdatenShellLists(opts) {
     const G = o.graph;
     const token = o.token;
     const siteId = o.siteId;
+    const siteWebUrl = String(o.siteWebUrl || '').trim();
     if (!G || !token || !siteId) throw new Error('ensureSchoolStammdatenShellLists: token/siteId/graph fehlen.');
 
     const defaults = defaultStammdatenSpoListTitles();
@@ -508,22 +510,47 @@ export async function ensureSchoolStammdatenShellLists(opts) {
         let created = false;
         if (!list || !list.id) {
             write('  Erstelle Liste „' + pack.title + '" …');
-            const createdList = await G.graphJson(
-                'POST',
-                G.graphPathSite(siteId) + '/lists',
-                token,
-                { displayName: pack.title, list: { template: 'genericList' } },
-                'v1.0'
-            );
-            const listId = createdList && createdList.id ? String(createdList.id) : '';
+            let listId = '';
+            let listWeb = '';
+            if (typeof G.createGenericListPreferGraph === 'function') {
+                const createdList = await G.createGenericListPreferGraph(
+                    siteId,
+                    siteWebUrl,
+                    token,
+                    pack.title,
+                    '',
+                    write
+                );
+                listId = createdList && createdList.id ? String(createdList.id) : '';
+                listWeb = createdList && createdList.webUrl ? String(createdList.webUrl) : '';
+            } else {
+                const createdList = await G.graphJson(
+                    'POST',
+                    G.graphPathSite(siteId) + '/lists',
+                    token,
+                    { displayName: pack.title, list: { template: 'genericList' } },
+                    'v1.0'
+                );
+                listId = createdList && createdList.id ? String(createdList.id) : '';
+                listWeb = createdList && createdList.webUrl ? String(createdList.webUrl) : '';
+            }
             if (!listId) throw new Error('Listen-ID fehlt für „' + pack.title + '“.');
-            list = { id: listId, displayName: pack.title, webUrl: createdList.webUrl || '' };
+            list = { id: listId, displayName: pack.title, webUrl: listWeb };
             created = true;
             write('  Liste angelegt.');
         } else {
             write('  Liste vorhanden.');
         }
-        const colResult = await addMissingColumns(G, token, siteId, list.id, pack.columns, write);
+        const colResult = await addMissingColumns(
+            G,
+            token,
+            siteId,
+            list.id,
+            pack.columns,
+            write,
+            siteWebUrl,
+            pack.title
+        );
         if (colResult.added) write('  ' + colResult.added + ' Spalte(n) ergänzt.');
         else write('  Spalten vollständig.');
         lists[pack.key] = {
@@ -1333,7 +1360,21 @@ export async function hydrateStammdatenFromLiveSite(opts) {
     }
 }
 
-async function addMissingColumns(G, token, siteId, listId, defs, write) {
+async function addMissingColumns(G, token, siteId, listId, defs, write, siteWebUrl, listTitle) {
+    if (typeof G.addMissingColumnsPreferSpo === 'function') {
+        return G.addMissingColumnsPreferSpo({
+            siteId,
+            listId,
+            graphToken: token,
+            defs,
+            siteWebUrl: siteWebUrl || '',
+            listTitle: listTitle || '',
+            write,
+            toBody: stammdatenColumnToGraphBody,
+            updateChoices: false,
+            skipTitleIfExists: true
+        });
+    }
     const colsPath = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
     const colsData = await G.graphJson('GET', colsPath, token, undefined, 'v1.0');
     const existing = new Set(
@@ -1722,6 +1763,7 @@ export async function seedSchoolStammdatenListsFromLocal(opts) {
     const shell = await ensureSchoolStammdatenShellLists({
         token,
         siteId,
+        siteWebUrl: o.siteWebUrl || '',
         graph: G,
         write,
         titles: o.titles

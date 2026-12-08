@@ -199,30 +199,53 @@
         ];
     }
 
-    async function ensureColumns(siteId, listId, token, write) {
+    async function ensureColumns(siteId, listId, token, write, siteWebUrl, listTitle) {
         const logFn = typeof write === 'function' ? write : log;
         const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
-        const existing = await G.graphJson(
-            'GET',
-            base + '?$select=id,name,displayName,dateTime&$top=200',
-            token,
-            undefined,
-            'v1.0'
-        );
-        const have = {};
-        const byName = {};
-        ((existing && existing.value) || []).forEach(function (c) {
-            if (c && c.name) {
-                const key = String(c.name).toLowerCase();
-                have[key] = true;
-                byName[key] = c;
-            }
-        });
+        let have = {};
+        let byName = {};
+        let graphColumnsOk = true;
+        try {
+            const existing = await G.graphJson(
+                'GET',
+                base + '?$select=id,name,displayName,dateTime&$top=200',
+                token,
+                undefined,
+                'v1.0'
+            );
+            ((existing && existing.value) || []).forEach(function (c) {
+                if (c && c.name) {
+                    const key = String(c.name).toLowerCase();
+                    have[key] = true;
+                    byName[key] = c;
+                }
+            });
+        } catch (e) {
+            graphColumnsOk = false;
+            logFn(
+                'Graph-Spalten lesen fehlgeschlagen – nutze SharePoint REST: ' +
+                    (e && e.message ? e.message : e)
+            );
+        }
+
+        let spoCtx = null;
+        async function ensureSpoCtx() {
+            if (spoCtx) return spoCtx;
+            const url = String(siteWebUrl || '').trim();
+            if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+            const host = new URL(url).hostname;
+            const spoToken = await G.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+            const digest = await G.getSpoRequestDigest(url, spoToken);
+            spoCtx = { url: url, spoToken: spoToken, digest: digest };
+            return spoCtx;
+        }
 
         const defs = columnDefsFreistellung();
         const added = [];
         const skipped = [];
         const upgraded = [];
+        const titleForSpo = String(listTitle || '').trim();
+
         for (let i = 0; i < defs.length; i++) {
             const d = defs[i];
             const key = String(d.name).toLowerCase();
@@ -259,7 +282,36 @@
                 continue;
             }
             logFn('Lege Spalte an: ' + d.name + ' …');
-            await G.graphJson('POST', base, token, d, 'v1.0');
+            let created = false;
+            if (graphColumnsOk) {
+                try {
+                    await G.graphJson('POST', base, token, d, 'v1.0');
+                    created = true;
+                } catch (e) {
+                    const msg = String((e && e.message) || e || '');
+                    if (!/access denied|AccessDenied|403/i.test(msg)) throw e;
+                    logFn('  Graph accessDenied für „' + d.name + '“ – SharePoint REST …');
+                    graphColumnsOk = false;
+                }
+            }
+            if (!created) {
+                if (typeof G.spoCreateListFieldFromGraphDef !== 'function') {
+                    throw new Error(
+                        'Spalte „' +
+                            d.name +
+                            '“: Graph accessDenied und kein SPO-Feld-Helper geladen (Seite neu laden).'
+                    );
+                }
+                const ctx = await ensureSpoCtx();
+                await G.spoCreateListFieldFromGraphDef(
+                    ctx.url,
+                    ctx.spoToken,
+                    ctx.digest,
+                    titleForSpo || '',
+                    d,
+                    listId
+                );
+            }
             have[key] = true;
             added.push(d.name);
             await G.sleep(140);
@@ -395,7 +447,7 @@
         }
 
         write('Prüfe / ergänze Spalten …');
-        await ensureColumns(siteId, listId, token, write);
+        await ensureColumns(siteId, listId, token, write, cfg.siteUrl, listDisplayName || cfg.listName);
 
         const flowAccount = effectiveFlowAccount(cfg);
 

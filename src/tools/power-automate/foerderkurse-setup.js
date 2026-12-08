@@ -592,6 +592,7 @@ async function ensureList() {
         await ensureSchoolStammdatenShellLists({
             token: tok,
             siteId: base.siteId,
+            siteWebUrl: base.webUrl,
             graph: G,
             write: (m) => log(m),
             titles

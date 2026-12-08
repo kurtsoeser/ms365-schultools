@@ -8,6 +8,17 @@ function graphApi(existingLists = []) {
         getGraphToken: vi.fn(async () => 'token'),
         resolveSiteFromWebUrl: vi.fn(async () => ({ id: 'site-id', displayName: 'Schule' })),
         graphPathSite: vi.fn((siteId) => '/sites/' + siteId),
+        createGenericListPreferGraph: vi.fn(async (siteId, siteWebUrl, token, title) => {
+            calls.push({
+                method: 'POST',
+                path: '/sites/' + siteId + '/lists',
+                token,
+                body: { displayName: title, list: { template: 'genericList' } },
+                via: 'prefer',
+                siteWebUrl
+            });
+            return { id: 'list-' + title, displayName: title, webUrl: 'https://example.test/' + title, via: 'spo' };
+        }),
         graphJson: vi.fn(async (method, path, token, body) => {
             calls.push({ method, path, token, body });
             if (method === 'GET') return { value: existingLists };

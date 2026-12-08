@@ -38,12 +38,30 @@
         return await G.getGraphToken(SCOPES);
     }
 
-    async function addColumns(siteId, listId, token) {
+    async function addColumns(siteId, listId, token, siteWebUrl, listTitle, write) {
+        const logFn = typeof write === 'function' ? write : log;
+        if (typeof G.addMissingColumnsPreferSpo === 'function') {
+            return G.addMissingColumnsPreferSpo({
+                siteId,
+                listId,
+                graphToken: token,
+                defs: COLUMNS,
+                siteWebUrl: siteWebUrl || '',
+                listTitle: listTitle || '',
+                write: logFn,
+                toBody: function (d) {
+                    return d;
+                },
+                updateChoices: false,
+                skipTitleIfExists: true
+            });
+        }
         const base = G.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
         for (let i = 0; i < COLUMNS.length; i++) {
             await G.graphJson('POST', base, token, COLUMNS[i], 'v1.0');
             await G.sleep(120);
         }
+        return { added: COLUMNS.length, updated: 0 };
     }
 
     async function createVertretungList(webUrl, listTitle, logFn) {
@@ -59,18 +77,36 @@
         write('Site: ' + (site.displayName || siteId));
 
         write('Liste anlegen: ' + title);
-        const list = await G.graphJson(
-            'POST',
-            G.graphPathSite(siteId) + '/lists',
-            token,
-            {
+        let list;
+        if (typeof G.createGenericListPreferGraph === 'function') {
+            const created = await G.createGenericListPreferGraph(
+                siteId,
+                url,
+                token,
+                title,
+                '',
+                write
+            );
+            list = {
+                id: created && created.id ? String(created.id) : '',
                 displayName: title,
-                list: { template: 'genericList' }
-            },
-            'v1.0'
-        );
+                webUrl: created && created.webUrl ? String(created.webUrl) : ''
+            };
+        } else {
+            list = await G.graphJson(
+                'POST',
+                G.graphPathSite(siteId) + '/lists',
+                token,
+                {
+                    displayName: title,
+                    list: { template: 'genericList' }
+                },
+                'v1.0'
+            );
+        }
+        if (!list || !list.id) throw new Error('Listen-ID fehlt.');
         write('Spalten …');
-        await addColumns(siteId, list.id, token);
+        await addColumns(siteId, list.id, token, url, title, write);
         write('Fertig. Liste-ID: ' + list.id);
         return list;
     }

@@ -32,7 +32,7 @@ import {
     buildClientFormCustomFormatterString
 } from '../srdp-anmeldung/srdp-anmeldung-formatting.js';
 import {
-    entraGroupLogonName,
+    entraGroupLogonNameCandidates,
     isBroadSiteAudience,
     SPO_ROLE
 } from '../../shared/stammdaten-sharepoint-sync-logic.js';
@@ -199,23 +199,82 @@ async function findListByTitle(token, siteId, listTitle) {
     return null;
 }
 
-async function addMissingColumns(siteId, listId, token, defs, write) {
-    const colsPath = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
-    const colsData = await G().graphJson('GET', colsPath, token, undefined, 'v1.0');
+async function addMissingColumns(siteId, listId, token, defs, write, siteWebUrl, listTitle) {
+    const g = G();
+    const colsPath = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
+    const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
     const existing = new Set(
         ((colsData && colsData.value) || [])
             .map((c) => String((c && c.name) || '').trim())
             .filter(Boolean)
     );
-    const base = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const base = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const titleForSpo = String(listTitle || '').trim();
+    let graphColumnsOk = true;
+    let spoCtx = null;
+
+    async function ensureSpoCtx() {
+        if (spoCtx) return spoCtx;
+        const url = String(siteWebUrl || '').trim();
+        if (!url) throw new Error('Keine Site-URL für SharePoint-REST-Spalten.');
+        let host = '';
+        try {
+            host = new URL(url).hostname;
+        } catch {
+            host = '';
+        }
+        if (!host) throw new Error('Site-URL ungültig für SharePoint-REST.');
+        const spoToken = await g.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+        const digest = await g.getSpoRequestDigest(url, spoToken);
+        spoCtx = { url: url, spoToken: spoToken, digest: digest };
+        return spoCtx;
+    }
+
     let added = 0;
     for (let i = 0; i < defs.length; i++) {
         const def = defs[i];
         if (existing.has(def.name)) continue;
-        await G().graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
+        let created = false;
+        if (graphColumnsOk) {
+            try {
+                await g.graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
+                created = true;
+            } catch (e) {
+                const msg = String((e && e.message) || e || '');
+                if (!/access denied|accessdenied|403|forbidden/i.test(msg)) throw e;
+                write('  Graph accessDenied für Spalte „' + def.name + '“ – SharePoint REST …');
+                graphColumnsOk = false;
+            }
+        }
+        if (!created) {
+            if (typeof g.spoCreateListFieldFromGraphDef !== 'function') {
+                throw new Error(
+                    'Spalte „' +
+                        def.name +
+                        '“: Graph accessDenied und kein SPO-Feld-Helper geladen (Seite neu laden).'
+                );
+            }
+            const ctx = await ensureSpoCtx();
+            const spoRes = await g.spoCreateListFieldFromGraphDef(
+                ctx.url,
+                ctx.spoToken,
+                ctx.digest,
+                titleForSpo,
+                toGraphColumnBody(def),
+                listId
+            );
+            write(
+                '  + Spalte ' +
+                    def.name +
+                    ' per SharePoint REST' +
+                    (spoRes && spoRes.existed ? ' (war schon da)' : '')
+            );
+        } else {
+            write('  + Spalte ' + def.name);
+        }
+        existing.add(def.name);
         added++;
-        write('  + Spalte ' + def.name);
-        await G().sleep(120);
+        await g.sleep(120);
     }
     return added;
 }
@@ -348,34 +407,68 @@ async function createSrdpList(webUrl, opts, logFn) {
     let list = await findListByTitleCandidates(token, siteId, terminJahr, profile.id);
     if (!list || !list.id) {
         write('Erstelle Liste …');
-        const created = await G().graphJson(
-            'POST',
-            G().graphPathSite(siteId) + '/lists',
-            token,
-            {
-                displayName: title,
-                description:
-                    'Anmeldung ' +
-                    profile.examShort +
-                    ' ' +
-                    profile.label +
-                    ' Haupttermin ' +
-                    terminJahr +
-                    '. Formular mit Varianten-Prüfplan; Anzeige-Name aus Nachname/Vorname.',
-                list: { template: 'genericList' }
-            },
-            'v1.0'
-        );
-        const listId = created && created.id ? String(created.id) : '';
-        if (!listId) throw new Error('Listen-ID fehlt.');
-        list = { id: listId, displayName: title, webUrl: created.webUrl || '' };
-        write('Liste angelegt: ' + (list.webUrl || listId));
+        // Graph POST /lists oft accessDenied trotz Site-Besitzer → SPO REST zuerst.
+        const description =
+            'Anmeldung ' +
+            profile.examShort +
+            ' ' +
+            profile.label +
+            ' Haupttermin ' +
+            terminJahr +
+            '. Formular mit Varianten-Prüfplan; Anzeige-Name aus Nachname/Vorname.';
+        const g = G();
+        let listId = '';
+        let listWeb = '';
+        if (typeof g.createGenericListPreferGraph === 'function') {
+            const created = await g.createGenericListPreferGraph(
+                siteId,
+                url,
+                token,
+                title,
+                description,
+                write
+            );
+            listId = created && created.id ? String(created.id) : '';
+            listWeb = created && created.webUrl ? String(created.webUrl) : '';
+            if (!listId) throw new Error('Listen-ID fehlt.');
+            list = { id: listId, displayName: title, webUrl: listWeb };
+            write(
+                'Liste angelegt' +
+                    (created.via ? ' (' + created.via + ')' : '') +
+                    ': ' +
+                    (list.webUrl || listId)
+            );
+        } else {
+            const created = await g.graphJson(
+                'POST',
+                g.graphPathSite(siteId) + '/lists',
+                token,
+                {
+                    displayName: title,
+                    description,
+                    list: { template: 'genericList' }
+                },
+                'v1.0'
+            );
+            listId = created && created.id ? String(created.id) : '';
+            if (!listId) throw new Error('Listen-ID fehlt.');
+            list = { id: listId, displayName: title, webUrl: created.webUrl || '' };
+            write('Liste angelegt: ' + (list.webUrl || listId));
+        }
     } else {
         write('Liste bereits vorhanden („' + (list.displayName || title) + '") – ergänze fehlende Spalten.');
     }
 
     write('Prüfe Spalten …');
-    const added = await addMissingColumns(siteId, list.id, token, columnDefs, write);
+    const added = await addMissingColumns(
+        siteId,
+        list.id,
+        token,
+        columnDefs,
+        write,
+        url,
+        list.displayName || title
+    );
     write(added ? added + ' Spalte(n) ergänzt.' : 'Spalten vollständig.');
     write('Schreibe LFS, Wahlfach und Seminar in die Liste …');
     const choiceUpdates = await syncExistingChoiceColumns(siteId, list.id, token, columnDefs, write);
@@ -386,7 +479,7 @@ async function createSrdpList(webUrl, opts, logFn) {
     );
     if (normalizeIsoDate(o.bfkDatum)) {
         write('Schreibe BFK schriftlich …');
-        await upsertBfkColumn(siteId, list.id, token, o.bfkDatum, write);
+        await upsertBfkColumn(siteId, list.id, token, o.bfkDatum, write, url, list.displayName || title);
     }
 
     let host = '';
@@ -637,18 +730,47 @@ async function applyListPermissions(siteWebUrl, spoToken, digest, listTitle, gra
 
     let grantListTitle = listTitle;
 
-    async function grantGroup(rawOrId, roleId, label) {
+    async function grantGroup(rawOrId, roleId, label, mailOrLabel) {
         const raw = String(rawOrId || '').trim();
-        if (!raw) return;
+        const hint = String(mailOrLabel || raw || '').trim();
+        if (!raw && !hint) return;
         let id = GUID_RE.test(raw) ? raw : '';
-        if (!id) id = await resolveGroupId(graphToken, raw);
-        if (!id) {
-            write('  ! Gruppe nicht gefunden (' + label + '): ' + raw);
+        if (!id && raw) id = await resolveGroupId(graphToken, raw);
+        if (!id && hint && !GUID_RE.test(hint)) id = await resolveGroupId(graphToken, hint);
+        if (!id && !hint) {
+            write('  ! Gruppe nicht gefunden (' + label + '): ' + (raw || '?'));
             return;
         }
-        const principal = await G().spoEnsureUser(siteWebUrl, spoToken, digest, entraGroupLogonName(id));
+        const logons = entraGroupLogonNameCandidates(id, hint);
+        if (!logons.length) {
+            write('  ! Gruppe ohne SharePoint-Login (' + label + '): ' + (hint || raw || '?'));
+            return;
+        }
+        let principal = null;
+        let lastEnsureErr = '';
+        for (let li = 0; li < logons.length; li++) {
+            try {
+                principal = await G().spoEnsureUser(siteWebUrl, spoToken, digest, logons[li]);
+                break;
+            } catch (ensureErr) {
+                lastEnsureErr =
+                    ensureErr && ensureErr.message ? String(ensureErr.message) : String(ensureErr);
+            }
+        }
+        if (!principal || !principal.id) {
+            write(
+                '  ! Gruppe ' +
+                    (hint || raw || '?') +
+                    ' (' +
+                    label +
+                    '): in SharePoint nicht auflösbar. ' +
+                    'Mail-aktivierte Sicherheitsgruppe oder E-Mail der Gruppe prüfen. ' +
+                    (lastEnsureErr || '')
+            );
+            return;
+        }
         await G().spoAddRoleAssignment(siteWebUrl, spoToken, digest, grantListTitle, principal.id, roleId);
-        write('  + ' + label + ' (Gruppe): ' + (principal.title || raw));
+        write('  + ' + label + ' (Gruppe): ' + (principal.title || hint || raw));
     }
 
     async function grantUser(mailOrUpn, roleId, label) {
@@ -681,8 +803,7 @@ async function applyListPermissions(siteWebUrl, spoToken, digest, listTitle, gra
             if (!key || seen.has(key)) continue;
             seen.add(key);
             try {
-                if (gid) await grantGroup(gid, roleId, label);
-                else if (glabel) await grantGroup(glabel, roleId, label);
+                if (gid || glabel) await grantGroup(gid || glabel, roleId, label, glabel);
             } catch (e) {
                 write(
                     '  ! Gruppe ' +
@@ -1452,19 +1573,20 @@ async function resolveSrdpList(webUrl, terminJahr, profileId) {
     return { token, siteId, list };
 }
 
-async function upsertBfkColumn(siteId, listId, token, iso, write) {
+async function upsertBfkColumn(siteId, listId, token, iso, write, siteWebUrl, listTitle) {
     const date = normalizeIsoDate(iso);
+    const g = G();
     const colsPath =
-        G().graphPathSite(siteId) +
+        g.graphPathSite(siteId) +
         '/lists/' +
         encodeURIComponent(listId) +
         '/columns?$select=id,name&$top=200';
-    const colsData = await G().graphJson('GET', colsPath, token, undefined, 'v1.0');
+    const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
     const col = ((colsData && colsData.value) || []).find((row) => String(row.name || '') === 'BfkSchriftlich');
     const description = date ? 'BFK schriftlich ' + date : 'BFK schriftlich';
     const patch = { description: description, readOnly: true };
     if (date) patch.defaultValue = { value: date };
-    const base = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const base = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
     const createBody = Object.assign(
         {
             name: 'BfkSchriftlich',
@@ -1473,10 +1595,45 @@ async function upsertBfkColumn(siteId, listId, token, iso, write) {
         },
         patch
     );
-    const writeColumn = async (method, url, body) => {
+    const writeColumn = async (method, path, body) => {
         try {
-            await G().graphJson(method, url, token, body, 'v1.0');
+            await g.graphJson(method, path, token, body, 'v1.0');
         } catch (err) {
+            const msg = String((err && err.message) || err || '');
+            if (
+                method === 'POST' &&
+                /access denied|accessdenied|403|forbidden/i.test(msg) &&
+                typeof g.spoCreateListFieldFromGraphDef === 'function'
+            ) {
+                const url = String(siteWebUrl || '').trim();
+                if (!url) throw err;
+                let host = '';
+                try {
+                    host = new URL(url).hostname;
+                } catch {
+                    host = '';
+                }
+                if (!host) throw err;
+                if (typeof write === 'function') {
+                    write('  Graph accessDenied für BFK-Spalte – SharePoint REST …');
+                }
+                const spoToken = await g.getGraphToken(['https://' + host + '/AllSites.FullControl']);
+                const digest = await g.getSpoRequestDigest(url, spoToken);
+                await g.spoCreateListFieldFromGraphDef(
+                    url,
+                    spoToken,
+                    digest,
+                    String(listTitle || '').trim(),
+                    {
+                        name: body.name,
+                        displayName: body.displayName,
+                        description: body.description,
+                        text: body.text
+                    },
+                    listId
+                );
+                return;
+            }
             const slim = { description: body.description };
             if (body.name) {
                 slim.name = body.name;
@@ -1485,12 +1642,12 @@ async function upsertBfkColumn(siteId, listId, token, iso, write) {
             }
             if (date) slim.defaultValue = { value: date };
             try {
-                await G().graphJson(method, url, token, slim, 'v1.0');
+                await g.graphJson(method, path, token, slim, 'v1.0');
             } catch (second) {
                 if (!body.name) throw second;
-                await G().graphJson(
+                await g.graphJson(
                     method,
-                    url,
+                    path,
                     token,
                     {
                         name: body.name,
@@ -1552,7 +1709,15 @@ async function saveBfkFromForm() {
         setBfkStatus('Datum gemerkt. Die Liste für ' + jahr + ' gibt es noch nicht. Beim Anlegen wird es mitgeschrieben.');
         return;
     }
-    await upsertBfkColumn(resolved.siteId, resolved.list.id, resolved.token, iso);
+    await upsertBfkColumn(
+        resolved.siteId,
+        resolved.list.id,
+        resolved.token,
+        iso,
+        undefined,
+        webUrl,
+        resolved.list.displayName || ''
+    );
     setBfkStatus(
         iso
             ? 'In der SharePoint-Liste gespeichert. Schülerinnen und Schüler sehen den ' + formatGermanDate(iso) + '.'

@@ -76,23 +76,39 @@ async function findListByTitle(token, siteId, listTitle) {
     return findListByDisplayName(token, siteId, listTitle);
 }
 
-async function addMissingColumns(siteId, listId, token, defs, write) {
-    const colsPath = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
-    const colsData = await G().graphJson('GET', colsPath, token, undefined, 'v1.0');
+async function addMissingColumns(siteId, listId, token, defs, write, siteWebUrl, listTitle) {
+    const g = G();
+    if (typeof g.addMissingColumnsPreferSpo === 'function') {
+        const result = await g.addMissingColumnsPreferSpo({
+            siteId,
+            listId,
+            graphToken: token,
+            defs,
+            siteWebUrl: siteWebUrl || '',
+            listTitle: listTitle || '',
+            write,
+            toBody: toGraphColumnBody,
+            updateChoices: false,
+            skipTitleIfExists: true
+        });
+        return result && result.added ? result.added : 0;
+    }
+    const colsPath = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns?$top=200';
+    const colsData = await g.graphJson('GET', colsPath, token, undefined, 'v1.0');
     const existing = new Set(
         ((colsData && colsData.value) || [])
             .map((c) => String((c && c.name) || '').trim())
             .filter(Boolean)
     );
-    const base = G().graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
+    const base = g.graphPathSite(siteId) + '/lists/' + encodeURIComponent(listId) + '/columns';
     let added = 0;
     for (let i = 0; i < defs.length; i++) {
         const def = defs[i];
         if (existing.has(def.name)) continue;
-        await G().graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
+        await g.graphJson('POST', base, token, toGraphColumnBody(def), 'v1.0');
         added++;
         write('  + Spalte ' + def.name);
-        await G().sleep(120);
+        await g.sleep(120);
     }
     return added;
 }
@@ -139,7 +155,15 @@ async function ensureList(token, siteId, title, columnDefs, write, description, 
         write('Liste „' + title + '" bereits vorhanden.');
     }
     write('Prüfe Spalten für „' + title + '" …');
-    const added = await addMissingColumns(siteId, list.id, token, columnDefs, write);
+    const added = await addMissingColumns(
+        siteId,
+        list.id,
+        token,
+        columnDefs,
+        write,
+        siteWebUrl || '',
+        title
+    );
     write(added ? added + ' Spalte(n) ergänzt.' : 'Spalten vollständig.');
     return list;
 }
