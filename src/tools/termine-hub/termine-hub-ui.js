@@ -38,6 +38,11 @@ import {
     signedInEmail
 } from './termine-hub-outlook.js';
 import { getDashboardPersonas } from '../../shared/dashboard-persona-session.js';
+import { resolveIdentity } from '../../shared/identity-resolver.js';
+import {
+    buildCalendarAggregation,
+    identityToolForToolId
+} from '../../shared/heute-wichtig.js';
 import { buildTermineHubDemoState } from './termine-hub-demo.js';
 import { announceAppRole } from '../../shared/app-role-chrome.js';
 import { isToolVisibleForView } from '../../shared/dashboard-audience-catalog.js';
@@ -48,6 +53,7 @@ import {
 import {
     SOURCE_IDS,
     SOURCE_LABEL,
+    audienceKeyFromIdentity,
     audienceKeyFromPersonas,
     ensureSettingsWithSuggestions,
     filterEventsByVisibleSources,
@@ -159,7 +165,10 @@ export function mountApp(root) {
         groupPickerOpen: false,
         groupPickerLoading: false,
         groupPickerItems: [],
-        groupPickerError: ''
+        groupPickerError: '',
+        toolEntries: [],
+        calFilter: 'alle',
+        selectedDay: toIsoDateOnly(now)
     };
 
     /** @type {import('../../shared/dashboard-audience-resolve.js').DashboardPersonas} */
@@ -173,6 +182,8 @@ export function mountApp(root) {
         freistellungRoles: []
     };
     let personasReady = false;
+    let identity = null;
+    let identityReady = false;
 
     ensureSettingsWithSuggestions();
 
@@ -181,10 +192,12 @@ export function mountApp(root) {
     }
 
     function canManageQuellen() {
+        if (identityReady && identity) return (identity.roles || []).includes('it');
         return !!(personas && personas.isIt);
     }
 
     function audienceKey() {
+        if (identityReady && identity) return audienceKeyFromIdentity(identity);
         if (!personasReady) {
             // Vor Persona-Resolve: wenn Auth schon eingeloggt ist, Eigenkalender erlauben
             if (isAuthLoggedIn()) return 'self';
@@ -246,10 +259,61 @@ export function mountApp(root) {
         return sourceWritableForAudience(sourceId, aud);
     }
 
+    function toolEntryEvents() {
+        return (ui.toolEntries || [])
+            .filter((e) => ui.calFilter === 'alle' || e.calendarCategory === ui.calFilter)
+            .map((e) => ({
+                id: 'tool:' + e.tool + ':' + e.id,
+                title: e.title,
+                start: e.date,
+                end: e.endDate || e.date,
+                allDay: true,
+                ort: '',
+                beschreibung: e.meta || '',
+                sichtbarkeit: SICHTBARKEIT.INTERN,
+                terminTyp: TERMIN_TYP.ORGANISATION,
+                sourceId: 'tool:' + e.tool,
+                sourceLabel: e.toolLabel || e.tool,
+                href: String(e.href || '').replace(/^tools\//, '')
+            }));
+    }
+
     function visibleEvents() {
         const aud = audienceKey();
         if (!aud) return [];
-        return filterEventsByVisibleSources(ui.events, settings(), { audience: aud });
+        const outlook =
+            ui.calFilter === 'fristen' || ui.calFilter === 'anmeldungen'
+                ? []
+                : filterEventsByVisibleSources(ui.events, settings(), { audience: aud });
+        return [...outlook, ...toolEntryEvents()];
+    }
+
+    /** Tool-Fristen aus den vorhandenen Portal-Quellen, identitätsgefiltert. */
+    async function loadToolEntries() {
+        if (!identity) return;
+        try {
+            const { loadPortalBriefings } = await import('../../shared/portal-briefing-load.js');
+            const cards = await loadPortalBriefings({
+                identity,
+                email: identity.user && identity.user.email,
+                isVisible: (id) => {
+                    if (id === 'termine-hub') return false;
+                    if (!isToolLicenseAllowed(id)) return false;
+                    const tool = identityToolForToolId(id);
+                    if (!tool || tool === 'technik' || tool === 'aufgaben') return true;
+                    const perms = identity.toolPermissions && identity.toolPermissions[tool];
+                    return !!(perms && perms.sehen);
+                }
+            });
+            const entries = [];
+            for (const card of cards || []) {
+                if (card && Array.isArray(card.entries)) entries.push(...card.entries);
+            }
+            ui.toolEntries = buildCalendarAggregation(identity, entries);
+            render();
+        } catch {
+            ui.toolEntries = [];
+        }
     }
 
     function writeTargetFromSettings() {
@@ -262,6 +326,13 @@ export function mountApp(root) {
     }
 
     function abwesenheitHref() {
+        if (identityReady && identity) {
+            const roles = identity.roles || [];
+            if (roles.includes('schueler') && !roles.some((r) => r !== 'schueler')) {
+                return SCHUELER_FREISTELLUNG_HREF;
+            }
+            return LEHRER_FREISTELLUNG_HREF;
+        }
         if (personas && personas.isSchueler && !personas.isLehrer && !personas.isIt) {
             return SCHUELER_FREISTELLUNG_HREF;
         }
@@ -269,6 +340,13 @@ export function mountApp(root) {
     }
 
     function catalogViewFromPersonas() {
+        if (identityReady && identity) {
+            const roles = identity.roles || [];
+            if (roles.includes('it')) return 'it';
+            if (roles.some((r) => ['direktion', 'verwaltung', 'kv', 'lehrer'].includes(r))) return 'lehrer';
+            if (roles.includes('schueler')) return 'schueler';
+            return '';
+        }
         if (!personasReady || !personas) return '';
         if (personas.isIt) return 'it';
         if (personas.isLehrer) return 'lehrer';
@@ -612,9 +690,11 @@ export function mountApp(root) {
                     );
                 })
                 .join('') +
-            '<button type="button" class="ms365-layer ms365-layer--add" data-th-group-open title="M365-Gruppenkalender hinzufügen">' +
-            '<i class="bi bi-people" aria-hidden="true"></i> Gruppen…' +
-            '</button>' +
+            (audienceKey() && audienceKey() !== 'self'
+                ? '<button type="button" class="ms365-layer ms365-layer--add" data-th-group-open title="M365-Gruppenkalender hinzufügen">' +
+                  '<i class="bi bi-people" aria-hidden="true"></i> Gruppen…' +
+                  '</button>'
+                : '') +
             '</div>' +
             renderGroupPicker()
         );
@@ -909,9 +989,13 @@ export function mountApp(root) {
                     (inMonth ? '' : ' is-out') +
                     (iso === todayIso ? ' is-today' : '') +
                     '">' +
-                    '<div class="ms365-month__day">' +
+                    '<button type="button" class="ms365-month__day" data-th-day="' +
+                    iso +
+                    '" aria-label="Tag ' +
+                    iso +
+                    ' anzeigen">' +
                     d.getDate() +
-                    '</div>' +
+                    '</button>' +
                     '<div class="ms365-month__list">' +
                     list +
                     more +
@@ -945,19 +1029,67 @@ export function mountApp(root) {
                   ? renderWeekView()
                   : renderMonthView();
 
+        const filters = [
+            ['alle', 'Alle'],
+            ['termine', 'Termine'],
+            ['fristen', 'Fristen'],
+            ['anmeldungen', 'Anmeldungen']
+        ]
+            .map(
+                ([id, label]) =>
+                    '<button type="button" class="ms365-layer' +
+                    (ui.calFilter === id ? ' is-on' : '') +
+                    '" data-th-cal-filter="' +
+                    id +
+                    '" aria-pressed="' +
+                    (ui.calFilter === id ? 'true' : 'false') +
+                    '">' +
+                    label +
+                    '</button>'
+            )
+            .join('');
+        let dayDetail = '';
+        if (mode === 'month' && ui.selectedDay) {
+            const items = listForDay(visibleEvents(), ui.selectedDay);
+            dayDetail =
+                '<section class="ms365-agenda__day" aria-label="Einträge am gewählten Tag">' +
+                '<h3 class="ms365-agenda__heading">' +
+                esc(ui.selectedDay) +
+                '</h3>' +
+                (items.length
+                    ? '<ul class="ms365-agenda__list">' +
+                      items
+                          .map(
+                              (t) =>
+                                  '<li><button type="button" class="ms365-agenda__row" data-th-open="' +
+                                  esc(t.id) +
+                                  '"><span>' +
+                                  esc(t.title) +
+                                  '</span></button></li>'
+                          )
+                          .join('') +
+                      '</ul>'
+                    : '<p class="ag-item__meta">Keine Einträge an diesem Tag.</p>') +
+                '</section>';
+        }
         return (
             '<div class="ms365-cal">' +
             calToolbar(mode, title) +
             renderLayerToggles() +
+            '<div class="ms365-layers" role="group" aria-label="Kalender-Filter">' +
+            '<span class="ms365-layers__label">Anzeigen</span>' +
+            filters +
+            '</div>' +
             errorsBlock() +
             body +
-            '<p class="ms365-cal__hint">Kalender ein-/ausblenden · Termin für Details antippen.</p>' +
+            dayDetail +
+            '<p class="ms365-cal__hint">Tag antippen für Einträge · Eintrag antippen für Details.</p>' +
             '</div>'
         );
     }
 
     function findEvent(id) {
-        return visibleEvents().find((t) => t.id === id) || ui.events.find((t) => t.id === id) || null;
+        return visibleEvents().find((t) => t.id === id) || null;
     }
 
     function renderDrawer() {
@@ -1034,7 +1166,9 @@ export function mountApp(root) {
                 ? '<a class="btn btn-success" href="' +
                   esc(t.webLink) +
                   '" target="_blank" rel="noopener">In Outlook öffnen</a>'
-                : '') +
+                : t.href
+                  ? '<a class="btn btn-success" href="' + esc(t.href) + '">Im Werkzeug öffnen</a>'
+                  : '') +
             '<button type="button" class="btn" data-th-toggle-more>' +
             (ui.moreOpen ? 'Weniger' : 'Weitere Aktionen') +
             '</button>' +
@@ -1434,6 +1568,21 @@ export function mountApp(root) {
                 saveCalMode(ui.calMode);
                 render();
                 void refreshOutlook({ silent: true });
+            });
+        });
+        root.querySelectorAll('[data-th-cal-filter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                ui.calFilter = btn.getAttribute('data-th-cal-filter') || 'alle';
+                if (ui.drawerEventId && !visibleEvents().some((t) => t.id === ui.drawerEventId)) {
+                    ui.drawerEventId = '';
+                }
+                render();
+            });
+        });
+        root.querySelectorAll('[data-th-day]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                ui.selectedDay = btn.getAttribute('data-th-day') || ui.selectedDay;
+                render();
             });
         });
         root.querySelectorAll('[data-th-nav]').forEach((btn) => {
@@ -1876,7 +2025,8 @@ export function mountApp(root) {
             /* ignore */
         }
         let role = 'self';
-        if (personas && personas.isIt) role = 'it';
+        if (identityReady && identity && identity.primaryRole) role = identity.primaryRole;
+        else if (personas && personas.isIt) role = 'it';
         else if (personas && personas.isLehrer) role = 'lehrer';
         else if (personas && personas.isSchueler) role = 'schueler';
         announceAppRole({ appId: 'termine', role, source: 'portal', email });
@@ -1907,6 +2057,21 @@ export function mountApp(root) {
         render();
         return;
     }
+
+    void resolveIdentity()
+        .then((resolved) => {
+            identity = resolved;
+            identityReady = true;
+            publishTermineRole();
+            if (!canManageQuellen() && ui.view === 'quellen') ui.view = 'kalender';
+            render();
+            void refreshOutlook({ silent: true });
+            void loadToolEntries();
+        })
+        .catch(() => {
+            identityReady = true;
+            render();
+        });
 
     void getDashboardPersonas()
         .then((p) => {

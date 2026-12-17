@@ -630,6 +630,11 @@
 
 .ms365-month__day {
     align-self: flex-end;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
     width: 24px;
     height: 24px;
     display: inline-flex;

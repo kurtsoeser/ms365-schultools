@@ -1,0 +1,56 @@
+/* Rollenbasierte mobile Bottom-Navigation – nur Smartphone, Desktop unverändert. */
+.ms365-mobile-nav { display: none; }
+
+@media (max-width: 767px) {
+    .ms365-mobile-nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1030;
+        display: flex;
+        background: var(--bs-body-bg, #fff);
+        border-top: 1px solid rgba(0, 0, 0, 0.12);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .ms365-mobile-nav__item {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 6px 2px;
+        font-size: 0.72rem;
+        line-height: 1.1;
+        text-decoration: none;
+        color: inherit;
+        white-space: nowrap;
+    }
+
+    .ms365-mobile-nav__item span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .ms365-mobile-nav__item i { font-size: 1.15rem; }
+    .ms365-mobile-nav__item.is-active { font-weight: 700; }
+
+    .ms365-mobile-nav__item:focus-visible {
+        outline: 3px solid currentColor;
+        outline-offset: -3px;
+    }
+
+    body.has-mobile-nav { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Schmale Geräte: lange Labels (Krankmeldung, Aktivitäten, Entscheiden)
+   bleiben im Slot statt die Navigation zu sprengen. */
+@media (max-width: 380px) {
+    .ms365-mobile-nav__item { font-size: 0.66rem; letter-spacing: -0.02em; }
+}

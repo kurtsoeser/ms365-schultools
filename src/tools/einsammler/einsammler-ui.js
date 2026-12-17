@@ -38,6 +38,7 @@ import {
     saveEinsammlerSettings
 } from './einsammler-settings.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
+import { renderProcessChain } from '../../shared/prozesskette.js';
 import { renderToolOpsStatusCard } from '../../shared/tool-ops-status.js';
 import {
     addEmpfaengerFromText,
@@ -873,6 +874,11 @@ export function mountApp(root) {
             '<button type="button" class="btn" data-ein-view="liste">Zurück</button>' +
             '</div></div>' +
             activateHint +
+            renderProcessChain(null, 'einsammler', {
+                ...head,
+                empfaengerGesamt: st.total,
+                erledigt: st.erledigt
+            }) +
             '<div class="ein-cards">' +
             card('Empfänger', String(st.total)) +
             card('Offen', String(st.offen)) +

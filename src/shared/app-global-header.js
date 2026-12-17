@@ -67,6 +67,13 @@ export function ensureAppHeaderChrome() {
             .catch(function () {
                 /* ignore */
             });
+        import('./app-mobile-nav.js')
+                .then(function (m) {
+                        if (m && typeof m.bootAppMobileNav === 'function') m.bootAppMobileNav();
+                })
+                .catch(function () {
+                        /* ignore */
+                });
         bootGlobalHeaderQuickSearch();
         return true;
     }
@@ -133,6 +140,13 @@ export function mountAppGlobalHeader() {
     import('./it-workspace-shell.js')
         .then(function (m) {
             if (m && typeof m.bootItWorkspaceShell === 'function') m.bootItWorkspaceShell();
+        })
+        .catch(function () {
+            /* ignore */
+        });
+    import('./app-mobile-nav.js')
+        .then(function (m) {
+            if (m && typeof m.bootAppMobileNav === 'function') m.bootAppMobileNav();
         })
         .catch(function () {
             /* ignore */

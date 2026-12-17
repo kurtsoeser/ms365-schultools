@@ -23,10 +23,10 @@ export const SOURCE_LABEL = {
 
 /** Welche Persona darf welchen Layer sehen (IT sieht alles). `self` = angemeldet ohne Portal-Rolle. */
 export const SOURCE_AUDIENCE = {
-    me: ['it', 'lehrer', 'schueler', 'self'],
-    schul: ['it', 'lehrer', 'schueler'],
-    lehrer: ['it', 'lehrer'],
-    schueler: ['it', 'schueler']
+    me: ['it', 'direktion', 'verwaltung', 'kv', 'lehrer', 'schueler', 'self'],
+    schul: ['it', 'direktion', 'verwaltung', 'kv', 'lehrer', 'schueler'],
+    lehrer: ['it', 'direktion', 'verwaltung', 'kv', 'lehrer'],
+    schueler: ['it', 'direktion', 'verwaltung', 'schueler']
 };
 
 /**
@@ -35,10 +35,10 @@ export const SOURCE_AUDIENCE = {
  * `self`: zumindest eigener Outlook-Kalender (auch ohne Lehrerliste/IT-Rolle).
  */
 export const SOURCE_WRITE_AUDIENCE = {
-    me: ['it', 'lehrer', 'schueler', 'self'],
-    schul: ['it', 'lehrer'],
-    lehrer: ['it', 'lehrer'],
-    schueler: ['it', 'schueler']
+    me: ['it', 'direktion', 'verwaltung', 'kv', 'lehrer', 'schueler', 'self'],
+    schul: ['it', 'direktion', 'verwaltung', 'kv', 'lehrer'],
+    lehrer: ['it', 'direktion', 'kv', 'lehrer'],
+    schueler: ['it', 'verwaltung']
 };
 
 /**
@@ -61,6 +61,25 @@ export function audienceKeyFromPersonas(personas) {
     if (personas.isSchueler) return 'schueler';
     // Angemeldet, Portal-Rolle noch nicht zugeordnet → eigener Kalender bleibt nutzbar
     if (personas.loggedIn) return 'self';
+    return '';
+}
+
+/**
+ * Kalender-Audience aus der zentralen Identität (Mehrfachrollen:
+ * stärkste Kalender-Sicht gewinnt, Schüler:in nie Lehrer-Layer).
+ * Unbekannt + angemeldet = nur eigener Kalender (fail-closed).
+ * @param {{roles?: string[], loggedIn?: boolean, user?: {email?: string}}|null|undefined} identity
+ * @returns {'it'|'direktion'|'verwaltung'|'kv'|'lehrer'|'schueler'|'self'|''}
+ */
+export function audienceKeyFromIdentity(identity) {
+    if (!identity) return '';
+    const roles = (Array.isArray(identity.roles) ? identity.roles : []).map((r) =>
+        String(r || '').trim().toLowerCase()
+    );
+    for (const role of ['it', 'direktion', 'verwaltung', 'kv', 'lehrer', 'schueler']) {
+        if (roles.includes(role)) return role;
+    }
+    if (identity.loggedIn || (identity.user && identity.user.email)) return 'self';
     return '';
 }
 
@@ -407,8 +426,8 @@ export function resolveEnabledSources(settings, opts) {
     push(SOURCE_IDS.LEHRER, SOURCE_LABEL.lehrer, 'user', s.lehrerkalenderUpn);
     push(SOURCE_IDS.SCHUELER, SOURCE_LABEL.schueler, 'user', s.schuelerkalenderUpn);
 
-    // Persönlich gewählte Gruppenkalender bleiben auch ohne Portal-Rolle sichtbar.
-    (s.groupCalendars || []).forEach((g) => {
+    // Gruppenkalender nur für bekannte Rollen; unbekannt = nur eigener Kalender.
+    if (audience && audience !== 'self') (s.groupCalendars || []).forEach((g) => {
         const sid = groupSourceId(g.id);
         out.push({
             id: sid,
@@ -440,8 +459,10 @@ export function filterEventsByVisibleSources(events, settings, opts) {
     const allowed = new Set(resolved.map((s) => s.id));
     return (events || []).filter((ev) => {
         const id = String((ev && ev.sourceId) || '').trim();
-        if (!id) return true;
-        if (allowed.size && !allowed.has(id)) return false;
+        // Tool-Fristen kommen bereits identitätsgefiltert aus der Aggregation.
+        if (id.startsWith('tool:')) return !!(opts && opts.toolEntriesFiltered);
+        if (!id) return false;
+        if (!allowed.has(id)) return false;
         return vis.has(id);
     });
 }

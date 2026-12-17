@@ -52,6 +52,7 @@ import {
     pushTechnikMeldung
 } from './technik-meldungen-sync.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import { renderProcessChain } from '../../shared/prozesskette.js';
 import {
     bindToolViewNavigation,
     renderToolViewNavigation
@@ -741,6 +742,9 @@ export function mountApp(root) {
                   esc(m.kommentar) +
                   '</p>'
                 : '') +
+            '<details class="ag-item__detail"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;">Ablauf ansehen</summary>' +
+            renderProcessChain(null, 'technik', m) +
+            '</details>' +
             '<div class="ag-item__actions">' +
             actions +
             (canCommentOnMeldung(m, ctx)

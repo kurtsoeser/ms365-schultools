@@ -36,6 +36,7 @@ import {
     kostenAmpelLabel,
     kostenLimitForTyp
 } from './schulaktivitaeten-planer-logic.js';
+import { identityForDetail, renderProcessChain } from '../../shared/prozesskette.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -559,6 +560,16 @@ export function renderActivityDrawer(state) {
           </section>`
                   : ''
           }
+
+          ${renderProcessChain(
+              identityForDetail({
+                  roles: [state.role === 'admin' ? 'direktion' : state.role],
+                  email: personaEmail,
+                  kvClasses: kvCodes
+              }),
+              'schulaktivitaeten',
+              { ...it, klasseCodes: klassen, erstellerEmail: it.beantragtVon }
+          )}
 
           ${renderStatusBlock(it, state)}
 

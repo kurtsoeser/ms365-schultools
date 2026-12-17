@@ -33,6 +33,7 @@ import {
     direktionUsersFromTenantStammdaten
 } from '../tools/freistellung-planer/freistellung-planer-direktion-users.js';
 import { userIsDesignatedSchoolIt } from './designated-school-it.js';
+import { buildIdentity, resolveIdentity } from './identity-resolver.js';
 import {
     matchTeacherByEmail,
     matchStudentByEmail
@@ -404,9 +405,27 @@ export function resolveNonItDashboardPersona(opts) {
  *   globalAdmin?: boolean,
  *   operator?: boolean,
  *   schularbeitenRoles: string[],
- *   freistellungRoles: string[]
+ *   freistellungRoles: string[],
+ *   identity?: object,
+ *   isDirektion?: boolean,
+ *   isVerwaltung?: boolean,
+ *   isKv?: boolean,
+ *   kvClasses?: string[]
  * }} DashboardPersonas
  */
+
+/** Zentrale Identität an Persona-Ergebnis hängen (eine Quelle). */
+function withIdentity(personas, identity) {
+    const roles = identity && Array.isArray(identity.roles) ? identity.roles : [];
+    return {
+        ...personas,
+        identity: identity || null,
+        isDirektion: roles.includes('direktion'),
+        isVerwaltung: roles.includes('verwaltung'),
+        isKv: roles.includes('kv'),
+        kvClasses: (identity && identity.kvClasses) || []
+    };
+}
 
 /**
  * Nur für Homepage-Screenshots (`?landingShot=1&persona=it|lehrer|schueler`).
@@ -445,7 +464,7 @@ export function landingShotDashboardPersonas(search) {
     }
 
     if (who === 'it') {
-        return {
+        return withIdentity({
             filtering: false,
             loggedIn: true,
             isIt: true,
@@ -455,10 +474,10 @@ export function landingShotDashboardPersonas(search) {
             personaSource: 'landing-shot',
             schularbeitenRoles: ['admin'],
             freistellungRoles: ['direktion']
-        };
+        }, buildIdentity({ loggedIn: true, globalAdmin: true }));
     }
 
-    return {
+    return withIdentity({
         filtering: true,
         loggedIn: true,
         isIt: false,
@@ -467,7 +486,10 @@ export function landingShotDashboardPersonas(search) {
         personaSource: 'landing-shot',
         schularbeitenRoles: who === 'schueler' ? ['schueler'] : ['lehrer'],
         freistellungRoles: who === 'schueler' ? ['schueler'] : ['lehrer']
-    };
+    }, buildIdentity({
+        loggedIn: true,
+        personRoles: who === 'schueler' ? { schueler: true } : { lehrer: true }
+    }));
 }
 
 /**
@@ -478,7 +500,7 @@ export async function resolveDashboardPersonas() {
     if (landingShot) return landingShot;
 
     if (!isLoggedIn()) {
-        return {
+        return withIdentity({
             filtering: false,
             loggedIn: false,
             isIt: false,
@@ -486,15 +508,16 @@ export async function resolveDashboardPersonas() {
             isSchueler: false,
             schularbeitenRoles: [],
             freistellungRoles: []
-        };
+        }, buildIdentity({ loggedIn: false }));
     }
 
-    const [schularbeitenRoles, freistellungRoles, globalAdmin, operator, designatedSchoolIt] = await Promise.all([
+    const [schularbeitenRoles, freistellungRoles, globalAdmin, operator, designatedSchoolIt, identity] = await Promise.all([
         resolveSchularbeitenRoles(),
         resolveFreistellungRoles(),
         userIsEntraGlobalAdministrator(),
         resolveOperatorFlag(),
-        userIsDesignatedSchoolIt()
+        userIsDesignatedSchoolIt(),
+        resolveIdentity().catch(() => buildIdentity({ loggedIn: true }))
     ]);
 
     const stammdatenScope = loadStammdatenScope();
@@ -503,7 +526,7 @@ export async function resolveDashboardPersonas() {
     const fullAccess = globalAdmin || operator || designatedSchoolIt;
 
     if (fullAccess) {
-        return {
+        return withIdentity({
             filtering: false,
             loggedIn: true,
             isIt: true,
@@ -514,7 +537,7 @@ export async function resolveDashboardPersonas() {
             designatedSchoolIt: !!designatedSchoolIt,
             schularbeitenRoles,
             freistellungRoles
-        };
+        }, identity);
     }
 
     const groupsConfigured = dashboardAudienceGroupsConfigured();
@@ -538,13 +561,17 @@ export async function resolveDashboardPersonas() {
         studentMatch: !!(stammdatenScope && stammdatenScope.studentMatch)
     });
 
-    return {
+    const identityRoles = identity && Array.isArray(identity.roles) ? identity.roles : [];
+    const identityStaff = identityRoles.some((r) =>
+        ['direktion', 'verwaltung', 'kv', 'lehrer'].includes(r)
+    );
+    return withIdentity({
         filtering: true,
         loggedIn: true,
-        unknownUser: !!decided.unknownUser,
+        unknownUser: !!decided.unknownUser && !identityStaff,
         isIt: false,
-        isLehrer: decided.isLehrer,
-        isSchueler: decided.isSchueler,
+        isLehrer: decided.isLehrer || identityStaff,
+        isSchueler: decided.isSchueler && !identityStaff,
         personaSource: decided.personaSource,
         personaDiagnostics: buildPersonaDiagnostics(stammdatenScope, groupsConfigured),
         globalAdmin: !!globalAdmin,
@@ -552,5 +579,5 @@ export async function resolveDashboardPersonas() {
         designatedSchoolIt: !!designatedSchoolIt,
         schularbeitenRoles,
         freistellungRoles
-    };
+    }, identity);
 }
