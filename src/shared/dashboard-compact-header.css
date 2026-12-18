@@ -685,3 +685,134 @@ body.app-shell-chrome:has(#ms365HeaderSchulregister) .app-tool-subheader .toolba
 .dash-compact-header__actions .ms365-backup-panel__status--warn {
     color: #9a3412;
 }
+
+/* Rollen-Chip + Sheet */
+.dash-compact-header__brand .app-name--short { display: none; }
+.ms365-header-identity { position: relative; flex: 0 0 auto; }
+.ms365-header-identity__btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    min-height: 44px; min-width: 44px; padding: 6px 10px;
+    border: 1px solid var(--border, #d0d7de); border-radius: 999px;
+    background: var(--card, #fff); color: var(--heading, #1e2440);
+    font: inherit; font-size: 0.82rem; font-weight: 800; cursor: pointer;
+    white-space: nowrap;
+}
+.ms365-header-identity__sheet {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 80;
+    width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+    padding: 14px; border: 1px solid var(--border, #d0d7de); border-radius: 14px;
+    background: var(--card, #fff); color: var(--heading, #1e2440);
+    box-shadow: 0 16px 44px rgba(15, 23, 42, 0.2); overflow-wrap: anywhere;
+    font-size: 0.9rem; line-height: 1.45;
+}
+.ms365-header-identity__sheet ul { margin: 0.4rem 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; }
+.ms365-header-identity__sheet p { margin: 0.4rem 0; }
+
+/*
+ * Mobil (320/360/390px): Zeile 1 Logo + MS365 + Bereich/Rolle/Profil,
+ * Zeile 2 Suche volle Breite. Kein Overlap: dashboard-ui-spec.css setzt
+ * sonst grid-row:1 für die Suche und drückt sie in Zeile 1 (Screenshot).
+ */
+@media (max-width: 767px) {
+    body.app-shell-chrome .header.dash-compact-header .dash-compact-header__bar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        gap: 8px;
+        padding: 8px 10px;
+        min-height: 0;
+        box-sizing: border-box;
+        max-width: 100%;
+    }
+    body.app-shell-chrome .header.dash-compact-header .dash-compact-header__brand {
+        grid-column: 1; grid-row: 1; min-width: 0; gap: 8px; min-height: 44px;
+    }
+    body.app-shell-chrome .dash-compact-header__brand .app-name--full { display: none; }
+    body.app-shell-chrome .dash-compact-header__brand .app-name--short {
+        display: inline; max-width: none; font-size: 1rem; white-space: nowrap;
+    }
+    body.app-shell-chrome .header.dash-compact-header .dash-compact-header__actions {
+        grid-column: 2; grid-row: 1; gap: 6px; min-width: 0; flex-wrap: nowrap;
+    }
+    /* Sekundäre Header-Elemente mobil ausblenden (in Mehr/Einstellungen erreichbar) */
+    body.app-shell-chrome .dash-compact-header__actions .ms365-backup-header,
+    body.app-shell-chrome .dash-compact-header__actions .ms365-header-school-switch,
+    body.app-shell-chrome .dash-compact-header__actions > .ms365-header-schulregister {
+        display: none !important;
+    }
+    body.app-shell-chrome .dash-compact-header__actions .ms365-header-shell-switch__btn {
+        width: auto; min-width: 44px; min-height: 44px; padding: 6px 9px; gap: 5px;
+    }
+    body.app-shell-chrome .dash-compact-header__actions .ms365-header-shell-switch__label {
+        display: inline; font-size: 0.8rem;
+    }
+    body.app-shell-chrome .dash-compact-header__actions #ms365AuthWidget .btn,
+    body.app-shell-chrome .dash-compact-header__actions .ms365-auth-menu__trigger {
+        min-width: 44px; min-height: 44px; padding: 4px;
+    }
+    body.app-shell-chrome .header.dash-compact-header .dash-compact-header__center {
+        grid-column: 1 / -1; grid-row: 2; width: 100%; max-width: none;
+        justify-self: stretch; min-width: 0;
+    }
+    body.app-shell-chrome .dash-compact-header__search-slot { flex: 1 1 auto; width: 100%; min-width: 0; }
+    body.app-shell-chrome .dash-compact-header__search .dashboard-search-wrap { width: 100%; min-width: 0; }
+    body.app-shell-chrome .dash-compact-header__search .dashboard-search-wrap input {
+        width: 100% !important; min-width: 0; min-height: 44px;
+        font-size: 16px !important; box-sizing: border-box;
+    }
+    body.app-shell-chrome .dash-compact-header__search-dash-link { display: none; }
+}
+@media (max-width: 420px) {
+    /* Portal/IT-Label bleibt verständlich; Rollen-Chip weicht (Quelle im Profil) */
+    body.app-shell-chrome .ms365-header-identity { display: none; }
+    body.app-shell-chrome .dash-compact-header__actions .ms365-header-shell-switch__btn { padding-inline: 7px; gap: 4px; }
+    body.app-shell-chrome .dash-compact-header__actions .ms365-header-shell-switch__label { display: inline; }
+}
+@media (max-width: 340px) {
+    body.app-shell-chrome .header.dash-compact-header .dash-compact-header__bar { padding-inline: 8px; gap: 6px; }
+    body.app-shell-chrome .dash-compact-header__brand { gap: 6px; }
+    body.app-shell-chrome .dash-compact-header__brand .app-name--short { font-size: 0.92rem; }
+}
+
+
+/* Viewport-Containment (Screenshot Dark Mode): Header exakt Viewportbreite,
+   Profil vollständig sichtbar, Karten gleiche Ränder, kein Overflow. */
+@media (max-width: 767px) {
+    html, body.app-shell-chrome { width: 100%; max-width: 100%; overflow-x: clip; }
+    body.app-shell-chrome { padding-inline: 0; }
+    body.app-shell-chrome > .container,
+    body.app-shell-chrome > .container.page-card,
+    body.app-shell-chrome > .page-card {
+        width: 100%; max-width: 100%; min-width: 0; margin-inline: 0; box-sizing: border-box;
+    }
+    body.app-shell-chrome .header.dash-compact-header {
+        width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+    }
+    body.app-shell-chrome .dash-compact-header__bar { width: 100%; max-width: 100%; }
+    body.app-shell-chrome .dash-compact-header__brand { flex: 0 1 auto; overflow: hidden; }
+    body.app-shell-chrome .dash-compact-header__actions { flex: 0 0 auto; max-width: 100%; }
+    body.app-shell-chrome .dash-compact-header__actions #ms365AuthWidget,
+    body.app-shell-chrome .dash-compact-header__actions .ms365-auth-widget {
+        flex: 0 0 auto; max-width: 52px; min-width: 0;
+    }
+    body.app-shell-chrome .dash-compact-header__actions .ms365-auth-menu__trigger {
+        max-width: 52px; overflow: hidden; white-space: nowrap;
+    }
+    body.page-dashboard.app-shell-chrome .dash-portal-shell {
+        grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 100%; min-width: 0;
+    }
+    body.page-dashboard .dash-portal-shell__main {
+        width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+        padding-inline: 16px;
+    }
+    body.page-dashboard .dash-portal-school,
+    body.page-dashboard .dash-portal-heute,
+    body.page-dashboard .dash-portal-briefing,
+    body.page-dashboard .dash-portal-briefing__card,
+    body.page-dashboard .dash-portal-section {
+        width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; margin-inline: 0;
+    }
+    body.page-dashboard .dash-portal-briefing__grid {
+        grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 100%; min-width: 0;
+    }
+    body.page-dashboard .dash-portal-briefing__card { grid-column: 1 / -1 !important; }
+}

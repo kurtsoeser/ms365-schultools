@@ -287,14 +287,19 @@ export function taskRowToolId(row) {
  */
 export function taskRowDescription(href, toolId, titleFallback) {
     const id = String(toolId || '').trim();
-    const fromSpec = specToolDescription(id);
-    if (fromSpec) return truncateCatalogDescription(fromSpec, 100);
+    const title = String(titleFallback || '').trim().toLowerCase();
+    const usable = (text) => {
+        const t = String(text || '').trim();
+        // Beschreibung nur einmal: nie den Titel als Beschreibung wiederholen
+        // (Setup-Zeilen zeigten z. B. „Maturaanmeldung Setup“ doppelt).
+        return t && t.toLowerCase() !== title ? truncateCatalogDescription(t, 100) : '';
+    };
+    const fromSpec = usable(specToolDescription(id));
+    if (fromSpec) return fromSpec;
     const copy = lookupToolCopy(href);
-    if (copy && copy.desc) return copy.desc;
-    const fromTip = id ? catalogCardDescription(id, '') : '';
-    if (fromTip) return truncateCatalogDescription(fromTip, 100);
-    const fb = String(titleFallback || '').trim();
-    return fb ? truncateCatalogDescription(fb, 100) : '';
+    const fromCopy = usable(copy && copy.desc);
+    if (fromCopy) return fromCopy;
+    return usable(id ? catalogCardDescription(id, '') : '');
 }
 
 /**

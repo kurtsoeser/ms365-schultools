@@ -272,6 +272,7 @@ export function buildIdentity(signals) {
         kvClasses,
         studentClass,
         primaryRole: roles[0] || '',
+        resolvedAt: Date.now(),
         toolPermissions: {}
     };
     identity.toolPermissions = toolPermissionsForIdentity(identity, s.toolSettings);
@@ -326,15 +327,67 @@ function isLoggedIn() {
 
 function isOperator() {
     try {
-        return !!(
-            typeof window !== 'undefined' &&
-            window.ms365OperatorAccess &&
-            typeof window.ms365OperatorAccess.isOperatorCached === 'function' &&
-            window.ms365OperatorAccess.isOperatorCached()
-        );
+        const oa = typeof window !== 'undefined' ? window.ms365OperatorAccess : null;
+        if (!oa) return false;
+        // operator-access.js bietet isCurrentUserOperator(); ein früher
+        // abgefragtes isOperatorCached() existiert nicht und ließ den
+        // Betreiber nie als IT durch (Kurt: „Kein Zugriff“ als IT-Admin).
+        if (typeof oa.isCurrentUserOperator === 'function') return !!oa.isCurrentUserOperator();
+        if (typeof oa.isOperatorCached === 'function') return !!oa.isOperatorCached();
+        return false;
     } catch {
         return false;
     }
+}
+
+async function refreshOperator() {
+    if (isOperator()) return true;
+    try {
+        const oa = typeof window !== 'undefined' ? window.ms365OperatorAccess : null;
+        if (oa && typeof oa.refreshOperatorStatus === 'function') {
+            return !!(await oa.refreshOperatorStatus({ force: false }));
+        }
+    } catch {
+        /* fail-closed */
+    }
+    return isOperator();
+}
+
+export const IDENTITY_SOURCE_LABELS = {
+    'global-admin': 'Globaler Administrator (Microsoft 365)',
+    'designated-school-it': 'Eingetragener IT-Kontakt der Schule',
+    operator: 'Betreiber der MS365-Schul-Tools',
+    'entra-gruppe': 'Microsoft-365-Gruppe',
+    personenliste: 'Personenliste in den Tool-Einstellungen',
+    stammdaten: 'Stammdaten der Schule',
+    'stammdaten-kv': 'Klassenvorstand laut Stammdaten',
+    'kv-ist-lehrkraft': 'Klassenvorstand ist auch Lehrkraft'
+};
+export const IDENTITY_ROLE_LABELS = {
+    it: 'IT',
+    direktion: 'Direktion',
+    verwaltung: 'Verwaltung',
+    kv: 'Klassenvorstand',
+    lehrer: 'Lehrkraft',
+    schueler: 'Schüler:in'
+};
+
+/** Diagnose „Warum sehe ich das?“: erkannte Rollen mit Quelle in Klartext. */
+export function identityDiagnosis(identity) {
+    const roles = identity && Array.isArray(identity.roles) ? identity.roles : [];
+    const sources = (identity && identity.sources) || {};
+    return {
+        loggedIn: !!(identity && identity.loggedIn),
+        email: String((identity && identity.user && identity.user.email) || ''),
+        unknown: !roles.length,
+        roles: roles.map((role) => ({
+            role,
+            label: IDENTITY_ROLE_LABELS[role] || role,
+            sources: (sources[role] || []).map(
+                (src) => IDENTITY_SOURCE_LABELS[src] || src
+            )
+        }))
+    };
 }
 
 function stammdatenSignals(email) {
@@ -488,9 +541,10 @@ async function gatherIdentity() {
         it: uniq([sa.groupAdminId])
     };
     const allGroupIds = uniq(Object.values(groupRoles).flat());
-    const [globalAdmin, designatedIt, member] = await Promise.all([
+    const [globalAdmin, designatedIt, operator, member] = await Promise.all([
         userIsEntraGlobalAdministrator().catch(() => false),
         userIsDesignatedSchoolIt().catch(() => false),
+        refreshOperator().catch(() => false),
         allGroupIds.length
             ? fetchUserMemberGroupIds(allGroupIds).catch(() => new Set())
             : Promise.resolve(new Set())
@@ -501,7 +555,7 @@ async function gatherIdentity() {
         loggedIn: true,
         globalAdmin: !!globalAdmin,
         designatedIt: !!designatedIt,
-        operator: isOperator(),
+        operator: !!operator,
         memberGroupIds: [...member],
         groupRoles,
         personRoles: {
@@ -527,13 +581,30 @@ async function gatherIdentity() {
  * clearIdentityCache() (Logout, Rollen-/Einstellungsänderung).
  * @param {{force?: boolean}} [opts]
  */
+let identityListenersBound = false;
+function bindIdentityInvalidation() {
+    if (identityListenersBound || typeof window === 'undefined') return;
+    identityListenersBound = true;
+    ['ms365-auth-state-changed', 'ms365-license-changed'].forEach((name) => {
+        window.addEventListener(name, () => clearIdentityCache());
+    });
+}
+
 export async function resolveIdentity(opts) {
+    bindIdentityInvalidation();
     const force = !!(opts && opts.force);
     const key = cacheKeyFor(accountInfo());
     if (!force) {
-        if (memoryCache && cacheKeyFor(memoryCache.user || {}) === key) return memoryCache;
+        const staleUnknown = (id) =>
+            id &&
+            id.unknown &&
+            key !== 'anonymous' &&
+            (isOperator() || Date.now() - Number(id.resolvedAt || 0) > 30000);
+        if (memoryCache && cacheKeyFor(memoryCache.user || {}) === key && !staleUnknown(memoryCache)) {
+            return memoryCache;
+        }
         const cached = readSessionCache(key);
-        if (cached) {
+        if (cached && !staleUnknown(cached)) {
             memoryCache = cached;
             return cached;
         }
@@ -542,7 +613,10 @@ export async function resolveIdentity(opts) {
     inFlight = gatherIdentity()
         .then((identity) => {
             memoryCache = identity;
-            writeSessionCache(key, identity);
+            // Unbekannt nicht in der Session festschreiben: Global-Admin-,
+            // Lizenz- oder Betreiber-Token kann erst nach dem ersten
+            // Auflösen da sein (sonst bleibt echte IT 20 Min. ausgesperrt).
+            if (!identity.unknown) writeSessionCache(key, identity);
             try {
                 if (typeof window !== 'undefined') {
                     window.__ms365IdentityLast = identity;

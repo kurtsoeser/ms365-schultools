@@ -281,3 +281,16 @@ html.ms365-product-tour-active .ms365-onboarding-overlay__toggle {
     visibility: hidden;
     pointer-events: none;
 }
+
+/* Mobil inline im Inhalt: überlagert nichts, Touch >= 44px */
+.ms365-onboarding-overlay__toggle.is-inline {
+    position: static;
+    margin: 10px 12px 4px;
+    min-height: 44px;
+    box-shadow: none;
+}
+@media (max-width: 767px) {
+    .ms365-setup-overlay {
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+}

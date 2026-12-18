@@ -44,15 +44,35 @@ const KEY_LABELS = {
     groupLehrerName: 'Lehrkräfte-Gruppe',
     groupSchuelerName: 'Schüler-Gruppe',
     groupDirektionName: 'Direktion-Gruppe',
-    groupAdminName: 'Verwaltung-Gruppe',
+    groupAdminName: 'Verwaltungs-Gruppe',
     groupKvName: 'KV-Gruppe',
     emailDirektion: 'Genehmiger',
-    adminEmails: 'Admin-Mails',
+    adminEmails: 'Admin-E-Mails',
     lehrerUsers: 'Lehrkräfte (Personen)',
     direktionUsers: 'Direktion (Personen)',
     adminUsers: 'Verwaltung (Personen)',
-    schuelerUsers: 'Schüler (Personen)'
+    schuelerUsers: 'Schüler:innen (Personen)',
+    kvUsers: 'Klassenvorstände (Personen)'
 };
+
+/** Roh-Schlüssel (list/flow/email/…) in Klartext übersetzen. */
+export function permissionKeyLabel(key) {
+    const k = String(key || '');
+    if (KEY_LABELS[k]) return KEY_LABELS[k];
+    const lower = k.toLowerCase();
+    if (lower.startsWith('list')) return 'SharePoint-Liste';
+    if (lower.startsWith('flow')) return 'Automation (Power Automate)';
+    if (lower.startsWith('email') || lower.startsWith('mail')) return 'E-Mail';
+    if (lower.startsWith('group')) return 'Microsoft-365-Gruppe';
+    if (lower.startsWith('site') || lower.includes('sharepoint')) return 'SharePoint-Seite';
+    if (lower.startsWith('class') || lower.startsWith('klasse')) return 'Klasse';
+    if (lower.includes('genehm')) return 'Genehmiger';
+    if (lower.includes('admin')) return 'Verwaltung';
+    if (lower.includes('direktion') || lower.includes('schulleitung')) return 'Direktion';
+    if (lower.includes('lehrer')) return 'Lehrkräfte';
+    if (lower.includes('schueler') || lower.includes('schüler')) return 'Schüler:innen';
+    return '';
+}
 
 /**
  * @param {unknown} raw
@@ -62,14 +82,26 @@ export function summarizePermissionRecord(raw) {
     const o = raw && typeof raw === 'object' ? /** @type {Record<string, unknown>} */ (raw) : {};
     /** @type {string[]} */
     const lines = [];
+    const push = (line) => {
+        if (line && !lines.includes(line)) lines.push(line);
+    };
     Object.keys(o).forEach((key) => {
         const value = o[key];
-        const label = KEY_LABELS[key] || humanKey(key);
+        const label = permissionKeyLabel(key);
+        if (!label) return;
         if (typeof value === 'string') {
             const text = value.trim();
             if (!text) return;
             if (/id$/i.test(key) && !text.includes('@')) return;
-            if (/name|email|mail/i.test(key) || text.includes('@')) lines.push(label + ': ' + text);
+            if (/^https?:\/\//i.test(text) && label === 'SharePoint-Seite') {
+                push(label + ': eingerichtet');
+                return;
+            }
+            push(label + ': ' + text);
+            return;
+        }
+        if (typeof value === 'boolean') {
+            if (value) push(label + ': aktiv');
             return;
         }
         if (!Array.isArray(value) || !value.length) return;
@@ -81,19 +113,9 @@ export function summarizePermissionRecord(raw) {
                 return String(row.displayName || row.name || row.mail || row.email || '').trim();
             })
             .filter(Boolean);
-        if (people.length) lines.push(label + ': ' + people.join(', '));
+        if (people.length) push(label + ': ' + people.join(', '));
     });
     return lines;
-}
-
-/**
- * @param {string} key
- */
-function humanKey(key) {
-    return String(key || '')
-        .replace(/([A-Z])/g, ' $1')
-        .replace(/[_-]+/g, ' ')
-        .trim();
 }
 
 /**
