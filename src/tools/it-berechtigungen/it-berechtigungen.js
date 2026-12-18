@@ -3,6 +3,8 @@
  */
 import { readAppRoleInventory } from '../../shared/app-role-inventory.js';
 import { announceAppRole } from '../../shared/app-role-chrome.js';
+import { clearIdentityCache, resolveIdentity } from '../../shared/identity-resolver.js';
+import { mountToolSettings } from '../../shared/tool-settings.js';
 
 function esc(value) {
     return String(value || '')
@@ -60,9 +62,26 @@ function render() {
     announceAppRole({ appId: 'it-berechtigungen', role: 'it', source: 'school-it', email });
 }
 
+async function renderToolSettings() {
+    const root = document.getElementById('itToolSettings');
+    if (!root) return;
+    const identity = await resolveIdentity().catch(() => null);
+    mountToolSettings(root, {
+        identity,
+        onSave: () => clearIdentityCache()
+    });
+}
+
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', render);
+    document.addEventListener('DOMContentLoaded', () => {
+        render();
+        renderToolSettings();
+    });
 } else {
     render();
+    renderToolSettings();
 }
-window.addEventListener('ms365-auth-state-changed', render);
+window.addEventListener('ms365-auth-state-changed', () => {
+    render();
+    renderToolSettings();
+});

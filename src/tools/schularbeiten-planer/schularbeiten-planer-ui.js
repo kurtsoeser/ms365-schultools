@@ -38,6 +38,7 @@ import {
 import { printTableCaption } from './schularbeiten-planer-export.js';
 import { describeClassGroupLink, countPersonalCalendarLinked } from './schularbeiten-planer-calendar-sync.js';
 import { loadPermissionsConfig } from './schularbeiten-planer-permissions.js';
+import { identityForDetail, renderProcessChain } from '../../shared/prozesskette.js';
 import { htmlSchularbeitenEntraPermGrid } from './schularbeiten-permissions-ui.js';
 import {
     isPlanerDemoRoleUiEnabled,
@@ -1686,6 +1687,16 @@ function renderDetailModal(state) {
           ${semLabel ? `<div><dt>Semester</dt><dd>${esc(semLabel)}</dd></div>` : ''}
           ${sa.thema ? `<div class="sa-dl__full"><dt>Thema</dt><dd>${esc(sa.thema)}</dd></div>` : ''}
         </dl>
+        ${renderProcessChain(
+            identityForDetail({
+                roles: [state.role === 'admin' ? 'direktion' : state.role],
+                email: state.accountEmail || state.demoPersonaEmail || '',
+                kvClasses: state.kvKlassen || [],
+                studentClass: state.role === 'schueler' ? sa.klasseCode : ''
+            }),
+            'schularbeiten',
+            sa
+        )}
         ${sa.notiz ? `<div class="sa-modal__note"><span class="sa-modal__note-label">Notiz</span><p>${esc(sa.notiz)}</p></div>` : ''}
         ${sa.ablehnungsGrund ? `<div class="sa-modal__note sa-modal__note--warn"><span class="sa-modal__note-label">Ablehnung</span><p>${esc(sa.ablehnungsGrund)}</p></div>` : ''}
         ${

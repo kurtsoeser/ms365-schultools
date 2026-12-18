@@ -1,7 +1,7 @@
 /**
  * Ablauf-Apps (Einsammler, Elternbrief, Krankmeldung, Kollegium):
- * Admin = Schulleitung / SA-Admin / Verwaltung / Schul-IT – nicht nur Mail-Listen.
- * Docs: rollen-vertrag.md Welle 3.
+ * Rollen getrennt ausweisen (Direktion / Verwaltung / IT / Tool-Admin),
+ * `isAdmin` bleibt als Kompatibilitäts-Summe. Docs: identitaets-resolver.md.
  */
 import { readDemoRoleOverrideFromUrl } from './app-role-switcher-policy.js';
 import { userIsDesignatedSchoolIt } from './designated-school-it.js';
@@ -41,6 +41,38 @@ export function ablaufAdminGroupIds() {
         /* ignore */
     }
     return [...new Set(ids.map((x) => String(x).trim()).filter(Boolean))];
+}
+
+/**
+ * Gruppen je getrennter Ablauf-Rolle (IT-Einstellungen der Tools).
+ * @returns {{direktion: string[], verwaltung: string[], admin: string[]}}
+ */
+export function ablaufAdminGroupIdsByRole() {
+    const out = { direktion: [], verwaltung: [], admin: [] };
+    try {
+        const aud = loadSchoolAdminGroups();
+        if (aud.schulleitungGroupId) out.direktion.push(aud.schulleitungGroupId);
+        if (aud.verwaltungGroupId) out.verwaltung.push(aud.verwaltungGroupId);
+    } catch {
+        /* ignore */
+    }
+    try {
+        const sa = loadSaPerms();
+        if (sa.groupAdminId) out.admin.push(sa.groupAdminId);
+    } catch {
+        /* ignore */
+    }
+    try {
+        const fr = loadFrPerms();
+        if (fr.groupDirektionId) out.direktion.push(fr.groupDirektionId);
+        if (fr.groupVerwaltungStaffId) out.verwaltung.push(fr.groupVerwaltungStaffId);
+    } catch {
+        /* ignore */
+    }
+    for (const k of Object.keys(out)) {
+        out[k] = [...new Set(out[k].map((x) => String(x).trim()).filter(Boolean))];
+    }
+    return out;
 }
 
 /**
@@ -137,6 +169,39 @@ export function isAblaufAdminFromStammdaten(email, opts) {
 }
 
 /**
+ * Getrennte Stammdaten-Rollen statt pauschalem Admin.
+ * @param {string} email
+ * @returns {string[]} Teilmenge von direktion/verwaltung/it/admin
+ */
+export function ablaufStammdatenRoles(email) {
+    const em = String(email || '').trim().toLowerCase();
+    if (!em) return [];
+    const roles = new Set();
+    try {
+        if (typeof window === 'undefined' || typeof window.ms365TenantSettingsLoad !== 'function') {
+            return [];
+        }
+        const core = window.ms365TenantSettingsLoad();
+        const data = (core && core.data) || core || {};
+        for (const a of Array.isArray(data.admin) ? data.admin : []) {
+            if (String((a && a.email) || '').trim().toLowerCase() === em) roles.add('admin');
+        }
+        for (const a of Array.isArray(data.administration) ? data.administration : []) {
+            if (String((a && a.email) || '').trim().toLowerCase() !== em) continue;
+            const role = String((a && (a.role || a.group || a.code || a.tier)) || '').toLowerCase();
+            if (!role) roles.add('admin');
+            else if (role.includes('schulleitung') || role.includes('direktion')) roles.add('direktion');
+            else if (role.includes('verwaltung') || role.includes('sekretariat')) roles.add('verwaltung');
+            else if (role.includes('it') || role.includes('technik')) roles.add('it');
+            else if (role.includes('admin')) roles.add('admin');
+        }
+    } catch {
+        /* ignore */
+    }
+    return [...roles];
+}
+
+/**
  * @param {string} [email]
  * @param {{
  *   legacyAdminEmails?: string[],
@@ -153,6 +218,7 @@ export async function resolveAblaufAdminAccess(email, opts) {
     if (demo) {
         return {
             isAdmin: true,
+            roles: ['direktion', 'verwaltung', 'it'],
             sources: ['demo'],
             demo: true,
             entraConfigured: true
@@ -161,12 +227,15 @@ export async function resolveAblaufAdminAccess(email, opts) {
 
     /** @type {string[]} */
     const sources = [];
+    const roles = new Set();
+    const byRole = ablaufAdminGroupIdsByRole();
     const groupIds = ablaufAdminGroupIds();
     const entraConfigured = groupIds.length > 0;
 
     try {
         if (await userIsEntraGlobalAdministrator()) {
             sources.push('global-admin');
+            roles.add('it');
         }
     } catch {
         /* ignore */
@@ -174,6 +243,7 @@ export async function resolveAblaufAdminAccess(email, opts) {
     try {
         if (await userIsDesignatedSchoolIt()) {
             sources.push('school-it');
+            roles.add('it');
         }
     } catch {
         /* ignore */
@@ -182,11 +252,11 @@ export async function resolveAblaufAdminAccess(email, opts) {
     if (groupIds.length) {
         try {
             const member = await fetchUserMemberGroupIds(groupIds);
-            const want = new Set(groupIds.map((id) => String(id).toLowerCase()));
-            for (const id of member) {
-                if (want.has(String(id).toLowerCase())) {
-                    sources.push('entra');
-                    break;
+            const memberLower = new Set([...member].map((id) => String(id).toLowerCase()));
+            for (const [role, ids] of Object.entries(byRole)) {
+                if (ids.some((id) => memberLower.has(String(id).toLowerCase()))) {
+                    roles.add(role);
+                    sources.push('entra-' + role);
                 }
             }
         } catch {
@@ -198,23 +268,21 @@ export async function resolveAblaufAdminAccess(email, opts) {
         const sa = loadSaPerms();
         if (em && accountIsPlannerUserInList(em, sa.adminUsers || [])) {
             sources.push('admin-user');
+            roles.add('admin');
         }
     } catch {
         /* ignore */
     }
 
-    if (
-        isAblaufAdminFromStammdaten(em, {
-            includeIt: !opts || opts.includeIt !== false,
-            includeVerwaltung: !opts || opts.includeVerwaltung !== false
-        })
-    ) {
-        sources.push('stammdaten');
+    for (const role of ablaufStammdatenRoles(em)) {
+        roles.add(role);
+        sources.push('stammdaten-' + role);
     }
 
     const legacy = (opts && opts.legacyAdminEmails) || [];
     if (em && legacy.map((x) => String(x).toLowerCase()).includes(em)) {
         sources.push('legacy-admin-emails');
+        roles.add('admin');
     }
 
     try {
@@ -225,13 +293,23 @@ export async function resolveAblaufAdminAccess(email, opts) {
             window.ms365OperatorAccess.isOperatorCached()
         ) {
             sources.push('operator');
+            roles.add('it');
         }
     } catch {
         /* ignore */
     }
 
+    const includeIt = !opts || opts.includeIt !== false;
+    const includeVerwaltung = !opts || opts.includeVerwaltung !== false;
+    const effective = [...roles].filter((role) => {
+        if (role === 'it') return includeIt;
+        if (role === 'verwaltung') return includeVerwaltung;
+        return true;
+    });
+
     return {
-        isAdmin: sources.length > 0,
+        isAdmin: effective.length > 0,
+        roles: effective,
         sources,
         demo: false,
         entraConfigured

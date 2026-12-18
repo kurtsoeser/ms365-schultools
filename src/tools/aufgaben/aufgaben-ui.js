@@ -53,6 +53,7 @@ import {
     pushAufgabeDelete
 } from './aufgaben-sync.js';
 import { bindSystemTabClicks, renderSystemAdminPage } from '../../shared/system-admin-shell.js';
+import { renderProcessChain } from '../../shared/prozesskette.js';
 import {
     AUFGABEN_VORLAGEN,
     draftFromAufgabeVorlage
@@ -867,6 +868,9 @@ export function mountApp(root) {
                   esc(a.kommentar) +
                   '</p>'
                 : '') +
+            '<details class="ag-item__detail"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;">Ablauf ansehen</summary>' +
+            renderProcessChain(null, 'aufgaben', a) +
+            '</details>' +
             '<div class="ag-item__actions">' +
             actions +
             (can

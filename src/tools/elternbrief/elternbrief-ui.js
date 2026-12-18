@@ -30,6 +30,7 @@ import {
 import { resolveElternbriefAdmin } from './elternbrief-entra-role.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
 import { renderToolOpsStatusCard } from '../../shared/tool-ops-status.js';
+import { renderProcessChain } from '../../shared/prozesskette.js';
 import {
     loadElternbriefSettings,
     resolveElternbriefSiteUrl,
@@ -899,6 +900,11 @@ export function mountApp(root) {
             '<button type="button" class="btn" data-eb-view="liste">Zurück</button>' +
             '</div></div>' +
             sendHint +
+            renderProcessChain(null, 'elternbrief', {
+                ...brief,
+                empfaengerGesamt: st.total,
+                gelesen: st.gelesen
+            }) +
             '<div class="eb-cards">' +
             card('Empfänger', String(st.total)) +
             card('Gelesen', String(st.gelesen)) +

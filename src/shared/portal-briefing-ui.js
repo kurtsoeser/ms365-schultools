@@ -203,8 +203,10 @@ function renderSyncControls(sync) {
  * @param {{ tiles?: object[], arranging?: boolean, picker?: boolean, sync?: object }} [opts]
  */
 export function renderPortalBriefingHtml(cards, opts) {
-    const list = Array.isArray(cards) ? cards.filter(Boolean) : [];
-    if (!list.length) return '';
+    const all = Array.isArray(cards) ? cards.filter(Boolean) : [];
+    if (!all.length) return '';
+    const heute = all.find((card) => cardKey(card) === 'heute-wichtig') || null;
+    const list = all.filter((card) => cardKey(card) !== 'heute-wichtig');
     const o = opts || {};
     const arranging = !!o.arranging;
     const byId = new Map(list.map((card) => [cardKey(card), card]));
@@ -221,7 +223,6 @@ export function renderPortalBriefingHtml(cards, opts) {
             const href = escapeHtml(card.href || '#');
             const presentation = card.presentation || 'list';
             const lineTag = arranging ? 'div' : 'a';
-            const lineHref = arranging ? '' : ` href="${href}"`;
             let body = '';
             if (presentation === 'stat') {
                 body =
@@ -262,6 +263,7 @@ export function renderPortalBriefingHtml(cards, opts) {
                               const kicker = line.kicker
                                   ? `<span class="dash-portal-briefing__kicker">${escapeHtml(line.kicker)}</span>`
                                   : '';
+                              const lineHref = arranging ? '' : ` href="${escapeHtml(line.href || card.href || '#')}"`;
                               return (
                                   `<${lineTag} class="dash-portal-briefing__line${kicker ? ' dash-portal-briefing__line--split' : ''}"${lineHref}>` +
                                   kicker +
@@ -352,7 +354,32 @@ export function renderPortalBriefingHtml(cards, opts) {
     const emptyBoard = tiles.length
         ? ''
         : `<p class="dash-portal-briefing__hint">Noch keine Kachel auf dem Raster. Mit „Kachel“ eine hinzufügen.</p>`;
+    const heuteHtml = heute
+        ? `<section class="dash-portal-heute" aria-label="Heute wichtig">` +
+          `<div class="dash-portal-heute__head"><h2 class="dash-portal-section__title">Heute wichtig</h2>` +
+          `<small>${escapeHtml(heute.summary || '')}</small></div>` +
+          (heute.lines && heute.lines.length
+              ? `<div class="dash-portal-briefing__lines dash-portal-heute__lines">` +
+                heute.lines
+                    .map(
+                        (line) =>
+                            `<a class="dash-portal-briefing__line dash-portal-briefing__line--split" href="${escapeHtml(line.href || '#')}">` +
+                            `<span class="dash-portal-briefing__kicker">${escapeHtml(line.kicker || 'Ansehen')}</span>` +
+                            `<span class="dash-portal-briefing__copy"><span class="dash-portal-briefing__label">${escapeHtml(line.label)}</span>` +
+                            (line.meta
+                                ? `<span class="dash-portal-briefing__meta">${escapeHtml(line.meta)}</span>`
+                                : '') +
+                            `</span></a>`
+                    )
+                    .join('') +
+                `</div>`
+              : `<p class="dash-portal-briefing__empty">${escapeHtml(heute.emptyText || 'Nichts offen.')} ` +
+                `<a href="${escapeHtml(heute.href || '#')}">Kalender ansehen</a></p>`) +
+          `</section>`
+        : '';
+    if (!list.length) return heuteHtml;
     return (
+        heuteHtml +
         `<div class="dash-portal-briefing__bar">` +
         `<h2 class="dash-portal-section__title">Für dich</h2>` +
         actions +
@@ -382,7 +409,11 @@ function gridMetrics(grid) {
  */
 function paintBriefing(host, session) {
     const identity = readCanvasIdentity(session.view);
-    const tiles = placedTiles(session.cards, identity, session.arranging ? session.draft : null);
+    const tiles = placedTiles(
+        session.cards.filter((card) => cardKey(card) !== 'heute-wichtig'),
+        identity,
+        session.arranging ? session.draft : null
+    );
     if (session.arranging) session.draft = tiles;
     const html = renderPortalBriefingHtml(session.cards, {
         tiles,
@@ -680,6 +711,12 @@ export function mountPortalBriefing(host, ctx) {
     if (!host) return;
     const gen = ++generation;
     const view = ctx && ctx.view === 'schueler' ? 'schueler' : 'lehrer';
+    const identityPromise =
+        ctx && ctx.identity
+            ? Promise.resolve(ctx.identity)
+            : import('./identity-resolver.js')
+                  .then((mod) => mod.resolveIdentity())
+                  .catch(() => null);
     const isVisible = ctx && typeof ctx.isVisible === 'function' ? ctx.isVisible : () => false;
     const identity = readCanvasIdentity(view);
     const session = {
@@ -698,12 +735,13 @@ export function mountPortalBriefing(host, ctx) {
     bindCanvas(host, session, paint);
     host.hidden = true;
     host.innerHTML = '';
-    import('./portal-briefing-load.js')
-        .then((mod) =>
+    Promise.all([import('./portal-briefing-load.js'), identityPromise])
+        .then(([mod, identity]) =>
             mod.loadPortalBriefings(
                 {
                     view,
                     email: readPortalAccountEmail(),
+                    identity,
                     isVisible
                 },
                 (cards) => {

@@ -24,6 +24,7 @@
         'ms365-it-skip-silent': true,
         // Live-Sitzung: wird von Auth/Dashboard laufend überschrieben – darf Backup-Verify nicht killen
         'ms365-dashboard-persona-cache-v2': true,
+        'ms365-identity-cache-v1': true,
         'ms365-live-school-stammdaten-v1': true,
         'ms365-live-stammdaten-ensure-v1': true,
         'ms365-gaeste-verwalten-active-tab-v1': true
@@ -63,6 +64,12 @@
             label: 'Demo & Onboarding-Hinweise',
             keys: [
                 'ms365-demo-mode-v1',
+                'ms365-demo-state-v2-bhs',
+                'ms365-demo-state-v2-ahs',
+                'ms365-demo-state-v3',
+                'ms365-demo-state-v3-bhs',
+                'ms365-demo-state-v3-ahs',
+                'ms365-demo-tour-v1',
                 'ms365-onboarding-welcome-v1',
                 'ms365-onboarding-overlay-open-v2',
                 'ms365-onboarding-source-v1',
@@ -129,6 +136,7 @@
             label: 'Dashboard (Sitzung)',
             keys: [
                 'ms365-dashboard-persona-cache-v2',
+                'ms365-identity-cache-v1',
                 'ms365-gaeste-verwalten-active-tab-v1',
                 'ms365-live-school-stammdaten-v1',
                 'ms365-live-stammdaten-ensure-v1',
@@ -183,6 +191,7 @@
                 'ms365-freistellung-setup-step-v2',
                 'ms365-freistellung-setup-step-v3',
                 'ms365-freistellung-perms-v1',
+                'ms365-tool-permissions-v1',
                 'ms365-freistellung-kategorien-extra-v1',
                 'ms365-freistellung-planer-role-v1',
                 'ms365-freistellung-student-klasse-pick-v1',

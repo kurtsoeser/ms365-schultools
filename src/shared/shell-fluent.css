@@ -343,6 +343,36 @@ body.page-dashboard .dash-portal-briefing {
     min-width: 0;
 }
 
+body.page-dashboard .dash-portal-heute {
+    margin-bottom: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 14px);
+    background: var(--card);
+    overflow: hidden;
+}
+
+body.page-dashboard .dash-portal-heute__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 14px 16px 10px;
+}
+
+body.page-dashboard .dash-portal-heute__head .dash-portal-section__title {
+    margin: 0;
+}
+
+body.page-dashboard .dash-portal-heute__head small {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+body.page-dashboard .dash-portal-heute__lines {
+    overflow: visible;
+}
+
 body.page-dashboard .dash-portal-briefing__bar {
     display: flex;
     align-items: center;
@@ -829,6 +859,26 @@ body.page-dashboard .dash-portal-briefing__stat span {
 
     body.page-dashboard .dash-portal-briefing__resize {
         display: none;
+    }
+
+    /* Sichtprüfung mobil: Touch-Ziele mind. 44px, Heute-Titel umbrechen
+       statt einzeilig abzuschneiden. */
+    body.page-dashboard .dash-portal-briefing__action {
+        min-height: 44px;
+        height: auto;
+        padding: 8px 14px;
+    }
+
+    body.page-dashboard .dash-portal-briefing__label {
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    body.page-dashboard .dash-portal-briefing__line {
+        min-height: 52px;
+        justify-content: center;
     }
 }
 

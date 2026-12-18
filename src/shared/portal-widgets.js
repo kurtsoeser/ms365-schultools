@@ -4,6 +4,13 @@
 import { buildTermineBriefing, buildTermineHeute, buildTermineWeek } from '../tools/termine-hub/termine-hub-briefing.js';
 import { DASHBOARD_TOOL_LINKS } from './dashboard-audience-catalog.js';
 import { PORTAL_WIDGETS } from './portal-widget-catalog.js';
+import {
+    buildHeuteWichtigCard,
+    identityLegacyView,
+    identityToolForToolId,
+    workEntriesFromCards,
+    workEntriesFromItems
+} from './heute-wichtig.js';
 
 export const PORTAL_WIDGET_PENDING = 'pending';
 
@@ -81,7 +88,8 @@ function asStat(card, widget, emptyText) {
  */
 export function expandPortalWidgets(bag) {
     const data = bag || {};
-    const view = data.view === 'schueler' ? 'schueler' : 'lehrer';
+    const identity = data.identity && typeof data.identity === 'object' ? data.identity : null;
+    const view = identity ? identityLegacyView(identity) : data.view === 'schueler' ? 'schueler' : 'lehrer';
     /** @type {object[]} */
     const cards = [];
     const widget = (id) => PORTAL_WIDGETS.find((item) => item.id === id);
@@ -112,5 +120,29 @@ export function expandPortalWidgets(bag) {
         cards.push(asList(card, widget(listId), emptyText));
         cards.push(asStat(card, widget(statId), emptyText));
     });
-    return cards.filter(Boolean);
+    const gated = cards.filter(Boolean).filter((card) => {
+        if (!identity) return true;
+        const tool = identityToolForToolId(card.toolId);
+        if (!tool || tool === 'termine') return true;
+        const roles = Array.isArray(identity.roles) ? identity.roles : [];
+        if (!roles.length) return false;
+        if (tool === 'technik' || tool === 'aufgaben') return true;
+        const perms = identity.toolPermissions && identity.toolPermissions[tool];
+        return !!(perms && perms.sehen);
+    });
+    if (identity) {
+        const entries = [
+            ...(Array.isArray(data.entries) ? data.entries : []),
+            ...workEntriesFromItems(
+                { termine: Array.isArray(data.termine) ? data.termine : [] },
+                identity
+            ),
+            ...workEntriesFromCards(gated, identity)
+        ];
+        const heute = buildHeuteWichtigCard(identity, entries, { now: data.now });
+        const pending = Object.values(data).some((v) => v === PORTAL_WIDGET_PENDING);
+        if (pending && !heute.lines.length) heute.summary = 'Wird geladen …';
+        return [heute, ...gated];
+    }
+    return gated;
 }

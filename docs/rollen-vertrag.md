@@ -2,7 +2,7 @@
 
 **Stand:** 2026-03-09  
 **Status:** verbindlich für Portal und Schul-Apps  
-**Kontext:** [lehrer-portal-roadmap.md](./lehrer-portal-roadmap.md), [license-modules.md](./license-modules.md)
+**Kontext:** [lehrer-portal-roadmap.md](./lehrer-portal-roadmap.md), [license-modules.md](./license-modules.md), [identitaets-resolver.md](./identitaets-resolver.md)
 
 ---
 
@@ -135,3 +135,15 @@ Anzeige neben dem Titel: `App-Rolle · <Quelle>`.
 | Direktion-Gruppe leer, Person ist eingetragen | Zugriff läuft über die Person | Gruppe nicht als Fehler lesen |
 
 Eine Rolle darf erst gespeichert werden, wenn die E-Mail des Kontos gelesen ist. Ein leerer früher Lauf darf einen späteren Lauf mit Konto nicht überschreiben.
+
+
+## 9. Zentraler Identitäts-Resolver (2026-12-17)
+
+Portal-Persona und App-Rolle werden aus einer zentralen Identität
+abgeleitet (`src/shared/identity-resolver.js`, siehe
+[identitaets-resolver.md](./identitaets-resolver.md)): Basisrollen
+`it/direktion/verwaltung/kv/lehrer/schueler` aus Entra-Gruppen,
+Stammdaten und Personenlisten, Mehrfachrollen mit Quelle, Tool-Rechte
+je Tool aus IT-Einstellungen über sicheren Defaults, fail-closed bei
+unbekannt. Direktion, Verwaltung und KV sind damit echte Rollen für
+Portal und mobile Navigation, nicht nur Tool-Rollen.

@@ -10,6 +10,7 @@ import {
     canDeleteFreistellung,
     itemVisibleForRole
 } from './freistellung-planer-state.js';
+import { identityForDetail, renderProcessChain } from '../../shared/prozesskette.js';
 
 function esc(s) {
     return String(s ?? '')
@@ -39,6 +40,17 @@ export function renderFreistellungDrawer(state) {
     const it = (state.items || []).find((x) => String(x.itemId) === String(state.detailId));
     if (!it || !itemVisibleForRole(state, it, { scopeAll: state.role === 'direktion' })) return '';
 
+    const isStudent = state.role === 'schueler';
+    const chainHtml = renderProcessChain(
+        identityForDetail({
+            roles: [state.role],
+            email: state.accountEmail || state.demoPersonaEmail || '',
+            kvClasses: state.kvKlassen || state.kvClasses || [],
+            studentClass: it.klasse || ''
+        }),
+        'freistellungen',
+        it
+    );
     const allowDelete = canDeleteFreistellung(state);
     const allowDecide = canDecide(state) && String(it.status || '').trim() === 'Ausstehend';
     const title = it.schuelerName || it.titel || 'Freistellung';
@@ -103,6 +115,7 @@ export function renderFreistellungDrawer(state) {
         </div>
 
         <div class="fr-drawer__body">
+          ${chainHtml}
           <section class="fr-drawer__section">
             <h4>Antrag</h4>
             <dl class="fr-dl">
@@ -113,12 +126,12 @@ export function renderFreistellungDrawer(state) {
               )} (${esc(dayLabel)})</dd>
               <dt>Genehmigung</dt><dd>${esc(it.approvalLabel)}</dd>
               <dt>Kategorie</dt><dd>${esc(it.kategorie)}</dd>
-              <dt>KV</dt><dd>${esc(it.kvName || '–')} &lt;${esc(it.kvEmail || '')}&gt;</dd>
+              ${isStudent ? '' : `<dt>KV</dt><dd>${esc(it.kvName || '–')} &lt;${esc(it.kvEmail || '')}&gt;</dd>`}
               <dt>Beschreibung</dt><dd>${esc(it.beschreibung || '–')}</dd>
               <dt>Nachweise</dt><dd>${nachweiseHtml}</dd>
               <dt>Bemerkungen</dt><dd>${esc(it.bemerkungen || '–')}</dd>
               <dt>Beantragt von</dt><dd>${esc(it.authorName || '–')}${
-                  it.authorEmail ? ` &lt;${esc(it.authorEmail)}&gt;` : ''
+                  !isStudent && it.authorEmail ? ` &lt;${esc(it.authorEmail)}&gt;` : ''
               }</dd>
             </dl>
           </section>

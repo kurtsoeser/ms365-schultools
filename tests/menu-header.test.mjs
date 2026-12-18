@@ -21,7 +21,9 @@ describe('Eine globale Menüleiste', () => {
             'krankmeldung-formular.html',
             'schueler-stammdaten-formular.html',
             'schueler-stammdaten-portal.html',
-            'schulsprecherwahl-stimme.html'
+            'schulsprecherwahl-stimme.html',
+            // Öffentliche Demo: bewusst ohne PIN-Gate/Auth-Shell, keine Microsoft-Anmeldung.
+            'demo.html'
         ]);
         const landing = new Set(['landing']);
 

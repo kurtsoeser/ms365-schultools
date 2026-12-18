@@ -36,6 +36,7 @@ import {
 } from './krankmeldung-settings.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
 import { renderToolOpsStatusCard } from '../../shared/tool-ops-status.js';
+import { renderProcessChain } from '../../shared/prozesskette.js';
 import {
     getEinsammlerStammdatenMeta,
     hydrateEinsammlerStammdaten
@@ -457,6 +458,9 @@ export function mountApp(root) {
                     (m.notiz
                         ? '<div class="km-row-note">' + esc(m.notiz) + '</div>'
                         : '') +
+                    '<details class="km-row-detail"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;">Ablauf ansehen</summary>' +
+                    renderProcessChain(null, 'krankmeldungen', m) +
+                    '</details>' +
                     (m.anhangName
                         ? '<div class="km-row-note">📎 ' +
                           esc(m.anhangName) +

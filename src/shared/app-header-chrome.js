@@ -118,6 +118,9 @@ export function ensureAppChromeStylesheets() {
     linkCss(resolveAppRootHref('src/shared/dashboard-card-surfaces.css') + '?v=5', 'data-dash-card-surfaces-css');
     linkCss(resolveAppRootHref('src/shared/shell-fluent.css') + '?v=26', 'data-shell-fluent-css');
     linkCss(resolveAppRootHref('src/shared/fluent-blocks.css') + '?v=6', 'data-fluent-blocks-css');
+    linkCss(resolveAppRootHref('src/shared/app-mobile-nav.css') + '?v=1', 'data-app-mobile-nav-css');
+    linkCss(resolveAppRootHref('src/shared/prozesskette.css') + '?v=1', 'data-prozesskette-css');
+    linkCss(resolveAppRootHref('src/shared/tool-settings.css') + '?v=1', 'data-tool-settings-css');
 }
 
 /**
