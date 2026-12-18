@@ -46,7 +46,7 @@ const KEY_LABELS = {
     groupDirektionName: 'Direktion-Gruppe',
     groupAdminName: 'Verwaltungs-Gruppe',
     groupKvName: 'KV-Gruppe',
-    emailDirektion: 'Genehmiger-E-Mail',
+    emailDirektion: 'Genehmiger',
     adminEmails: 'Admin-E-Mails',
     lehrerUsers: 'Lehrkräfte (Personen)',
     direktionUsers: 'Direktion (Personen)',

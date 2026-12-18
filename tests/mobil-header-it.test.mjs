@@ -60,7 +60,7 @@ describe('Berechtigungen mobil: Karten und Klartext', () => {
     it('Roh-Schlüssel werden Klartext, keine list/flow/email-Rohwerte', () => {
         expect(permissionKeyLabel('listName')).toBe('SharePoint-Liste');
         expect(permissionKeyLabel('flowServer')).toBe('Automation (Power Automate)');
-        expect(permissionKeyLabel('emailDirektion')).toBe('Genehmiger-E-Mail');
+        expect(permissionKeyLabel('emailDirektion')).toBe('Genehmiger');
         const lines = summarizePermissionRecord({
             listName: 'Freistellungen',
             flowDisplayName: 'Genehmigung',
@@ -68,6 +68,7 @@ describe('Berechtigungen mobil: Karten und Klartext', () => {
             groupAdminId: IT_GROUP,
             irgendwasInternes: 'geheim'
         });
+        expect(lines).toContain('Genehmiger: direktion@schule.at');
         expect(lines.join(' ')).toContain('SharePoint-Liste: Freistellungen');
         expect(lines.join(' ')).not.toContain('listName');
         expect(lines.join(' ')).not.toContain('flowDisplayName');
