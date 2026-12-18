@@ -51,7 +51,7 @@ export function buildAppChromeHeaderHtml(mode) {
         '<label class="dashboard-search-label" for="dashSearch">Werkzeug suchen</label>' +
         '<div class="dashboard-search-wrap">' +
         '<i class="bi bi-search" aria-hidden="true"></i>' +
-        '<input type="search" id="dashSearch" name="q" autocomplete="off" placeholder="Suchen: Tool, Playbook, Einstellung …" />' +
+        '<input type="search" id="dashSearch" name="q" autocomplete="off" placeholder="Tool suchen …" />' +
         '</div></div>';
 
     const dashboardLink =
@@ -78,7 +78,7 @@ export function buildAppChromeHeaderHtml(mode) {
         '<img class="app-brand-logo__mark app-brand-logo__mark--classic" src="' +
         logoClassic +
         '" width="28" height="28" alt="" decoding="async" aria-hidden="true" />' +
-        '<span class="app-name">MS365-Schul-Tools</span></a>' +
+        '<span class="app-name app-name--full">MS365-Schul-Tools</span><span class="app-name app-name--short" aria-hidden="true">MS365</span></a>' +
         '<div class="dash-compact-header__center">' +
         searchSlot +
         '</div>' +
@@ -111,16 +111,16 @@ export function ensureAppChromeStylesheets() {
         document.head.appendChild(link);
     }
 
-    linkCss(resolveAppRootHref('src/shared/dashboard-compact-header.css') + '?v=17', 'data-dash-compact-header-css');
+    linkCss(resolveAppRootHref('src/shared/dashboard-compact-header.css') + '?v=19', 'data-dash-compact-header-css');
     linkCss(resolveAppRootHref('src/shared/dashboard-quick-search.css') + '?v=5', 'data-dash-quick-search-css');
     linkCss(resolveAppRootHref('src/shared/dashboard-ui-spec.css') + '?v=18', 'data-dash-ui-spec-css');
     linkCss(resolveAppRootHref('src/shared/app-tool-chrome.css') + '?v=7', 'data-app-tool-chrome-css');
     linkCss(resolveAppRootHref('src/shared/dashboard-card-surfaces.css') + '?v=5', 'data-dash-card-surfaces-css');
-    linkCss(resolveAppRootHref('src/shared/shell-fluent.css') + '?v=26', 'data-shell-fluent-css');
+    linkCss(resolveAppRootHref('src/shared/shell-fluent.css') + '?v=27', 'data-shell-fluent-css');
     linkCss(resolveAppRootHref('src/shared/fluent-blocks.css') + '?v=6', 'data-fluent-blocks-css');
-    linkCss(resolveAppRootHref('src/shared/app-mobile-nav.css') + '?v=1', 'data-app-mobile-nav-css');
+    linkCss(resolveAppRootHref('src/shared/app-mobile-nav.css') + '?v=2', 'data-app-mobile-nav-css');
     linkCss(resolveAppRootHref('src/shared/prozesskette.css') + '?v=1', 'data-prozesskette-css');
-    linkCss(resolveAppRootHref('src/shared/tool-settings.css') + '?v=1', 'data-tool-settings-css');
+    linkCss(resolveAppRootHref('src/shared/tool-settings.css') + '?v=2', 'data-tool-settings-css');
 }
 
 /**

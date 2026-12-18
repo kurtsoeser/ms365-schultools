@@ -68,3 +68,36 @@
     .ts-card { padding: 0.75rem; }
     .ts-check { min-height: 44px; padding: 0.4rem 0.6rem; }
 }
+
+/* Berechtigungen: Karten statt Tabelle (kein Overflow bei 320px) */
+.it-perm-identity { margin: 0 0 0.75rem; overflow-wrap: anywhere; }
+.it-perm-cards { display: grid; gap: 0.75rem; grid-template-columns: 1fr; min-width: 0; }
+@media (min-width: 720px) { .it-perm-cards { grid-template-columns: 1fr 1fr; } }
+.it-perm-card {
+    border: 1px solid var(--border, #d0d7de);
+    border-radius: 12px;
+    padding: 0.85rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+.it-perm-card__head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 0.75rem; min-width: 0;
+}
+.it-perm-card__head h3 { margin: 0.1rem 0 0; font-size: 1rem; overflow-wrap: anywhere; }
+.it-perm-card__family {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--muted, #57606a);
+}
+.it-perm-card__status {
+    flex: 0 0 auto; font-size: 0.75rem; font-weight: 700;
+    border: 1px solid var(--border, #d0d7de); border-radius: 999px;
+    padding: 0.2rem 0.55rem; white-space: nowrap;
+}
+.it-perm-card__lines { margin: 0.6rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.it-perm-card__details { margin-top: 0.5rem; }
+.it-perm-card__details summary {
+    min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600;
+}

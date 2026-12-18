@@ -210,7 +210,7 @@ body.portal-workspace-shell .srdp-shell:not(.tool-shell-single) {
 @media (max-width: 900px) {
     body.portal-workspace-shell > .container.page-card,
     body.portal-workspace-shell > .container {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: none;
     }
 

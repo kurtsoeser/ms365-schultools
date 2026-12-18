@@ -16,6 +16,7 @@ import {
     DEFAULT_TOOL_PERMISSIONS,
     IDENTITY_ROLES,
     identityCan,
+    identityDiagnosis,
     identityHasRole,
     toolPermissionsForIdentity
 } from './identity-resolver.js';
@@ -193,11 +194,33 @@ export function warningsForDraft(tool, draft) {
 export function renderToolSettingsHtml(opts) {
     const o = opts || {};
     if (!canOpenToolSettings(o.identity)) {
+        const diag = identityDiagnosis(o.identity);
+        const roleText = diag.roles.length
+            ? diag.roles
+                  .map(
+                      (r) =>
+                          '<li><strong>' + esc(r.label) + '</strong>' +
+                          (r.sources.length ? ' – ' + esc(r.sources.join(', ')) : '') +
+                          '</li>'
+                  )
+                  .join('')
+            : '<li>Noch keine Rolle erkannt.</li>';
         return (
             '<section class="ts-card ts-card--denied" role="alert">' +
             '<h2>Kein Zugriff</h2>' +
-            '<p>Tool-Einstellungen darf nur die IT oder ein Tool-Admin öffnen. ' +
-            'Ihre Rolle hat dafür kein Recht.</p></section>'
+            '<p>Tool-Einstellungen darf nur die IT oder ein Tool-Admin öffnen.</p>' +
+            '<h3>Warum sehe ich das?</h3>' +
+            '<p>' +
+            (diag.loggedIn
+                ? 'Angemeldet als ' + esc(diag.email || 'Microsoft-365-Konto') + '. Erkannte Rolle(n):'
+                : 'Sie sind nicht mit einem Microsoft-365-Konto angemeldet.') +
+            '</p><ul>' + roleText + '</ul>' +
+            '<p>IT wird erkannt als Globaler Administrator, eingetragener ' +
+            'IT-Kontakt der Schule, Betreiber oder Mitglied der IT-/Admin-Gruppe. ' +
+            'Wenn Sie IT sind: kurz warten und erneut prüfen – die Prüfung ' +
+            'braucht manchmal einen Moment nach der Anmeldung.</p>' +
+            '<button type="button" class="ts-btn ts-btn--primary" data-ts-retry>' +
+            'Rolle erneut prüfen</button></section>'
         );
     }
     const tool = TOOL_LABELS[o.tool] ? o.tool : 'freistellungen';
@@ -287,6 +310,18 @@ export function mountToolSettings(root, opts) {
         wire();
     }
     function wire() {
+        const retry = root.querySelector('[data-ts-retry]');
+        if (retry) {
+            retry.addEventListener('click', async () => {
+                retry.disabled = true;
+                retry.textContent = 'Prüfe …';
+                if (typeof o.onRetry === 'function') {
+                    const next = await o.onRetry().catch(() => null);
+                    if (next) o.identity = next;
+                }
+                render();
+            });
+        }
         const select = root.querySelector('[data-ts-tool]');
         if (select) {
             select.addEventListener('change', () => {

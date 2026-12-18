@@ -9,8 +9,8 @@
         bottom: 0;
         z-index: 1030;
         display: flex;
-        background: var(--bs-body-bg, #fff);
-        border-top: 1px solid rgba(0, 0, 0, 0.12);
+        background: var(--card, #fff); color: var(--heading, inherit); width: 100%; max-width: 100%; box-sizing: border-box;
+        border-top: 1px solid var(--border, rgba(0, 0, 0, 0.12));
         padding-bottom: env(safe-area-inset-bottom, 0px);
         box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
     }
@@ -53,4 +53,11 @@
    bleiben im Slot statt die Navigation zu sprengen. */
 @media (max-width: 380px) {
     .ms365-mobile-nav__item { font-size: 0.66rem; letter-spacing: -0.02em; }
+}
+
+@media (max-width: 767px) {
+    html[data-theme='dark'] .ms365-mobile-nav {
+        background: var(--card); color: var(--heading);
+        border-top-color: var(--border); box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.45);
+    }
 }

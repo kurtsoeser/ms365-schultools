@@ -11,6 +11,8 @@
 
 html {
     min-height: 100%;
+    width: 100%;
+    max-width: 100%;
     overflow-x: clip;
     background-color: var(--app-backdrop-paper);
     background-image:
@@ -37,6 +39,8 @@ html {
 }
 
 body {
+    max-width: 100%;
+    overflow-x: clip;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     background: transparent;
     min-height: 100vh;
@@ -8506,4 +8510,17 @@ html[data-ms365-admin-boot='1'] body.admin-app-page > .admin-app {
     .admin-fb__who {
         grid-template-columns: 1fr;
     }
+}
+
+
+/* Mobil: Seite exakt Viewportbreite, kein seitliches Scrollen/Schwarzstreifen.
+   Ursache Screenshot: Shell-Breite aus 100vw + Body-Padding und Grid-/Flex-
+   Kinder ohne min-width:0 konnten Container über den Viewport drücken. */
+@media (max-width: 767px) {
+    html, body { width: 100%; max-width: 100%; overflow-x: clip; }
+    body { padding-inline: 0; }
+    body > .container, body > .page-card, body > .container.page-card, body > .welcome-wrap {
+        width: 100%; max-width: 100%; min-width: 0; margin-inline: 0;
+    }
+    .container, .page-card, .content { max-width: 100%; min-width: 0; box-sizing: border-box; }
 }

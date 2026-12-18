@@ -269,10 +269,10 @@ function dashboard() {
         overview = `<section class="demo-card demo-overview"><h3>Direktionsüberblick: Entscheidungen und Anmeldungen</h3>
             <p class="demo-help">Was Sie hier tun können: Engpässe erkennen und direkt in den Bereich springen.</p>
             <ul>
-            <li><button type="button" data-nav="freistellungen"><strong>${open} Freistellungen</strong><span>entscheidungsoffen, Vertretung sichtbar</span><span aria-hidden="true">›</span></button></li>
-            <li><button type="button" data-nav="matura"><strong>Matura ${state.matura.year}</strong><span>${esc(byClass)}</span><span aria-hidden="true">›</span></button></li>
-            <li><button type="button" data-nav="elternsprechtag"><strong>Elternsprechtag ${booked}/${state.elternsprechtag.slots.length}</strong><span>Termine gebucht</span><span aria-hidden="true">›</span></button></li>
-            <li><button type="button" data-nav="schularbeiten"><strong>${conflicts} Überschneidungen</strong><span>Schularbeiten prüfen · ${openSick} Krankmeldungen offen</span><span aria-hidden="true">›</span></button></li>
+            <li><button class="demo-overview-row" type="button" data-nav="freistellungen"><span class="demo-overview-row__text"><strong>${open} Freistellungen</strong><span class="demo-overview-row__sub">entscheidungsoffen, Vertretung sichtbar</span></span><span class="demo-overview-row__chevron" aria-hidden="true">›</span></button></li>
+            <li><button class="demo-overview-row" type="button" data-nav="matura"><span class="demo-overview-row__text"><strong>Matura ${state.matura.year}</strong><span class="demo-overview-row__sub">${esc(byClass)}</span></span><span class="demo-overview-row__chevron" aria-hidden="true">›</span></button></li>
+            <li><button class="demo-overview-row" type="button" data-nav="elternsprechtag"><span class="demo-overview-row__text"><strong>Elternsprechtag ${booked}/${state.elternsprechtag.slots.length}</strong><span class="demo-overview-row__sub">Termine gebucht</span></span><span class="demo-overview-row__chevron" aria-hidden="true">›</span></button></li>
+            <li><button class="demo-overview-row" type="button" data-nav="schularbeiten"><span class="demo-overview-row__text"><strong>${conflicts} Überschneidungen</strong><span class="demo-overview-row__sub">Schularbeiten prüfen · ${openSick} Krankmeldungen offen</span></span><span class="demo-overview-row__chevron" aria-hidden="true">›</span></button></li>
             </ul></section>`;
     }
     return `

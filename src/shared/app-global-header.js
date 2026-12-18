@@ -20,6 +20,14 @@ export function shouldMountAppGlobalHeader() {
     return !document.getElementById('dashCompactHeader');
 }
 
+function bootHeaderIdentityChipLazy() {
+    import('./header-identity-chip.js')
+        .then(function (m) {
+            if (m && typeof m.bootHeaderIdentityChip === 'function') m.bootHeaderIdentityChip();
+        })
+        .catch(function () {});
+}
+
 function bootGlobalHeaderQuickSearch() {
     import('./dashboard-quick-search.js')
         .then(function (m) {
@@ -75,6 +83,7 @@ export function ensureAppHeaderChrome() {
                         /* ignore */
                 });
         bootGlobalHeaderQuickSearch();
+        bootHeaderIdentityChipLazy();
         return true;
     }
 
@@ -152,6 +161,7 @@ export function mountAppGlobalHeader() {
             /* ignore */
         });
     bootGlobalHeaderQuickSearch();
+    bootHeaderIdentityChipLazy();
 
     return true;
 }

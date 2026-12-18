@@ -162,7 +162,7 @@ function ensureStylesheet() {
     const link = document.createElement('link');
     link.id = id;
     link.rel = 'stylesheet';
-    link.href = resolveRootHref('src/shared/onboarding-overlay.css?v=3');
+    link.href = resolveRootHref('src/shared/onboarding-overlay.css?v=4');
     document.head.appendChild(link);
 }
 
@@ -416,6 +416,21 @@ export function bootOnboardingOverlay() {
                   return formatOnboardingCollapsedPill(n, STEP_IDS.length);
               })() +
               '</span>';
+    }
+
+    // Mobil: Pille in den Inhalt (nach dem Header), statt fix Inhalt zu
+    // überlagern. Panel bleibt als Sheet über der Bottom-Nav.
+    try {
+        if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
+            const host =
+                document.querySelector('.container.page-card, .container') || document.body;
+            const header = host.querySelector(':scope > .header, :scope > header');
+            toggle.classList.add('is-inline');
+            if (header && header.nextSibling) host.insertBefore(toggle, header.nextSibling);
+            else host.insertBefore(toggle, host.firstChild);
+        }
+    } catch {
+        /* fixed Fallback */
     }
 
     toggle.onclick = function () {
