@@ -98,6 +98,12 @@ import {
 } from './schularbeiten-planer-entra-role.js';
 import { loadEffectivePermissionsConfig } from './schularbeiten-planer-permissions.js';
 import {
+    isPublicDemoActive,
+    publicDemoPerson,
+    publicDemoPlannerRoles,
+    readPublicDemoSession
+} from '../../shared/public-demo-session.js';
+import {
     syncPlannerPermissionsFromSite,
     publishPlannerPermissionsToSite
 } from './schularbeiten-planer-remote-config.js';
@@ -1805,7 +1811,8 @@ function boot() {
     state.form = emptyForm(defaultTeacherForm());
 
     const params = new URLSearchParams(window.location.search || '');
-    const landingShot = params.get('landingShot') === '1';
+    const publicDemo = isPublicDemoActive();
+    const landingShot = params.get('landingShot') === '1' || publicDemo;
     state.demoRoleOverride = params.get('demoRole') === '1' || landingShot;
     state.authRolePending = !state.demoRoleOverride;
     state.authSettled = !!state.demoRoleOverride;
@@ -1822,8 +1829,9 @@ function boot() {
         }
     }
     if (landingShot && !roleQ) {
-        state.role = 'admin';
-        persistRole('admin');
+        const demoRoles = publicDemo ? publicDemoPlannerRoles(readPublicDemoSession()).schularbeiten : [];
+        state.role = demoRoles[0] || 'admin';
+        persistRole(state.role);
         state.roleSource = 'demo';
     }
     const klasseQ = params.get('klasse');
@@ -1840,6 +1848,23 @@ function boot() {
             state.authRolePending = false;
             state.authSettled = true;
             applyLocalDemoPack(getDemoSeedPackage(), { skipToast: true });
+            if (publicDemo) {
+                const person = publicDemoPerson(readPublicDemoSession());
+                state.siteUrl = '';
+                persistSiteUrl('');
+                if (person) {
+                    state.accountEmail = String(person.email || '').trim().toLowerCase();
+                    state.accountName = person.name || '';
+                    if (state.role === 'lehrer') {
+                        state.items = (state.items || []).map((item, index) =>
+                            index < 4
+                                ? { ...item, lehrerEmail: state.accountEmail, lehrerName: state.accountName }
+                                : item
+                        );
+                    }
+                }
+                paint();
+            }
         } catch (e) {
             console.warn('[sa-landingShot]', e);
             state.authRolePending = false;

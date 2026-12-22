@@ -51,6 +51,8 @@
         }
     }
 
+    injectScript('public-demo-boot.js', 'data-ms365-public-demo-boot', true);
+
     function injectContextBar() {
         if (/\/welcome\.html(?:\?|#|$)/i.test(location.pathname)) return;
         if (/\/ms365-schooltool\.html(?:\?|#|$)/i.test(location.pathname)) return;

@@ -3,6 +3,7 @@
  */
 import {
     landingShotDashboardPersonas,
+    publicDemoDashboardPersonas,
     resolveDashboardPersonas
 } from './dashboard-audience-resolve.js';
 import { clearGlobalAdministratorCache } from '../tools/schularbeiten-planer/schularbeiten-planer-entra-role.js';
@@ -129,7 +130,7 @@ export function clearDashboardPersonaCache() {
  * @param {{ force?: boolean }} [opts]
  */
 export async function refreshDashboardPersonaSession(opts) {
-    const landingShot = landingShotDashboardPersonas();
+    const landingShot = landingShotDashboardPersonas() || publicDemoDashboardPersonas();
     if (landingShot) {
         try {
             window.__ms365DashboardPersonasLast = landingShot;

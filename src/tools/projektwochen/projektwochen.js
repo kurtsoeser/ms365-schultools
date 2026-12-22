@@ -1,6 +1,7 @@
 /**
  * Entry / Wiring: Projektwochen (Phase 2–4)
  */
+import { isPublicDemoActive } from '../../shared/public-demo-session.js';
 import {
     createInitialState,
     loadStammdaten,
@@ -1570,7 +1571,7 @@ function bootFromQuery() {
         }
         if (view) state.view = resolvePwView(state.role, view);
         // Demo-Daten nur per ?demo=1 (Opt-in)
-        if (q.get('demo') === '1') {
+        if (q.get('demo') === '1' || isPublicDemoActive()) {
             state._bootDemo = true;
         }
     } catch {

@@ -27,7 +27,8 @@ import {
     SICHTBARKEIT_LABEL,
     TERMIN_TYP,
     TERMIN_TYP_LABEL,
-    toIsoDateOnly
+    toIsoDateOnly,
+    normalizeTermin
 } from './termine-hub-model.js';
 import {
     createOutlookEvent,
@@ -44,6 +45,12 @@ import {
     identityToolForToolId
 } from '../../shared/heute-wichtig.js';
 import { buildTermineHubDemoState } from './termine-hub-demo.js';
+import {
+    buildPublicDemoTermine,
+    isPublicDemoActive,
+    publicDemoPortalPersona,
+    readPublicDemoSession
+} from '../../shared/public-demo-session.js';
 import { announceAppRole } from '../../shared/app-role-chrome.js';
 import { isToolVisibleForView } from '../../shared/dashboard-audience-catalog.js';
 import {
@@ -2035,18 +2042,22 @@ export function mountApp(root) {
     render();
 
     const landingShot = new URLSearchParams(window.location.search || '').get('landingShot') === '1';
-    if (landingShot) {
+    const publicDemo = isPublicDemoActive();
+    if (landingShot || publicDemo) {
+        const session = publicDemo ? readPublicDemoSession() : null;
+        const portal = session ? publicDemoPortalPersona(session.role) : 'lehrer';
         personas = {
             loggedIn: true,
-            isIt: false,
-            isLehrer: true,
-            isSchueler: false,
-            schularbeitenRoles: ['lehrer'],
-            freistellungRoles: ['lehrer']
+            isIt: portal === 'it',
+            isLehrer: portal === 'lehrer',
+            isSchueler: portal === 'schueler',
+            schularbeitenRoles: portal === 'schueler' ? ['schueler'] : ['lehrer'],
+            freistellungRoles: portal === 'schueler' ? ['schueler'] : ['lehrer']
         };
         personasReady = true;
         const demo = buildTermineHubDemoState();
-        ui.events = (demo.termine || []).map((t) => ({
+        const extra = publicDemo ? buildPublicDemoTermine(session).map((item) => normalizeTermin(item)) : [];
+        ui.events = [...(demo.termine || []), ...extra].map((t) => ({
             ...t,
             sourceId: SOURCE_IDS.ME,
             sourceLabel: 'Schulkalender'

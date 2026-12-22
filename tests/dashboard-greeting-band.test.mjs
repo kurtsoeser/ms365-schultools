@@ -29,5 +29,6 @@ describe('dashboard-greeting-band', () => {
     it('zählt Abweichungen aus Tönen und Hygiene', () => {
         expect(countOpenDeviations(['warn', 'ok'], { mismatch: 1 })).toBe(2);
         expect(extractFirstName('Kurt Söser')).toBe('Kurt');
+        expect(extractFirstName('Mag. Thomas Huber')).toBe('Thomas');
     });
 });

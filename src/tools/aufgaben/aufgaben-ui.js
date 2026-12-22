@@ -2,6 +2,7 @@
  * Aufgaben UI – Melder vs. Admin, SPO-Sync, Vorlagen, Lehrer-Picker, Mailto (Familie betrieb).
  */
 
+import { isPublicDemoActive } from '../../shared/public-demo-session.js';
 import {
     aufgabenStats,
     canManageAufgabe,
@@ -112,7 +113,7 @@ function prioPill(p) {
 function wantsDemoSeed() {
     try {
         const p = new URLSearchParams(window.location.search || '');
-        return p.get('demo') === '1';
+        return p.get('demo') === '1' || isPublicDemoActive();
     } catch {
         return false;
     }

@@ -14,7 +14,10 @@ export function greetingForHour(hour) {
 export function extractFirstName(displayName) {
     const s = String(displayName || '').trim();
     if (!s || s === 'Konto' || s === '–') return '';
-    return s.split(/\s+/)[0] || '';
+    const parts = s.split(/\s+/).filter(Boolean);
+    const titles = /^(mag\.|dr\.|di\.|dipl\.-ing\.|ing\.|prof\.|bakk\.|mba)$/i;
+    while (parts.length > 1 && titles.test(parts[0])) parts.shift();
+    return parts[0] || '';
 }
 
 /**

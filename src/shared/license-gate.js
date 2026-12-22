@@ -9,6 +9,24 @@
     var core = window.ms365LicenseGateCore;
     if (!core) return;
     if (core.isExemptPath(location.pathname)) return;
+    try {
+        var demoHost = String(location.hostname || '').toLowerCase();
+        var demoSession = false;
+        try {
+            demoSession = !!sessionStorage.getItem('ms365-public-demo-session-v1');
+        } catch (eDemo) {
+            demoSession = false;
+        }
+        if (
+            demoHost !== 'app.ms365.schule' &&
+            (demoHost === 'demo.ms365.schule' ||
+                ((demoHost === 'localhost' || demoHost === '127.0.0.1') && demoSession))
+        ) {
+            return;
+        }
+    } catch (eSkip) {
+        /* Gate bleibt aktiv, wenn die Demo-Prüfung scheitert. */
+    }
 
     var OVERLAY_ID = 'ms365LicenseGateOverlay';
     var checking = false;

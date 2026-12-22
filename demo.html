@@ -1,51 +1,24 @@
 <!DOCTYPE html>
 <html lang="de-AT">
 <head>
+    <script src="src/shared/theme-boot.js?v=6"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>MS365 Demo Schule – Öffentliche Demo der MS365-Schul-Tools</title>
-    <meta name="description" content="Fiktive MS365 Demo Schule ohne Microsoft-Anmeldung: Microsoft 365 an der Schule einfach und sicher verwalten, BHS/HAK oder AHS/Gymnasium, vier Rollen und aktuelle Demo-Daten durchprobieren.">
+    <meta name="description" content="Fiktive MS365 Demo Schule ohne Microsoft-Anmeldung: Rolle wählen und die echten MS365-Schul-Tools mit Demo-Daten ansehen.">
     <meta name="robots" content="index,follow">
     <link rel="canonical" href="https://demo.ms365.schule/demo.html">
-    <meta property="og:title" content="MS365 Demo Schule – Microsoft 365 an Ihrer Schule einfach verwalten">
-    <meta property="og:description" content="Öffentliche Demo ohne Anmeldung und ohne echten Tenant: Schulalltag durchprobieren und IT-Vorschau für Gruppen, User, ARGE, Klassenchats und Schuljahresstart ansehen.">
+    <meta property="og:title" content="MS365 Demo Schule – Rolle wählen und die echte App ansehen">
+    <meta property="og:description" content="Öffentliche Demo ohne Anmeldung und ohne echten Tenant. Danach öffnet sich dieselbe App wie im Schulalltag.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://demo.ms365.schule/demo.html">
     <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="vendor/bootstrap-icons/bootstrap-icons.min.css" vite-ignore>
     <link rel="stylesheet" href="app.css">
-    <link rel="stylesheet" href="src/demo/demo.css">
+    <link rel="stylesheet" href="src/demo/public-demo.css">
 </head>
-<body class="demo-body">
-    <div class="demo-shell">
-        <header class="demo-app-header">
-            <div class="demo-app-header__top">
-                <div class="demo-brand" aria-label="MS365 Demo Schule">
-                    <span class="demo-brand__mark" aria-hidden="true">MS</span>
-                    <span>
-                        <strong>MS365 Demo Schule</strong>
-                        <small>Fiktive Schule · ohne Anmeldung</small>
-                    </span>
-                </div>
-                <button id="demo-reset" class="demo-icon-button" type="button" aria-label="Demo zurücksetzen" title="Demo zurücksetzen">↺</button>
-            </div>
-            <div class="demo-switchers">
-                <div id="persona-switcher" class="demo-role-switch"></div>
-                <div id="profile-switcher" class="demo-segmented demo-segmented--profile" role="group" aria-label="Schulprofil wählen"></div>
-            </div>
-        </header>
-
-        <main class="demo-main">
-            <details class="demo-compact-note">
-                <summary>Demo ohne echten Tenant <span>Details</span></summary>
-                <p>E-Mails, Teams-Nachrichten, Power Automate und Approvals werden hier nicht wirklich ausgeführt. Alle Daten sind fiktiv und bleiben nur in Ihrem Browser.</p>
-                <button class="demo-text-button" type="button" data-nav="info">Demo-Info öffnen</button>
-            </details>
-            <section id="demo-app" aria-label="Aktive Demo-Ansicht"></section>
-        </main>
-
-        <p id="demo-status" class="demo-status" role="status" aria-live="polite"></p>
-        <nav id="demo-bottom-nav" class="demo-bottom-nav" aria-label="Hauptnavigation der Demo"></nav>
-    </div>
-    <script type="module" src="src/demo/demo-app.js"></script>
+<body class="public-demo-body">
+    <main id="public-demo-chooser" class="public-demo-chooser"></main>
+    <script type="module" src="src/demo/public-demo-chooser.js"></script>
 </body>
 </html>

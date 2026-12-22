@@ -38,6 +38,7 @@ import {
     saveEinsammlerSettings
 } from './einsammler-settings.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
+import { isPublicDemoActive } from '../../shared/public-demo-session.js';
 import { renderProcessChain } from '../../shared/prozesskette.js';
 import { renderToolOpsStatusCard } from '../../shared/tool-ops-status.js';
 import {
@@ -138,6 +139,8 @@ export function mountApp(root) {
         if (shot.get('landingShot') === '1') {
             loadDemoData({ email: 'mueller@schule.demo', name: 'Maria Müller' });
             ui.showAll = true;
+        } else if (isPublicDemoActive()) {
+            ui.showAll = false;
         }
     } catch {
         /* ignore */

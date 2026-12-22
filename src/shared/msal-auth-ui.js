@@ -7,6 +7,12 @@ import {
     isAdminConsentRequiredError,
     teacherAdminConsentHint
 } from './org-admin-consent.js';
+import {
+    clearPublicDemoSession,
+    isPublicDemoActive,
+    publicDemoChooserHref,
+    publicDemoMsalAccount
+} from './public-demo-session.js';
 
 try {
     pinAuthReturnToThisPage();
@@ -142,6 +148,9 @@ try {
     }
 
     async function ensurePca() {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Anmeldung.');
+        }
         if (pca) return pca;
         if (initPromise) return initPromise;
         initPromise = (async () => {
@@ -247,7 +256,16 @@ try {
         }
     }
 
+    function publicDemoBlocked() {
+        try {
+            return isPublicDemoActive();
+        } catch {
+            return false;
+        }
+    }
+
     function getAccount() {
+        if (publicDemoBlocked()) return publicDemoMsalAccount();
         if (!pca) return null;
         const a = typeof pca.getActiveAccount === 'function' ? pca.getActiveAccount() : null;
         if (a) return a;
@@ -397,6 +415,9 @@ try {
      * sonst Redirect. Fehler werden sichtbar gemeldet.
      */
     async function login(scopes, opts) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Anmeldung.');
+        }
         const instance = await ensurePca();
         rememberPostLoginReturnUrl();
         // Ohne Argument: Seiten-/Portal-Scopes (MS365_AUTH_LOGIN_SCOPES / auth-login-scopes),
@@ -442,6 +463,11 @@ try {
     }
 
     async function logout() {
+        if (publicDemoBlocked()) {
+            clearPublicDemoSession();
+            window.location.href = publicDemoChooserHref();
+            return;
+        }
         const instance = await ensurePca();
         const a = getAccount();
         try {
@@ -541,6 +567,9 @@ try {
     }
 
     async function acquireToken(scopes) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Verbindung.');
+        }
         const scopeList = Array.isArray(scopes) && scopes.length ? scopes : DEFAULT_SCOPES;
         const itToken = await tokenFromItAppIfNeeded(scopeList, 'interactive');
         if (itToken) return itToken;
@@ -586,6 +615,9 @@ try {
      * @returns {Promise<string>}
      */
     async function acquireTokenSilentOnly(scopes) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Verbindung.');
+        }
         const scopeList = Array.isArray(scopes) && scopes.length ? scopes : DEFAULT_SCOPES;
         const itToken = await tokenFromItAppIfNeeded(scopeList, 'silent');
         if (itToken) return itToken;
@@ -608,6 +640,9 @@ try {
      * @param {string[]} [scopes]
      */
     async function acquireTokenFresh(scopes) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Verbindung.');
+        }
         const scopeList = Array.isArray(scopes) && scopes.length ? scopes : DEFAULT_SCOPES;
         const itToken = await tokenFromItAppIfNeeded(scopeList, 'fresh');
         if (itToken) return itToken;
@@ -625,6 +660,9 @@ try {
 
     /** Popup-Anmeldung (ohne Seiten-Redirect) – für Einrichtung und Werkzeuge mit lokalen Formularen. */
     async function acquireTokenPopup(scopes) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Verbindung.');
+        }
         const scopeList = Array.isArray(scopes) && scopes.length ? scopes : DEFAULT_SCOPES;
         const itToken = await tokenFromItAppIfNeeded(scopeList, 'popup');
         if (itToken) return itToken;
@@ -682,6 +720,9 @@ try {
      * @param {string[]} [scopes]
      */
     async function acquireIdToken(scopes) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Verbindung.');
+        }
         const instance = await ensurePca();
         let accounts = instance.getAllAccounts();
         if (!accounts.length) {
@@ -722,6 +763,9 @@ try {
      * @param {string[]} [scopes]
      */
     async function acquireIdTokenPopup(scopes) {
+        if (publicDemoBlocked()) {
+            throw new Error('Öffentliche Demo ohne Microsoft-Verbindung.');
+        }
         const instance = await ensurePca();
         const scopeList = Array.isArray(scopes) && scopes.length ? scopes : DEFAULT_SCOPES;
         let accounts = instance.getAllAccounts();
@@ -2137,10 +2181,12 @@ try {
             } catch {
                 // ignore
             }
-            try {
-                await withTimeout(ensurePca(), 8000);
-            } catch {
-                // ignore (widget still renders; Anmelden bleibt nutzbar)
+            if (!publicDemoBlocked()) {
+                try {
+                    await withTimeout(ensurePca(), 8000);
+                } catch {
+                    // ignore (widget still renders; Anmelden bleibt nutzbar)
+                }
             }
             setWidgetState();
             import('./dashboard-auth-menu-policy.js')
@@ -2155,7 +2201,7 @@ try {
             // Admin: kein SSO-Silent (vermeidet Hänger/Freezes auf localhost)
             const path = String((window.location && window.location.pathname) || '');
             const isAdmin = /\/admin\.html(?:\?|#|$)/i.test(path);
-            if (!isAdmin) {
+            if (!isAdmin && !publicDemoBlocked()) {
                 try {
                     if (pca && !getAccount()) {
                         await trySsoSilent(DEFAULT_SCOPES);

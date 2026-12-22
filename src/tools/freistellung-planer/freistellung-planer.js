@@ -91,6 +91,12 @@ import {
 } from './freistellung-planer-graph.js';
 import { LIST_TITLE_DEFAULT } from './freistellung-planer-schema.js';
 import {
+    isPublicDemoActive,
+    publicDemoPerson,
+    publicDemoPlannerRoles,
+    readPublicDemoSession
+} from '../../shared/public-demo-session.js';
+import {
     validateFreistellung,
     deriveKvClassCodesFromFreistellungItems,
     assertFrOwnership
@@ -1575,7 +1581,8 @@ function boot() {
     if (!root) return;
 
     const params = new URLSearchParams(window.location.search || '');
-    const landingShot = params.get('landingShot') === '1';
+    const publicDemo = isPublicDemoActive();
+    const landingShot = params.get('landingShot') === '1' || publicDemo;
     state.demoRoleOverride = params.get('demoRole') === '1' || landingShot;
     state.authRolePending = !state.demoRoleOverride;
     state.authSettled = !!state.demoRoleOverride;
@@ -1590,8 +1597,9 @@ function boot() {
         }
     }
     if (landingShot && !roleQ) {
-        state.role = 'direktion';
-        persistRole('direktion');
+        const demoRoles = publicDemo ? publicDemoPlannerRoles(readPublicDemoSession()).freistellung : [];
+        state.role = demoRoles[0] || 'direktion';
+        persistRole(state.role);
         state.roleSource = 'demo';
     }
     const klasseQ = params.get('klasse');
@@ -1676,6 +1684,33 @@ function boot() {
         if (landingShot) {
             try {
                 applyLocalDemo(getDemoSeedPackage());
+                if (publicDemo) {
+                    const person = publicDemoPerson(readPublicDemoSession());
+                    state.siteUrl = '';
+                    persistSiteUrl('');
+                    if (person) {
+                        state.accountEmail = String(person.email || '').trim().toLowerCase();
+                        state.accountName = person.name || '';
+                        state.demoPersonaEmail = state.accountEmail;
+                        state.demoPersonaName = state.accountName;
+                        if (state.stammdaten && Array.isArray(state.stammdaten.classes) && state.role === 'kv') {
+                            state.stammdaten.classes = state.stammdaten.classes.map((row) => ({
+                                ...row,
+                                headEmail: state.accountEmail,
+                                headName: state.accountName
+                            }));
+                        }
+                        applyDemoKvPersona();
+                        if (state.role === 'kv') {
+                            state.items = (state.items || []).map((item) => ({
+                                ...item,
+                                kvEmail: state.accountEmail,
+                                kvName: state.accountName
+                            }));
+                        }
+                    }
+                    state.info = 'Öffentliche Demo, lokal und ohne SharePoint.';
+                }
                 const viewQ = params.get('view');
                 const allowedViews = ['dashboard', 'meine', 'liste', 'kalender', 'antrag', 'freigabe', 'bericht'];
                 state.view =
@@ -1689,10 +1724,12 @@ function boot() {
                 state.authRolePending = false;
                 state.authSettled = true;
                 paint();
-                await Promise.race([
-                    resolvePlanerRole(),
-                    new Promise((resolve) => setTimeout(resolve, 400))
-                ]);
+                if (!publicDemo) {
+                    await Promise.race([
+                        resolvePlanerRole(),
+                        new Promise((resolve) => setTimeout(resolve, 400))
+                    ]);
+                }
                 paint();
             } catch (e) {
                 console.warn('[fr-landingShot]', e);

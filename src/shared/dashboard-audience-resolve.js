@@ -35,6 +35,13 @@ import {
 import { userIsDesignatedSchoolIt } from './designated-school-it.js';
 import { buildIdentity, resolveIdentity } from './identity-resolver.js';
 import {
+    isPublicDemoActive,
+    publicDemoIdentitySignals,
+    publicDemoPlannerRoles,
+    publicDemoPortalPersona,
+    readPublicDemoSession
+} from './public-demo-session.js';
+import {
     matchTeacherByEmail,
     matchStudentByEmail
 } from '../tools/schularbeiten-planer/schularbeiten-planer-state.js';
@@ -495,9 +502,50 @@ export function landingShotDashboardPersonas(search) {
 /**
  * @returns {Promise<DashboardPersonas>}
  */
+export function publicDemoDashboardPersonas() {
+    if (!isPublicDemoActive()) return null;
+    const session = readPublicDemoSession();
+    const signals = publicDemoIdentitySignals(session);
+    if (!session || !signals) return null;
+    const portal = publicDemoPortalPersona(session.role);
+    const planner = publicDemoPlannerRoles(session);
+    const shellValue = portal === 'it' ? 'full' : portal === 'schueler' ? 'schueler' : 'portal';
+    try {
+        localStorage.setItem('ms365-dashboard-it-preview-v1', shellValue);
+        localStorage.setItem('ms365-dashboard-it-preview-v1:public-demo', shellValue);
+    } catch {
+        /* ignore */
+    }
+    if (portal === 'it') {
+        return withIdentity({
+            filtering: false,
+            loggedIn: true,
+            isIt: true,
+            isLehrer: false,
+            isSchueler: false,
+            designatedSchoolIt: true,
+            personaSource: 'public-demo',
+            schularbeitenRoles: planner.schularbeiten,
+            freistellungRoles: planner.freistellung
+        }, buildIdentity(signals));
+    }
+    return withIdentity({
+        filtering: true,
+        loggedIn: true,
+        isIt: false,
+        isLehrer: portal === 'lehrer',
+        isSchueler: portal === 'schueler',
+        personaSource: 'public-demo',
+        schularbeitenRoles: planner.schularbeiten,
+        freistellungRoles: planner.freistellung
+    }, buildIdentity(signals));
+}
+
 export async function resolveDashboardPersonas() {
     const landingShot = landingShotDashboardPersonas();
     if (landingShot) return landingShot;
+    const publicDemo = publicDemoDashboardPersonas();
+    if (publicDemo) return publicDemo;
 
     if (!isLoggedIn()) {
         return withIdentity({

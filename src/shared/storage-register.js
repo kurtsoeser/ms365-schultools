@@ -25,6 +25,7 @@
         // Live-Sitzung: wird von Auth/Dashboard laufend überschrieben – darf Backup-Verify nicht killen
         'ms365-dashboard-persona-cache-v2': true,
         'ms365-identity-cache-v1': true,
+        'ms365-public-demo-session-v1': true,
         'ms365-live-school-stammdaten-v1': true,
         'ms365-live-stammdaten-ensure-v1': true,
         'ms365-gaeste-verwalten-active-tab-v1': true
@@ -70,6 +71,7 @@
                 'ms365-demo-state-v3-bhs',
                 'ms365-demo-state-v3-ahs',
                 'ms365-demo-tour-v1',
+                'ms365-public-demo-session-v1',
                 'ms365-onboarding-welcome-v1',
                 'ms365-onboarding-overlay-open-v2',
                 'ms365-onboarding-source-v1',
@@ -112,6 +114,7 @@
                 'ms365-dashboard-view-v1',
                 'ms365-dashboard-it-preview-v1',
                 'ms365-dashboard-it-preview-v1:demo-tenant',
+                'ms365-dashboard-it-preview-v1:public-demo',
                 'ms365-it-workspace-v1',
                 'ms365-it-workspace-nav-v1',
                 'ms365-it-workspace-task-v1',

@@ -50,6 +50,11 @@ import {
 import { hydrateStammdatenFromLiveSite } from '../../shared/school-stammdaten-spo-lists.js';
 import { announcePlannerState } from '../../shared/app-role-chrome.js';
 import {
+    isPublicDemoActive,
+    publicDemoPlannerRoles,
+    readPublicDemoSession
+} from '../../shared/public-demo-session.js';
+import {
     saveLiveSchoolStammdatenCache,
     mergeLiveTeachersIntoLocalTenantIfEmpty,
     preferRicherTeacherList,
@@ -2562,13 +2567,17 @@ function boot() {
     root = document.getElementById('aktApp');
     if (!root) return;
     const params = new URLSearchParams(window.location.search || '');
-    const landingShot = params.get('landingShot') === '1';
+    const publicDemo = isPublicDemoActive();
+    const landingShot = params.get('landingShot') === '1' || publicDemo;
     state.demoRoleOverride = readDemoRoleOverrideFromUrl(false) || landingShot;
     state.role = resolveRole();
     if (landingShot) {
         const roleQ = params.get('role');
         if (roleQ === 'admin' || roleQ === 'lehrer' || roleQ === 'kv' || roleQ === 'direktion') {
             state.role = roleQ === 'direktion' ? 'admin' : roleQ;
+        } else if (publicDemo) {
+            const planner = publicDemoPlannerRoles(readPublicDemoSession());
+            state.role = planner.schularbeiten[0] === 'admin' ? 'admin' : 'lehrer';
         } else {
             state.role = 'admin';
         }

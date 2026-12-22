@@ -29,6 +29,7 @@ import {
 } from './elternbrief-scope.js';
 import { resolveElternbriefAdmin } from './elternbrief-entra-role.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
+import { isPublicDemoActive, publicDemoPerson, readPublicDemoSession } from '../../shared/public-demo-session.js';
 import { renderToolOpsStatusCard } from '../../shared/tool-ops-status.js';
 import { renderProcessChain } from '../../shared/prozesskette.js';
 import {
@@ -127,13 +128,17 @@ export function mountApp(root) {
         pendingFile: null
     };
 
+    const publicDemo = isPublicDemoActive();
     const landingShot =
         typeof location !== 'undefined' &&
         new URLSearchParams(location.search || '').get('landingShot') === '1';
-    const demoUiEnabled = readDemoRoleOverrideFromUrl(false) || landingShot;
+    const demoUiEnabled = readDemoRoleOverrideFromUrl(false) || landingShot || publicDemo;
 
     seedDemoIfEmpty();
-    if (landingShot) {
+    if (publicDemo) {
+        const person = publicDemoPerson(readPublicDemoSession());
+        if (person) loadDemoData({ email: person.email, name: person.name });
+    } else if (landingShot) {
         try {
             const shotAcc = {
                 username: 'mueller@schule.demo',

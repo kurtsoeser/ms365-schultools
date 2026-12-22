@@ -3,12 +3,23 @@
  */
 
 import { loadEinsammlerSettings } from './einsammler-settings.js';
+import { isPublicDemoActive, publicDemoPerson, readPublicDemoSession } from '../../shared/public-demo-session.js';
 
 /**
  * @returns {{ email: string, name: string, loggedIn: boolean }}
  */
 export function getEinsammlerAccount() {
     try {
+        if (typeof window !== 'undefined' && isPublicDemoActive()) {
+            const person = publicDemoPerson(readPublicDemoSession());
+            if (person) {
+                return {
+                    email: person.email,
+                    name: person.name,
+                    loggedIn: true
+                };
+            }
+        }
         if (typeof window !== 'undefined') {
             const q = new URLSearchParams(window.location.search || '');
             if (q.get('landingShot') === '1') {

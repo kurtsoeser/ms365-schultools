@@ -34,6 +34,7 @@ import {
     loadToolPermissionSettings,
     mergeToolSettings
 } from './tool-settings-store.js';
+import { isPublicDemoActive, publicDemoIdentitySignals } from './public-demo-session.js';
 
 export const IDENTITY_ROLES = ['it', 'direktion', 'verwaltung', 'kv', 'lehrer', 'schueler'];
 export const IDENTITY_CACHE_KEY = 'ms365-identity-cache-v1';
@@ -513,6 +514,10 @@ export function getCachedIdentity() {
 }
 
 async function gatherIdentity() {
+    if (isPublicDemoActive()) {
+        const signals = publicDemoIdentitySignals();
+        if (signals) return buildIdentity(signals);
+    }
     const user = accountInfo();
     const loggedIn = isLoggedIn() || !!user.email;
     if (!loggedIn) {

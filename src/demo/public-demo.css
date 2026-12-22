@@ -1,0 +1,140 @@
+/* Öffentliche Demo: Rollenwahl und schmaler Hinweis in der echten App. */
+
+.public-demo-body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg, #f4f7f7);
+    color: var(--text, #16302c);
+    font-family: inherit;
+}
+
+.public-demo-chooser {
+    width: min(720px, 100%);
+    margin: 0 auto;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    box-sizing: border-box;
+}
+
+.public-demo-chooser__brand {
+    margin: 0 0 8px;
+    font-weight: 700;
+    color: var(--brand1, #0d9f8a);
+}
+
+.public-demo-chooser h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.45rem, 5vw, 2rem);
+    line-height: 1.2;
+}
+
+.public-demo-chooser__head p,
+.public-demo-chooser__note {
+    margin: 0;
+    line-height: 1.45;
+}
+
+.public-demo-profiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 20px 0 12px;
+}
+
+.public-demo-profiles button,
+.public-demo-role,
+.public-demo-banner__switch {
+    min-height: 48px;
+    font: inherit;
+    font-size: 16px;
+}
+
+.public-demo-profiles button {
+    border: 1px solid #c9d7d4;
+    border-radius: 12px;
+    background: #fff;
+    color: inherit;
+    padding: 10px 12px;
+}
+
+.public-demo-profiles button[aria-pressed="true"] {
+    border-color: var(--brand1, #0d9f8a);
+    background: #e7f7f4;
+    font-weight: 700;
+}
+
+.public-demo-roles {
+    display: grid;
+    gap: 10px;
+}
+
+.public-demo-role {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    border: 1px solid #d5e2df;
+    border-radius: 16px;
+    background: #fff;
+    color: inherit;
+    padding: 14px 14px;
+}
+
+.public-demo-role i {
+    font-size: 1.3rem;
+    color: var(--brand1, #0d9f8a);
+}
+
+.public-demo-role strong,
+.public-demo-role small {
+    display: block;
+}
+
+.public-demo-role small {
+    margin-top: 2px;
+    color: #4d635f;
+    line-height: 1.35;
+}
+
+.public-demo-chooser__note {
+    margin-top: 16px;
+    font-size: 0.95rem;
+}
+
+.public-demo-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    background: #12352f;
+    color: #f4fffc;
+}
+
+.public-demo-banner p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+
+.public-demo-banner__switch {
+    border: 1px solid #9fd9cf;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    padding: 8px 14px;
+}
+
+@media (max-width: 640px) {
+    .public-demo-banner {
+        align-items: stretch;
+    }
+
+    .public-demo-banner__switch {
+        width: 100%;
+    }
+}

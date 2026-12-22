@@ -200,8 +200,10 @@ describe('öffentliche Demo', () => {
         const html = readFileSync(new URL('../demo.html', import.meta.url), 'utf8');
         const code = readFileSync(new URL('../src/demo/demo-app.js', import.meta.url), 'utf8');
         const css = readFileSync(new URL('../src/demo/demo.css', import.meta.url), 'utf8');
-        expect(html).toContain('demo-bottom-nav');
+        expect(html).toContain('public-demo-chooser');
         expect(html).toContain('viewport-fit=cover');
+        expect(html).toContain('src/demo/public-demo-chooser.js');
+        expect(html).not.toContain('demo-bottom-nav');
         expect(html).not.toContain('demo-it-entry');
         expect(code).toContain('Wer sind Sie in dieser Demo?');
         expect(code).toContain('Danach sehen Sie nur diese Sicht');
@@ -237,7 +239,7 @@ describe('öffentliche Demo', () => {
         expect(css).toContain('.demo-switchers');
         expect(css).toContain('white-space: nowrap');
         expect(css).toContain('clip-path: inset(50%)');
-        expect(html).toContain('<details class="demo-compact-note">');
+        expect(html).toContain('public-demo-chooser');
         // Detailrouten für alle klickbaren Bereiche.
         expect(code).toContain('function detailView(module, id)');
         expect(code).toContain("data-nav=\"detail/${module}/${esc(id)}\"");
@@ -268,7 +270,7 @@ describe('öffentliche Demo', () => {
         const code = readFileSync(new URL('../src/demo/demo-app.js', import.meta.url), 'utf8');
         const css = readFileSync(new URL('../src/demo/demo.css', import.meta.url), 'utf8');
         // Header: aktive Rolle als Auswahl mit Sheet statt vier gequetschter Buttons.
-        expect(html).toContain('demo-role-switch');
+        expect(html).toContain('public-demo-chooser');
         expect(html).not.toContain('demo-segmented--persona');
         expect(code).toContain('data-role-toggle');
         expect(code).toContain('data-role-sheet');
@@ -371,6 +373,9 @@ describe('öffentliche Demo', () => {
             readFileSync(new URL('../src/demo/demo-data.js', import.meta.url), 'utf8')
         ].join('\n');
         expect(code).not.toMatch(/msal|graph\.microsoft|login\.microsoftonline|PublicClientApplication/i);
+        expect(readFileSync(new URL('../src/demo/public-demo-chooser.js', import.meta.url), 'utf8')).toContain(
+            'Eine Microsoft-Anmeldung ist nicht nötig'
+        );
         expect(code).toContain('Power Automate und Approvals werden hier nicht wirklich ausgeführt');
         expect(code).toContain('Nur in Live-Demo verfügbar');
         expect(code).toContain('Für IT-Verantwortliche: Microsoft 365 an Ihrer Schule einfach verwalten');

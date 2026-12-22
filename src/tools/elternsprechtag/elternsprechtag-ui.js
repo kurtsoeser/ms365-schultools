@@ -2,6 +2,7 @@
  * Tagesansicht Elternsprechtag für die angemeldete Lehrkraft.
  */
 
+import { isPublicDemoActive } from '../../shared/public-demo-session.js';
 import {
     dayHeading,
     readSetupFromStorage,
@@ -54,7 +55,7 @@ function todayIso() {
  */
 export function mountElternsprechtag(host) {
     const setup = readSetupFromStorage(typeof localStorage !== 'undefined' ? localStorage : null);
-    const demo = /(?:\?|&)demo=1(?:&|$)/.test(String(location.search || ''));
+    const demo = /(?:\?|&)demo=1(?:&|$)/.test(String(location.search || '')) || isPublicDemoActive();
     let date = setup.eventDate || todayIso();
     let datePicked = !!setup.eventDate;
     let includeOther = false;

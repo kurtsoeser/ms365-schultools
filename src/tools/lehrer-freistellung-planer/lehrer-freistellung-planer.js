@@ -48,6 +48,13 @@ import {
 import { startOfWeekMonday } from '../../shared/ms365-calendar-shell.js';
 import { announcePlannerState } from '../../shared/app-role-chrome.js';
 import { toolRemoteSoftError } from '../../shared/tool-remote-status.js';
+import {
+    buildPublicDemoLfrItems,
+    isPublicDemoActive,
+    publicDemoPerson,
+    publicDemoPlannerRoles,
+    readPublicDemoSession
+} from '../../shared/public-demo-session.js';
 
 const state = createInitialState();
 let root = null;
@@ -232,6 +239,35 @@ let loadGen = 0;
 
 async function refreshData() {
     const shotParams = new URLSearchParams(window.location.search || '');
+    if (isPublicDemoActive()) {
+        const session = readPublicDemoSession();
+        const person = publicDemoPerson(session);
+        const planner = publicDemoPlannerRoles(session);
+        state.accountEmail = (person && person.email) || '';
+        state.accountName = (person && person.name) || '';
+        state.demoRoleOverride = false;
+        if (!planner.lfr) {
+            state.planerAccessDenied = true;
+            state.items = [];
+            state.localDemoOnly = true;
+            state.loading = false;
+            state.error = '';
+            state.softError = '';
+            paint();
+            return;
+        }
+        state.role = planner.lfr;
+        state.planerRoles = [planner.lfr];
+        state.planerAccessDenied = false;
+        state.items = buildPublicDemoLfrItems(session);
+        state.localDemoOnly = true;
+        state.loading = false;
+        state.error = '';
+        state.softError = '';
+        saveDemoItems(state.items);
+        paint();
+        return;
+    }
     if (shotParams.get('landingShot') === '1') {
         const roleQ = shotParams.get('role');
         if (roleQ === 'direktion' || roleQ === 'lehrer') state.role = roleQ;

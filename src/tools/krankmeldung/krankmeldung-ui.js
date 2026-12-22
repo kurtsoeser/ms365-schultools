@@ -35,6 +35,7 @@ import {
     saveKrankmeldungSettings
 } from './krankmeldung-settings.js';
 import { readDemoRoleOverrideFromUrl } from '../../shared/app-role-switcher-policy.js';
+import { isPublicDemoActive } from '../../shared/public-demo-session.js';
 import { renderToolOpsStatusCard } from '../../shared/tool-ops-status.js';
 import { renderProcessChain } from '../../shared/prozesskette.js';
 import {
@@ -118,7 +119,7 @@ function pillClass(st) {
 /** Auto-Seed nur mit ?demo=1 – nie still in Produktivdaten. */
 function wantsKrankmeldungDemo() {
     try {
-        return new URLSearchParams(window.location.search).get('demo') === '1';
+        return new URLSearchParams(window.location.search).get('demo') === '1' || isPublicDemoActive();
     } catch {
         return false;
     }
