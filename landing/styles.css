@@ -204,7 +204,7 @@ a {
 
 .nav-links {
   display: none;
-  gap: 1.5rem;
+  gap: 1.15rem;
 }
 
 .nav-links a {
@@ -357,6 +357,16 @@ a {
   gap: 0.75rem;
   opacity: 0;
   animation: rise 0.9s 0.46s ease forwards;
+}
+
+.hero-note {
+  margin: 0.9rem 0 0;
+  max-width: 34em;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+  opacity: 0;
+  animation: rise 0.9s 0.54s ease forwards;
 }
 
 .hero-visual {
@@ -612,6 +622,26 @@ a {
 
 .audience-list span {
   color: var(--muted);
+}
+
+/* Demo */
+.section-demo {
+  background:
+    radial-gradient(640px 280px at 0% 0%, rgba(13, 159, 138, 0.12), transparent 62%),
+    var(--paper);
+}
+
+.demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.75rem 0 0;
+}
+
+.demo-note {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 /* Flow */
@@ -1778,6 +1808,24 @@ a {
   margin: 0 auto 1.75rem;
 }
 
+.cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.cta-panel .btn-ghost {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.cta-panel .btn-ghost:hover {
+  color: #fff;
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 /* Footer */
 .site-footer {
   background: var(--ink);
@@ -2100,6 +2148,7 @@ a {
   .hero-copy h1,
   .hero-lead,
   .hero-cta,
+  .hero-note,
   .hero-visual,
   .hero-scroll,
   .hero-device {

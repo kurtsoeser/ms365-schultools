@@ -4,7 +4,7 @@
  * Neu erzeugen: node scripts/sync-landing-offer-catalog.mjs
  */
 window.MS365_OFFER_CATALOG = {
-  "generatedAt": "2026-12-22T18:15:47.298Z",
+  "generatedAt": "2026-12-23T12:07:45.170Z",
   "contactMail": "kontakt@ms365.schule",
   "bundles": [
     {
